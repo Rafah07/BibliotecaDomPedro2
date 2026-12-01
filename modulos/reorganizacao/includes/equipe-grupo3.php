@@ -11,8 +11,9 @@ $planilha = $et->planilhaCarimbacao((int)$lote['id'], $filtro);
 $previa = $et->previaEncaminhamentoG4((int)$lote['id']);
 $busca = trim((string)($_GET['q'] ?? ''));
 if ($busca !== '') {
-    $b = mb_strtolower($busca);
-    $planilha = array_values(array_filter($planilha, fn ($x) => str_contains(mb_strtolower($x['codigo_individual'] . ' ' . $x['titulo'] . ' ' . ($x['autores'] ?? '') . ' ' . ($x['editora'] ?? '')), $b)));
+    // Sem diferenciar maiúsculas, minúsculas e acentos.
+    $b = \Biblioteca\Support\Texto::semAcento(mb_strtolower($busca, 'UTF-8'));
+    $planilha = array_values(array_filter($planilha, fn ($x) => str_contains(\Biblioteca\Support\Texto::semAcento(mb_strtolower($x['codigo_individual'] . ' ' . $x['titulo'] . ' ' . ($x['autores'] ?? '') . ' ' . ($x['editora'] ?? ''), 'UTF-8')), $b)));
 }
 ?>
 <section class="adm-card reorg-g1-topo">

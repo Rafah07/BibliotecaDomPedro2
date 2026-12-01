@@ -235,7 +235,7 @@ confere('2 livros novos criados', $num('SELECT COUNT(*) FROM livros') === 4);
 
 $l3 = $item(3);
 $livro3 = db_query('SELECT * FROM livros WHERE id = ?', [$l3['livro_resultante_id']])->fetch();
-confere('livro criado sem ISBN', $livro3 && $livro3['isbn'] === null && $livro3['titulo'] === 'Pipocas');
+confere('livro criado sem ISBN', $livro3 && $livro3['isbn'] === null && $livro3['titulo'] === 'PIPOCAS');
 confere('ISBN original preservado nos dados originais da importação', $l3['dados_originais_json']['ISBN'] === '85-359-03282-8');
 confere('correção registrada à parte (ISBN vazio), sem apagar o original', ($l3['dados_corrigidos_json']['isbn'] ?? null) === '' && $l3['resultado_importacao'] === 'criado');
 $legado = db_query('SELECT * FROM registros_legados WHERE importacao_item_id = ?', [$l3['id']])->fetch();

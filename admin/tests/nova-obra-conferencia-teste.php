@@ -77,7 +77,7 @@ confere('"+ Adicionar obra" ao lado do campo de pesquisa; "Cadastrar livro não 
 confere('pesquisa sem resultado: mensagem e botão de cadastro', $s === 200 && str_contains($html, 'Nenhuma obra encontrada.')
     && str_contains($html, 'Caso o livro esteja em mãos e ainda não esteja cadastrado, adicione uma nova obra.') && str_contains($html, '&amp;nova_obra=1&amp;titulo=Lendas'));
 [$s, $html] = $bib->ir($pg . '&q=' . rawurlencode('Contos Fictícios'));
-confere('com resultados, o botão continua disponível', $s === 200 && str_contains($html, 'Contos Fictícios da Serra') && str_contains($html, '+ Adicionar obra') && str_contains($html, 'Cadastrar livro não listado'));
+confere('com resultados, o botão continua disponível', $s === 200 && str_contains($html, 'CONTOS FICTÍCIOS DA SERRA') && str_contains($html, '+ Adicionar obra') && str_contains($html, 'Cadastrar livro não listado'));
 
 echo "\n2. Obras parecidas\n";
 [$s, $json] = $bib->ir('admin/api/inventario/correspondencias.php?id=' . $inv . '&titulo=' . rawurlencode('Contos Fictícios da Serra') . '&editora=' . rawurlencode('Editora Onda'));
@@ -184,11 +184,11 @@ confere('relatório de exemplares filtra pela origem da obra', $rel->contarExemp
 confere('obra sem exemplar entra em "Sem exemplar físico" (não fica disponível para empréstimo)', $rel->contarLivros(['origem' => 'inventario', 'pendencia' => 'sem_exemplar']) === 3);
 [$s, $html] = $bib->ir('admin/relatorios.php?secao=acervo&origem=inventario');
 confere('página de relatórios: filtro, coluna e indicador de origem', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'name="origem"') && str_contains($html, 'Cadastrada manualmente (conferência)')
-    && str_contains($html, 'Cadastradas manualmente') && str_contains($html, 'Lendas Fictícias do Sertão'), json_encode([$s, str_contains($html, 'name="origem"'), str_contains($html, 'Cadastrada manualmente (conferência)'), str_contains($html, 'Cadastradas manualmente'), str_contains($html, 'Lendas Fictícias do Sertão'), str_contains($html, '>Contos Fictícios da Serra<')]));
+    && str_contains($html, 'Cadastradas manualmente') && str_contains($html, 'LENDAS FICTÍCIAS DO SERTÃO'), json_encode([$s, str_contains($html, 'name="origem"'), str_contains($html, 'Cadastrada manualmente (conferência)'), str_contains($html, 'Cadastradas manualmente'), str_contains($html, 'LENDAS FICTÍCIAS DO SERTÃO'), str_contains($html, '>CONTOS FICTÍCIOS DA SERRA<')]));
 [$s, $csv] = $bib->ir('admin/relatorios.php?secao=exemplares&origem=inventario&formato=csv&tabela=exemplares');
 confere('exportação dos exemplares traz a origem da obra', $s === 200 && str_contains($csv, 'Origem da obra') && str_contains($csv, $codigos[0]), substr($csv, 0, 200));
 [$s, $html] = $bib->ir('admin/livros.php?origem=inventario');
-confere('lista de livros: filtro por origem e etiqueta "Conferência"', $s === 200 && str_contains($html, 'Lendas Fictícias do Sertão') && str_contains($html, '>Conferência<') && !str_contains($html, 'Crônicas Fictícias Só Obra') === false, json_encode([$s, str_contains($html, 'Lendas Fictícias do Sertão'), str_contains($html, '>Conferência<'), str_contains($html, 'Contos Fictícios da Serra</')]));
+confere('lista de livros: filtro por origem e etiqueta "Conferência"', $s === 200 && str_contains($html, 'LENDAS FICTÍCIAS DO SERTÃO') && str_contains($html, '>Conferência<') && !str_contains($html, 'CRÔNICAS FICTÍCIAS SÓ OBRA') === false, json_encode([$s, str_contains($html, 'LENDAS FICTÍCIAS DO SERTÃO'), str_contains($html, '>Conferência<'), str_contains($html, 'CONTOS FICTÍCIOS DA SERRA</')]));
 
 echo "\n10. Permissões\n";
 $aux = new TesteNavegador($base);

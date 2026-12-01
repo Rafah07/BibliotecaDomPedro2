@@ -4,6 +4,7 @@ namespace Biblioteca\Repositories;
 
 use Biblioteca\Services\ObraVerificacaoService;
 use Biblioteca\Support\Isbn;
+use Biblioteca\Support\Texto;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -310,11 +311,15 @@ final class LivroRepository
             $v = $d[$c] ?? null;
             if ($c === 'autores') {
                 $lista = is_array($v) ? $v : array_filter(array_map('trim', explode(';', (string)$v)));
-                $saida[$c] = array_values(array_map(fn ($n) => trim(preg_replace('/\s+/u', ' ', (string)$n)), array_filter($lista, fn ($n) => trim((string)$n) !== '')));
+                $saida[$c] = array_values(array_map(fn ($n) => Texto::maiusculas(trim(preg_replace('/\s+/u', ' ', (string)$n))), array_filter($lista, fn ($n) => trim((string)$n) !== '')));
             } elseif ($c === 'categoria') {
                 $saida[$c] = $v ? (string)(int)$v : '';
             } else {
                 $saida[$c] = trim(preg_replace('/\s+/u', ' ', (string)($v ?? '')));
+                if (in_array($c, Texto::CAMPOS_MAIUSCULOS, true)) {
+                    // Gravados em maiúsculas: "dom casmurro" digitado = "DOM CASMURRO" salvo.
+                    $saida[$c] = Texto::maiusculas($saida[$c]);
+                }
             }
         }
         return $saida;
@@ -363,7 +368,8 @@ final class LivroRepository
                 }
             }
             $autores = $this->limparAutores($dados['autores'] ?? []);
-            if ($autores !== $antes['autores']) {
+            // Comparação sem diferenciar maiúsculas: "Machado de Assis" salvo = "MACHADO DE ASSIS" digitado.
+            if (array_map(fn ($n) => Texto::maiusculas((string)$n), $autores) !== array_map(fn ($n) => Texto::maiusculas((string)$n), $antes['autores'])) {
                 $this->pdo->prepare('DELETE FROM livro_autores WHERE livro_id = ?')->execute([$id]);
                 $this->gravarAutores($id, $autores);
                 $alteracoes['autores'] = [implode('; ', $antes['autores']), implode('; ', $autores)];
@@ -444,6 +450,8 @@ final class LivroRepository
     {
         $texto = fn ($v) => ($v === null || trim((string)$v) === '') ? null : trim((string)$v);
         $inteiro = fn ($v) => ($v === null || $v === '') ? null : (int)$v;
+        // Título, editora, edição, assunto, palavras-chave e observações: sempre em maiúsculas.
+        $d = Texto::maiusculasCampos($d);
         return [
             trim((string)$d['titulo']),
             $texto($d['subtitulo'] ?? null),
@@ -468,7 +476,7 @@ final class LivroRepository
         foreach ($autores as $nome) {
             $nome = trim(preg_replace('/\s+/u', ' ', (string)$nome));
             if ($nome !== '' && !in_array(mb_strtolower($nome), array_map('mb_strtolower', $lista), true)) {
-                $lista[] = mb_substr($nome, 0, 150);
+                $lista[] = Texto::maiusculas(mb_substr($nome, 0, 150));
             }
         }
         return array_slice($lista, 0, 10);

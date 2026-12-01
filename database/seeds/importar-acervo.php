@@ -336,7 +336,7 @@ function importar_complementar(\Biblioteca\Repositories\ImportacaoRepository $re
                 }
             }
             if ($livro['editora'] === null && $n['editora'] !== null) {
-                $novos['editora'] = mb_substr($n['editora'], 0, 150);
+                $novos['editora'] = mb_strtoupper(mb_substr($n['editora'], 0, 150), 'UTF-8'); // maiúsculas, como os demais dados
             }
             if ($livro['ano_publicacao'] === null && $ano !== null) {
                 $novos['ano_publicacao'] = $ano;

@@ -145,7 +145,7 @@ confere('categoria inexistente é recusada', isset($e['categoria']));
 [$dados] = livros_validar(['titulo' => 'Dom Casmurro', 'isbn' => '9788535902778', 'autores' => ['Machado de Assis', ' machado  de assis '], 'editora' => 'Companhia', 'status_validacao' => 'validado'], true);
 $novo = $repo->criar($dados);
 $l = $repo->buscar($novo);
-confere('livro cadastrado como manual, autores sem repetição', $l['origem_cadastro'] === 'manual' && $l['autores'] === ['Machado de Assis']);
+confere('livro cadastrado como manual, autores sem repetição', $l['origem_cadastro'] === 'manual' && $l['autores'] === ['MACHADO DE ASSIS']);
 confere('cadastro não cria exemplares', $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$novo]) === 0);
 $dup = $repo->duplicidades(['isbn' => '8535902775', 'titulo' => 'Outro'], null);
 confere('mesmo ISBN em formato 10 é detectado como duplicado', $dup['isbn'] && (int)$dup['isbn']['id'] === $novo);
@@ -160,7 +160,7 @@ try {
 } catch (RuntimeException $ex) {
     $erroVersao = $ex->getMessage();
 }
-confere('edição simultânea é recusada (versão antiga)', $erroVersao !== null && $repo->buscar($novo)['titulo'] === 'Dom Casmurro');
+confere('edição simultânea é recusada (versão antiga)', $erroVersao !== null && $repo->buscar($novo)['titulo'] === 'DOM CASMURRO');
 
 // Livro "importado": dados originais em registros_legados continuam iguais depois da edição.
 $pdo->exec("INSERT INTO importacoes (nome_arquivo, identificador_arquivo, arquivo_armazenado, tipo_arquivo, tamanho_bytes, status) VALUES ('acervo.xlsx', SHA2('x', 256), 'a.xlsx', 'xlsx', 1, 'concluida')");
@@ -341,7 +341,7 @@ confere('título repetido pede confirmação antes de gravar', $s === 200 && str
 confere('com a confirmação, outra edição é gravada', $s === 303 && $num("SELECT COUNT(*) FROM livros WHERE titulo = 'Pequeno príncipe'") === 2);
 $atual = $repo->buscar($idXss);
 [$s] = $adm->ir('editar-livro.php?id=' . $idXss, ['csrf' => $token, 'versao' => $atual['atualizado_em'], 'titulo' => 'Título corrigido', 'autores' => ['Autora Nova'], 'status_validacao' => 'validado']);
-confere('edição pelo formulário grava e registra os campos alterados', $s === 303 && $repo->buscar($idXss)['titulo'] === 'Título corrigido'
+confere('edição pelo formulário grava e registra os campos alterados', $s === 303 && $repo->buscar($idXss)['titulo'] === 'TÍTULO CORRIGIDO'
     && $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'livro.editar' AND entidade_id = ?", [$idXss]) === 1);
 [$s, $html] = $adm->ir('arquivar-livro.php?id=2');
 confere('tela de arquivamento mostra o bloqueio (empréstimo aberto)', $s === 200 && str_contains($html, 'não pode ser arquivado'));

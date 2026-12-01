@@ -224,11 +224,37 @@ foreach (array_slice($pl, 4) as $item) {
     $et->marcarCarimbado($S['caio'], (int)$item['id']);
 }
 $et->encaminharG4($lote, $S['caio']);
-foreach (array_slice($pl, 4) as $item) {
-    $res = $et->conferirCodigo($S['duda'], $lote, (string)$item['codigo_individual']);
-    $et->confirmarConferencia($S['duda'], (int)$res['exemplar']['id'], true, true);
-    $et->organizar($S['duda'], (int)$res['exemplar']['id']);
+// Grupo 4 sem digitar o código BDP: "Colocado na estante" direto na lista, com desfazer.
+$lista = $et->paraGuardar($lote);
+confere('12. lista do Grupo 4 mostra os 2 encaminhados ainda não guardados', count($lista) === 2, json_encode(array_column($lista, 'codigo_individual')));
+$rex5 = (int)$lista[0]['id'];
+$codigoAntes = $val('SELECT e.codigo_individual FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id WHERE x.id = ?', [$rex5]);
+$et->colocarNaEstante($S['duda'], $rex5);
+$x5 = $pdo->query('SELECT * FROM reorg_registro_exemplares WHERE id = ' . $rex5)->fetch(PDO::FETCH_ASSOC);
+confere('12. "Colocado na estante" sem código BDP: conferido e organizado, com quem e quando', $x5['organizado_em'] !== null && $x5['conferido_em'] !== null && $x5['organizado_nome'] === $S['duda']['nome'] && (int)$x5['organizado_sessao_id'] === (int)$S['duda']['id']);
+confere('12. marcar de novo é recusado (sem duplicar)', $recusa(fn () => $et->colocarNaEstante($S['duda'], $rex5)) !== null);
+$et->desfazerEstante($S['duda'], $rex5);
+$x5 = $pdo->query('SELECT * FROM reorg_registro_exemplares WHERE id = ' . $rex5)->fetch(PDO::FETCH_ASSOC);
+confere('12. "Desfazer" devolve o exemplar à lista (conferência direta também desfeita) e registra no histórico', $x5['organizado_em'] === null && $x5['conferido_em'] === null && count($et->paraGuardar($lote)) === 2
+    && $num("SELECT COUNT(*) FROM reorg_historico WHERE lote_id = ? AND acao = 'organizacao_desfeita'", [$lote]) === 1);
+confere('12. código BDP preservado', $val('SELECT e.codigo_individual FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id WHERE x.id = ?', [$rex5]) === $codigoAntes);
+// Com prateleira: o exemplar vai para ela; desfazer o devolve para onde estava (sem estante) e o retém de novo.
+$pdo->exec("INSERT INTO estantes (identificacao, nome) VALUES ('Z', 'Estante Z Fictícia')");
+$estZ = (int)$pdo->lastInsertId();
+$pdo->prepare("INSERT INTO localizacoes (setor, estante, prateleira, codigo, estante_id) VALUES ('Teste', 'Z', 'P1', 'T-Z-P1', ?)")->execute([$estZ]);
+$pratZ = (int)$pdo->lastInsertId();
+$exId5 = (int)$val('SELECT exemplar_id FROM reorg_registro_exemplares WHERE id = ?', [$rex5]);
+$locAntes = $val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$exId5]);
+$sitAntes = $val('SELECT situacao FROM exemplares WHERE id = ?', [$exId5]);
+$et->colocarNaEstante($S['duda'], $rex5, $pratZ);
+confere('12. com prateleira: o exemplar recebe a localização', (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$exId5]) === $pratZ);
+$et->desfazerEstante($S['duda'], $rex5);
+confere('12. desfazer com prateleira devolve a localização e a situação anteriores', $val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$exId5]) === $locAntes
+    && $val('SELECT situacao FROM exemplares WHERE id = ?', [$exId5]) === $sitAntes, json_encode([$locAntes, $sitAntes, $val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$exId5]), $val('SELECT situacao FROM exemplares WHERE id = ?', [$exId5])]));
+foreach ($et->paraGuardar($lote) as $item) {
+    $et->colocarNaEstante($S['duda'], (int)$item['id']);
 }
+confere('12. todos colocados na estante; lista vazia', $et->paraGuardar($lote) === [] && count($et->colocadosNaEstante($lote)) === 6);
 
 // =====================================================================
 echo "\n13. Indicadores do inventário, sem contagem dupla\n";

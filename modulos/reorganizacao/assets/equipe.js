@@ -334,13 +334,37 @@
       });
     });
   }
-  document.querySelectorAll('[data-reorg-organizar]').forEach(function (bt) {
+  // "Colocado na estante": confirmação direta, sem digitar o código BDP.
+  document.querySelectorAll('[data-reorg-estante]').forEach(function (bt) {
     bt.addEventListener('click', function () {
-      var id = bt.getAttribute('data-reorg-organizar');
+      var id = bt.getAttribute('data-reorg-estante');
       var sel = document.querySelector('[data-reorg-prateleira="' + id + '"]');
-      post({ acao: 'organizar', id: id, localizacao_id: sel ? sel.value : '' }).then(function (j) {
-        if (!j.ok) { toast(j.erro, 'erro'); return; }
-        toast(j.codigo + ' organizado na estante.'); setTimeout(function () { window.location.reload(); }, 600);
+      bt.disabled = true;
+      post({ acao: 'estante', id: id, localizacao_id: sel ? sel.value : '' }).then(function (j) {
+        if (!j.ok) { bt.disabled = false; toast(j.erro, 'erro'); return; }
+        toast(j.codigo + ' colocado na estante.');
+        var linha = bt.closest('tr'); if (linha) { linha.classList.add('is-feito'); }
+        setTimeout(function () { window.location.reload(); }, 600);
+      });
+    });
+  });
+  // "Desfazer": pede um segundo clique para confirmar (marcação acidental).
+  document.querySelectorAll('[data-reorg-desfazer-estante]').forEach(function (bt) {
+    var original = bt.innerHTML;
+    var timer = null;
+    bt.addEventListener('click', function () {
+      if (!bt.classList.contains('is-confirmar')) {
+        bt.classList.add('is-confirmar', 'adm-button--danger');
+        bt.textContent = 'Confirmar desfazer';
+        timer = setTimeout(function () { bt.classList.remove('is-confirmar', 'adm-button--danger'); bt.innerHTML = original; }, 5000);
+        return;
+      }
+      clearTimeout(timer);
+      bt.disabled = true;
+      post({ acao: 'desfazer_estante', id: bt.getAttribute('data-reorg-desfazer-estante') }).then(function (j) {
+        if (!j.ok) { bt.disabled = false; toast(j.erro, 'erro'); return; }
+        toast(j.codigo + ' voltou para a lista de livros para guardar.');
+        setTimeout(function () { window.location.reload(); }, 600);
       });
     });
   });
@@ -364,7 +388,7 @@
     if (k === 'n') { novoRegistro(); }
     else if (k === 'j') { mover(1); }
     else if (k === 'k') { mover(-1); }
-    else if (k === 'o') { if (fConf) { fConf.querySelector('[name=codigo]').focus(); } else if (window.REORG_FORM) { window.REORG_FORM.abrirPesquisa(); } }
+    else if (k === 'o') { if (fConf) { var det = fConf.closest('details'); if (det) { det.open = true; } fConf.querySelector('[name=codigo]').focus(); } else if (window.REORG_FORM) { window.REORG_FORM.abrirPesquisa(); } }
     else if (k === 'p') { if (bPausar) { pausar(); } }
     else if (k === 'h') { document.querySelector('[data-reorg-ajuda]').click(); }
     else if (k === 'enter') { var av = document.querySelector('[data-reorg-avancar]'); if (av) { av.click(); } }

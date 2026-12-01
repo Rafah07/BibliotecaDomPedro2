@@ -66,6 +66,35 @@ final class Texto
         return $texto;
     }
 
+    /**
+     * Campos textuais bibliográficos guardados em LETRAS MAIÚSCULAS (título, autor, editora, edição,
+     * assunto, palavras-chave, observações). ISBN, código BDP, CDD, idioma e sinopse não entram.
+     */
+    public const CAMPOS_MAIUSCULOS = ['titulo', 'subtitulo', 'editora', 'edicao', 'assunto', 'palavras_chave', 'observacoes_internas'];
+
+    /** "O pequeno príncipe" → "O PEQUENO PRÍNCIPE" (UTF-8: acentos e cedilha preservados). null fica null. */
+    public static function maiusculas(?string $texto): ?string
+    {
+        if ($texto === null || $texto === '') {
+            return $texto;
+        }
+        if (!mb_check_encoding($texto, 'UTF-8')) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'Windows-1252');
+        }
+        return mb_strtoupper($texto, 'UTF-8');
+    }
+
+    /** Aplica maiusculas() aos campos bibliográficos presentes em $dados (os outros ficam como estão). */
+    public static function maiusculasCampos(array $dados, array $campos = self::CAMPOS_MAIUSCULOS): array
+    {
+        foreach ($campos as $c) {
+            if (isset($dados[$c]) && is_string($dados[$c])) {
+                $dados[$c] = self::maiusculas($dados[$c]);
+            }
+        }
+        return $dados;
+    }
+
     /** Minúsculas, sem acentos e só com letras/números separados por um espaço. Usada para comparar. */
     public static function chave(?string $texto): string
     {

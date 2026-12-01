@@ -63,7 +63,7 @@ $livroId = preg_match('/detalhes-livro\.php\?id=(\d+)/', $loc, $m) ? (int)$m[1] 
 confere('bibliotecária cadastra o livro (303 para os detalhes)', $s === 303 && $livroId > 0, "status $s, $loc");
 confere('livro é um registro bibliográfico: nenhum exemplar físico foi criado', $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livroId]) === 0);
 [, $html] = $anon->ir('biblioteca_php/livro.php?id=' . $livroId);
-confere('site público mostra o livro sem exemplar físico (sem inventar disponibilidade)', str_contains($html, 'Memórias Fictícias da Auditoria') && !preg_match('/\b[1-9]\d* disponíve/', $html));
+confere('site público mostra o livro sem exemplar físico (sem inventar disponibilidade)', str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA') && !preg_match('/\b[1-9]\d* disponíve/', $html));
 
 // ---------------------------------------------------------------
 echo "\n2–5. Exemplar físico, código BDP e localização\n";
@@ -234,7 +234,7 @@ confere('15. página de histórico do exemplar mostra o empréstimo e a aluna (p
 [$s] = $anon->ir('admin/historico-exemplar.php?id=' . $exId);
 confere('15. sem login, o histórico com dados de aluno não abre (302)', $s === 302);
 [$s, $html] = $bib->ir('admin/historico-aluno.php?id=' . $alunoId);
-confere('15. histórico da aluna mostra o empréstimo devolvido', $s === 200 && str_contains($html, 'Memórias Fictícias da Auditoria'));
+confere('15. histórico da aluna mostra o empréstimo devolvido', $s === 200 && str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA'));
 confere('15. ações administrativas registradas (livro, exemplar, empréstimo, devolução, inventário)',
     $num("SELECT COUNT(DISTINCT acao) FROM acoes_administrativas WHERE acao IN ('emprestimo.registrar', 'devolucao.registrar', 'inventario.criar', 'inventario.iniciar')") === 4);
 try {

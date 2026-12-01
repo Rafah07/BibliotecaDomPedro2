@@ -99,6 +99,10 @@ try {
             reorg_json(['ok' => true] + $et->confirmarConferencia($sessao, $int('id'), $sim('codigo_ok'), $sim('info_ok'), $sim('organizado'), $int('localizacao_id') ?: null));
         case 'organizar':
             reorg_json(['ok' => true, 'codigo' => $et->organizar($sessao, $int('id'), $int('localizacao_id') ?: null)]);
+        case 'estante':
+            reorg_json(['ok' => true, 'codigo' => $et->colocarNaEstante($sessao, $int('id'), $int('localizacao_id') ?: null)]);
+        case 'desfazer_estante':
+            reorg_json(['ok' => true, 'codigo' => $et->desfazerEstante($sessao, $int('id'))]);
         case 'problema':
             $grupo = (string)$sessao['equipe'];
             $id = $r->registrarPendencia($int('lote'), (string)($p['tipo'] ?? ''), (string)($p['descricao'] ?? ''), $grupo, $sessao, null,

@@ -84,11 +84,12 @@ final class ConferenciaCadastroService
         if ($categoria !== null && !$this->valor('SELECT 1 FROM categorias WHERE id = ? AND arquivado_em IS NULL', [$categoria])) {
             throw new AcervoException('Categoria não encontrada. Escolha outra ou deixe sem categoria.');
         }
-        return [
-            'titulo' => $t('titulo', 255), 'subtitulo' => $t('subtitulo', 255), 'autores' => array_slice($autores, 0, 10),
+        // Dados bibliográficos sempre em maiúsculas (ISBN, ano e idioma ficam como estão).
+        return Texto::maiusculasCampos([
+            'titulo' => $t('titulo', 255), 'subtitulo' => $t('subtitulo', 255), 'autores' => array_map(fn ($n) => Texto::maiusculas($n), array_slice($autores, 0, 10)),
             'isbn' => $isbn, 'isbn_original' => $isbnOriginal, 'editora' => $t('editora', 150), 'ano_publicacao' => $ano,
             'edicao' => $t('edicao', 60), 'idioma' => $t('idioma', 30), 'assunto' => $t('assunto', 255), 'categoria_id' => $categoria,
-        ];
+        ]);
     }
 
     /**
@@ -118,7 +119,7 @@ final class ConferenciaCadastroService
                     [...array_map(fn ($c) => $d[$c], $alteracoes), $livroId]);
             }
             $autoresAtuais = array_column($this->todas('SELECT a.nome FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = ? ORDER BY la.ordem, a.id', [$livroId]), 'nome');
-            if ($autoresAtuais !== $d['autores']) {
+            if (array_map(fn ($n) => Texto::maiusculas((string)$n), $autoresAtuais) !== array_map(fn ($n) => Texto::maiusculas((string)$n), $d['autores'])) {
                 $this->executar('DELETE FROM livro_autores WHERE livro_id = ?', [$livroId]);
                 $this->gravarAutores($livroId, $d['autores']);
                 $alteracoes[] = 'autores';

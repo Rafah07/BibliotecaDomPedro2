@@ -180,13 +180,13 @@ $cdA = $lev->cadastrar($adm, (int)$A['id'], $cddAdm);
 $obra = db_query('SELECT * FROM livros WHERE id = ?', [$obraExistente])->fetch();
 confere('10. 5 exemplares vinculados à obra existente, sem criar outra obra', !$cdA['obra_nova'] && $cdA['livro_id'] === $obraExistente && count($cdA['codigos']) === 5
     && $num('SELECT COUNT(*) FROM livros WHERE titulo = ?', ['Contos Fictícios do Brasil']) === 1);
-confere('10. escolhas respeitadas: editora mantida, ano preenchido, dados bons não apagados por campos vazios', $obra['editora'] === 'Editora Exemplo' && (int)$obra['ano_publicacao'] === 2001
-    && $obra['assunto'] === 'Contos brasileiros' && $obra['subtitulo'] === 'Antologia' && $obra['isbn'] === '9788535902778');
+confere('10. escolhas respeitadas: editora mantida, ano preenchido, dados bons não apagados por campos vazios', $obra['editora'] === 'EDITORA EXEMPLO' && (int)$obra['ano_publicacao'] === 2001
+    && $obra['assunto'] === 'CONTOS BRASILEIROS' && $obra['subtitulo'] === 'ANTOLOGIA' && $obra['isbn'] === '9788535902778');
 $lev->aprovar($adm, (int)$B['id'], true);
 $histAntes = $num('SELECT COUNT(*) FROM classificacoes_cdd_historico');
 $cdB = $lev->cadastrar($adm, (int)$B['id'], $cddAdm);
 $livroB = db_query('SELECT * FROM livros WHERE id = ?', [$cdB['livro_id']])->fetch();
-confere('11. obra nova cadastrada com os dados revisados (sem idioma inventado)', $cdB['obra_nova'] && $livroB['titulo'] === 'Poemas Fictícios' && $livroB['idioma'] === null && $livroB['editora'] === 'Editora Nova Fictícia');
+confere('11. obra nova cadastrada com os dados revisados (sem idioma inventado)', $cdB['obra_nova'] && $livroB['titulo'] === 'POEMAS FICTÍCIOS' && $livroB['idioma'] === null && $livroB['editora'] === 'EDITORA NOVA FICTÍCIA');
 confere('11. obra nova não fica presa em "aguardando conferência"', $livroB['status_validacao'] !== 'aguardando_conferencia', (string)$livroB['status_validacao']);
 $cl = db_query('SELECT * FROM classificacoes_cdd WHERE livro_id = ?', [$cdB['livro_id']])->fetch();
 confere('12. CDD 869.1 registrada na classificação permanente (aprovada) com histórico', $cl && ($cl['cdd_aprovada'] ?? null) === '869.1' && $num('SELECT COUNT(*) FROM classificacoes_cdd_historico') > $histAntes, json_encode($cl));

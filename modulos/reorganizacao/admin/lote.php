@@ -384,7 +384,7 @@ elseif ($aba === 'g4'):
         <div><dt>Organizados</dt><dd><?= $c['organizados'] ?></dd></div>
         <div><dt>Com problema</dt><dd><?= $c['com_problema'] ?></dd></div>
     </dl>
-    <p class="adm-field__hint">O Grupo 4 digita o código BDP escrito no livro, confere as informações e guarda o exemplar. A localização e as regras de empréstimo continuam as do sistema.</p>
+    <p class="adm-field__hint">O Grupo 4 guarda o exemplar na estante e marca “Colocado na estante” na lista, sem digitar o código BDP (a marcação pode ser desfeita). A localização e as regras de empréstimo continuam as do sistema.</p>
 </section>
 <section class="adm-card adm-panel">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro da conferência">

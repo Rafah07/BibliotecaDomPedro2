@@ -210,7 +210,8 @@ final class CategoriaService
         if (mb_strlen($descricao) > self::DESCRICAO_MAX) {
             throw new AcervoException('A descrição pode ter no máximo ' . self::DESCRICAO_MAX . ' caracteres.');
         }
-        return ['nome' => $nome, 'descricao' => $descricao === '' ? null : $descricao];
+        return ['nome' => Texto::maiusculas($nome), // gênero em maiúsculas, como os demais dados dos livros
+             'descricao' => $descricao === '' ? null : $descricao];
     }
 
     /** Recusa um nome que já existe (ativa ou desativada) em outra categoria, comparando sem acentos, maiúsculas e pontuação. */

@@ -96,7 +96,7 @@ if ($sessao['equipe'] === null && (int)($_SESSION['reorg_instrucoes'] ?? 0) !== 
                 <ol><li><strong>Grupo 1 — Levantamento:</strong> preencher os dados de cada livro e o estado de cada exemplar.</li>
                     <li><strong>Grupo 2 — Revisão:</strong> a administração confere e cadastra (gera os códigos BDP).</li>
                     <li><strong>Grupo 3 — Carimbação:</strong> escrever o código BDP em cada livro.</li>
-                    <li><strong>Grupo 4 — Conferência e organização:</strong> digitar o código escrito, conferir e guardar na estante.</li></ol>
+                    <li><strong>Grupo 4 — Conferência e organização:</strong> guardar na estante e marcar “Colocado na estante” (sem digitar o código BDP).</li></ol>
             <?php endif; ?>
         </div>
         <ul class="reorg-lembretes">
@@ -124,7 +124,7 @@ if ($sessao['equipe'] === null) {
         <div class="reorg-cartoes">
             <?php foreach (['grupo1' => ['Grupo 1 — Levantamento', 'Preencher os dados de cada livro (título, autor, editora, ISBN, CDD) e o estado de conservação de cada exemplar.', 'book-plus'],
                 'grupo3' => ['Grupo 3 — Carimbação', 'Escrever o código BDP no livro e marcar como carimbado na planilha do lote.', 'stamp'],
-                'grupo4' => ['Grupo 4 — Conferência e organização', 'Digitar o código escrito no livro, comparar as informações e guardar na estante.', 'clipboard-check']] as $eq => [$titulo, $texto, $ic]): ?>
+                'grupo4' => ['Grupo 4 — Conferência e organização', 'Guardar os livros na estante e marcar “Colocado na estante” (sem digitar o código BDP).', 'clipboard-check']] as $eq => [$titulo, $texto, $ic]): ?>
                 <form method="post" class="reorg-cartao">
                     <input type="hidden" name="csrf" value="<?= e(reorg_equipe_csrf()) ?>"><input type="hidden" name="acao" value="equipe"><input type="hidden" name="equipe" value="<?= $eq ?>">
                     <span class="adm-icon-box adm-tone--blue"><?= icon($ic) ?></span><h2><?= e($titulo) ?></h2><p><?= e($texto) ?></p>
@@ -231,7 +231,7 @@ if ($pausada) {
         <li><kbd>Alt</kbd>+<kbd>N</kbd> novo registro (Grupo 1)</li>
         <li><kbd>Alt</kbd>+<kbd>Enter</kbd> confirmar e avançar (Grupo 1)</li>
         <li><kbd>Alt</kbd>+<kbd>J</kbd> / <kbd>Alt</kbd>+<kbd>K</kbd> próximo / anterior da lista</li>
-        <li><kbd>Alt</kbd>+<kbd>O</kbd> pesquisar obra no acervo (Grupo 1) · ir para o campo do código (Grupo 4)</li>
+        <li><kbd>Alt</kbd>+<kbd>O</kbd> pesquisar obra no acervo (Grupo 1) · abrir a conferência opcional pelo código (Grupo 4)</li>
         <li><kbd>Alt</kbd>+<kbd>P</kbd> pausar e continuar depois · <kbd>Alt</kbd>+<kbd>H</kbd> esta ajuda</li>
     </ul>
     <p>O indicador no topo mostra: “Salvando alterações...”, “Todas as alterações salvas”, “Sem conexão — alterações ainda não sincronizadas”, “Erro ao salvar” ou “Atividade pausada”. Encaminhar, avançar e pausar só acontecem depois que tudo foi salvo.</p></template>

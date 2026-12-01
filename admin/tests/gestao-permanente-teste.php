@@ -137,7 +137,7 @@ $alt = $livros->atualizar($pp, ['titulo' => 'O Pequeno Príncipe', 'autores' => 
 confere('A3. correção do título e do autor registrada', isset($alt['titulo'], $alt['autores']));
 $repo = new Biblioteca\Repositories\ExemplarRepository($pdo);
 $fichas = array_map(fn ($e) => $repo->buscar((int)$e['id']), $exemplaresDe($pp));
-confere('A4. os três exemplares mostram o título e o autor corrigidos', count(array_filter($fichas, fn ($f) => $f['titulo'] === 'O Pequeno Príncipe' && $f['autores'] === 'Antoine de Saint-Exupéry')) === 3);
+confere('A4. os três exemplares mostram o título e o autor corrigidos', count(array_filter($fichas, fn ($f) => $f['titulo'] === 'O PEQUENO PRÍNCIPE' && $f['autores'] === 'ANTOINE DE SAINT-EXUPÉRY')) === 3);
 confere('A5. códigos BDP, lote, ordem e carimbagem inalterados', array_column($exemplaresDe($pp), 'codigo_individual') === $codigosAntes
     && count(array_filter($exemplaresDe($pp), fn ($e) => (int)$e['lote_id'] === $loteA && $e['carimbo_status'] === 'carimbado')) === 3);
 confere('A6. alteração relevante sem nova verificação devolve a obra para "Dados não verificados"', $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$pp]) === null);
@@ -147,17 +147,17 @@ confere('A7. "Salvar e marcar como verificados" confirma de novo a verificação
 $hist = (new Biblioteca\Services\ObraVerificacaoService($pdo))->historico($pp);
 $temAutor = false;
 foreach ($hist as $h) {
-    if (($h['alteracoes']['autores']['antes'] ?? null) === 'Antoine de Saint Exupery' && ($h['alteracoes']['autores']['depois'] ?? null) === 'Antoine de Saint-Exupéry' && (int)$h['administrador_id'] === $bib) {
+    if (($h['alteracoes']['autores']['antes'] ?? null) === 'ANTOINE DE SAINT EXUPERY' && ($h['alteracoes']['autores']['depois'] ?? null) === 'ANTOINE DE SAINT-EXUPÉRY' && (int)$h['administrador_id'] === $bib) {
         $temAutor = true;
     }
 }
 confere('A8. histórico: campo, valor anterior, novo valor, responsável e data', $temAutor);
-confere('A9. catálogo público lê os dados atuais da obra', str_contains((string)$val("SELECT titulo FROM livros WHERE id = ?", [$pp]), 'Príncipe'));
+confere('A9. catálogo público lê os dados atuais da obra', str_contains((string)$val("SELECT titulo FROM livros WHERE id = ?", [$pp]), 'PRÍNCIPE'));
 
 $sit = $versoes->situacao($loteA);
-confere('E3. a Versão 01 ficou desatualizada e as mudanças são listadas', $sit['desatualizada'] && count(array_filter($sit['diferencas'], fn ($d) => str_contains($d['texto'], 'Saint-Exupéry'))) === 3);
+confere('E3. a Versão 01 ficou desatualizada e as mudanças são listadas', $sit['desatualizada'] && count(array_filter($sit['diferencas'], fn ($d) => str_contains($d['texto'], 'SAINT-EXUPÉRY'))) === 3);
 $v1 = $versoes->versao((int)$planilhaV1['versao']['id']);
-confere('E4. a Versão 01 continua mostrando os dados da emissão (histórico preservado)', $v1['linhas'][0]['autores'] === 'Antoine de Saint Exupery' && $v1['linhas'][0]['titulo'] === 'O Pequeno Principe');
+confere('E4. a Versão 01 continua mostrando os dados da emissão (histórico preservado)', $v1['linhas'][0]['autores'] === 'ANTOINE DE SAINT EXUPERY' && $v1['linhas'][0]['titulo'] === 'O PEQUENO PRINCIPE');
 $v2 = $versoes->emitir($loteA, $adm);
 confere('E5. Versão 02 emitida com o motivo (diferenças) registrado', $v2['nova'] && (int)$v2['versao']['versao'] === 2 && str_contains((string)$v2['versao']['motivo'], 'Autor'));
 confere('E6. códigos BDP iguais nas duas versões', array_column($v1['linhas'], 'codigo') === array_column($v2['versao']['linhas'], 'codigo'));
@@ -175,9 +175,9 @@ try {
 } catch (ConflitoEdicaoException $e) {
     $conflito = $e;
 }
-confere('B1. quem salva a partir da versão antiga recebe o conflito (nada é sobrescrito)', $conflito !== null && $val('SELECT titulo FROM livros WHERE id = ?', [$dc]) === 'Dom Casmurro'
-    && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'Editora Ática');
-confere('B2. o conflito traz os dados salvos agora para a comparação', $conflito && $conflito->atual['editora'] === 'Editora Ática' && $conflito->versaoAtual === (int)$vA + 1);
+confere('B1. quem salva a partir da versão antiga recebe o conflito (nada é sobrescrito)', $conflito !== null && $val('SELECT titulo FROM livros WHERE id = ?', [$dc]) === 'DOM CASMURRO'
+    && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'EDITORA ÁTICA');
+confere('B2. o conflito traz os dados salvos agora para a comparação', $conflito && $conflito->atual['editora'] === 'EDITORA ÁTICA' && $conflito->versaoAtual === (int)$vA + 1);
 $edic = new ObraEdicaoService($pdo);
 $edic->entrar($dc, $adm, (int)$vA);
 confere('B3. aviso: outro colaborador está editando (com o nome para quem pode ver)', str_contains((string)ObraEdicaoService::aviso($edic->outros($dc, $bib), true), 'Administrador'));
@@ -298,18 +298,18 @@ $dupEd = $qual->pendencia('duplicidade:' . min($ed1, $ed2) . ':' . max($ed1, $ed
 confere('D2. edições diferentes aparecem só como informativo ("podem ser edições diferentes")', $dupEd && $dupEd['gravidade'] === 'informativo' && str_contains($dupEd['descricao'], 'edições diferentes'));
 confere('D3. unificar edições diferentes é recusado sem confirmação explícita', ($m = $recusa(fn () => $qual->unificar($ed1, $ed2, 'teste', $adm, true, false))) !== null && str_contains($m, 'edições diferentes')
     && $val('SELECT arquivado_em FROM livros WHERE id = ?', [$ed2]) === null);
-$grupoAutor = array_values(array_filter($qual->gruposVariantes('autor'), fn ($g) => in_array('ASSIS, Machado de', array_column($g, 'nome'), true)));
-confere('D4. padronização sugere "ASSIS, Machado de" = "Machado de Assis"', count($grupoAutor) === 1 && in_array('Machado de Assis', array_column($grupoAutor[0], 'nome'), true));
-$grupoEd = array_values(array_filter($qual->gruposVariantes('editora'), fn ($g) => count(array_intersect(['Ática', 'ática', 'Editora Ática'], array_column($g, 'nome'))) >= 2));
+$grupoAutor = array_values(array_filter($qual->gruposVariantes('autor'), fn ($g) => in_array('ASSIS, MACHADO DE', array_column($g, 'nome'), true)));
+confere('D4. padronização sugere "ASSIS, Machado de" = "Machado de Assis"', count($grupoAutor) === 1 && in_array('MACHADO DE ASSIS', array_column($grupoAutor[0], 'nome'), true));
+$grupoEd = array_values(array_filter($qual->gruposVariantes('editora'), fn ($g) => count(array_intersect(['ÁTICA', 'EDITORA ÁTICA'], array_column($g, 'nome'))) >= 2));
 confere('D5. editoras "Editora Ática" / "ática" identificadas como a mesma', count($grupoEd) === 1);
-confere('D6. nomes só parecidos NÃO são sugeridos (pessoas diferentes)', !array_filter($qual->gruposVariantes('autor'), fn ($g) => in_array('Antoine de Saint-Exupéry', array_column($g, 'nome'), true)));
+confere('D6. nomes só parecidos NÃO são sugeridos (pessoas diferentes)', !array_filter($qual->gruposVariantes('autor'), fn ($g) => in_array('ANTOINE DE SAINT-EXUPÉRY', array_column($g, 'nome'), true)));
 $pdo->exec("UPDATE livros SET dados_verificados_em = NOW() WHERE id = $dcPlan");
 $pad = $qual->padronizarAutores(array_column($grupoAutor[0], 'id'), 'Machado de Assis', $bib);
 confere('D7. padronização aplicada só depois da confirmação: obras usam um único autor', $num("SELECT COUNT(DISTINCT la.autor_id) FROM livro_autores la WHERE la.livro_id IN ($dc, $dcPlan)") === 1 && $pad['obras'] >= 2);
 confere('D8. padronização mantém a verificação e fica no histórico da obra', $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$dcPlan]) !== null
     && $num("SELECT COUNT(*) FROM livro_verificacoes WHERE livro_id = ? AND origem = 'padronizacao'", [$dcPlan]) === 1);
 $qual->padronizarEditoras(array_column($grupoEd[0], 'nome'), 'Ática', $bib);
-confere('D9. editora padronizada em todas as obras afetadas', $num("SELECT COUNT(*) FROM livros WHERE id IN ($dc, $dcPlan) AND editora COLLATE utf8mb4_bin = 'Ática'") === 2);
+confere('D9. editora padronizada em todas as obras afetadas', $num("SELECT COUNT(*) FROM livros WHERE id IN ($dc, $dcPlan) AND editora COLLATE utf8mb4_bin = 'ÁTICA'") === 2); // padronizada em maiúsculas
 $chIsbn = 'isbn_invalido:' . $semIsbn;
 confere('D10. ISBN inválido/incompleto é "Atenção", não crítico', ($qual->pendencia($chIsbn)['gravidade'] ?? '') === 'atencao');
 $qual->decidir($chIsbn, 'indisponivel', 'Livro de 1958 sem ISBN impresso', $bib);
@@ -552,11 +552,11 @@ $dadosDc = fn (array $extra) => $extra + ['titulo' => 'Dom Casmurro', 'autores' 
 confere('H5. primeiro colaborador salva (ano)', $s === 303 && (int)$val('SELECT ano_publicacao FROM livros WHERE id = ?', [$dc]) === 1997);
 [$s, $html] = $nav2->ir('admin/editar-livro.php?id=' . $dc, $dadosDc(['editora' => 'Editora Ática S.A.']) + $f2);
 confere('H6. segundo colaborador (outro campo) recebe a comparação em vez de sobrescrever', $s === 200 && str_contains($html, 'Esta obra foi atualizada por outro usuário enquanto você estava editando')
-    && (int)$val('SELECT ano_publicacao FROM livros WHERE id = ?', [$dc]) === 1997 && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'Ática');
-confere('H7. o formulário preserva a alteração digitada e traz a do outro colaborador', str_contains($html, 'value="Editora Ática S.A."') && str_contains($html, 'value="1997"') && str_contains($html, 'Só você alterou'));
+    && (int)$val('SELECT ano_publicacao FROM livros WHERE id = ?', [$dc]) === 1997 && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'ÁTICA');
+confere('H7. o formulário preserva a alteração digitada e traz a do outro colaborador', str_contains(mb_strtoupper($html), 'VALUE="EDITORA ÁTICA S.A."') && str_contains($html, 'value="1997"') && str_contains($html, 'Só você alterou'));
 $f2b = $campos($html);
 [$s] = $nav2->ir('admin/editar-livro.php?id=' . $dc, $dadosDc(['editora' => 'Editora Ática S.A.', 'ano_publicacao' => '1997']) + $f2b);
-confere('H8. salvar de novo grava as alterações não conflitantes dos dois', $s === 303 && (int)$val('SELECT ano_publicacao FROM livros WHERE id = ?', [$dc]) === 1997 && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'Editora Ática S.A.');
+confere('H8. salvar de novo grava as alterações não conflitantes dos dois', $s === 303 && (int)$val('SELECT ano_publicacao FROM livros WHERE id = ?', [$dc]) === 1997 && $val('SELECT editora FROM livros WHERE id = ?', [$dc]) === 'EDITORA ÁTICA S.A.');
 [, $form1] = $nav->ir('admin/editar-livro.php?id=' . $dc);
 [, $form2] = $nav2->ir('admin/editar-livro.php?id=' . $dc);
 [$f1, $f2] = [$campos($form1), $campos($form2)];
@@ -565,7 +565,7 @@ $nav->ir('admin/editar-livro.php?id=' . $dc, $dadosDc(['editora' => 'Editora Át
 confere('H9. mesmo campo alterado pelos dois: escolha "manter o meu" / "usar o salvo"', str_contains($html, 'Os dois alteraram') && str_contains($html, 'name="resolver[titulo]"'));
 $f2c = $campos($html);
 [$s] = $nav2->ir('admin/editar-livro.php?id=' . $dc, $dadosDc(['editora' => 'Editora Ática S.A.', 'ano_publicacao' => '1997', 'titulo' => 'Dom Casmurro — edição de bolso', 'resolver' => ['titulo' => 'salvo']]) + $f2c);
-confere('H10. "usar o salvo" mantém o valor do outro colaborador', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$dc]) === 'Dom Casmurro — edição escolar');
+confere('H10. "usar o salvo" mantém o valor do outro colaborador', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$dc]) === 'DOM CASMURRO — EDIÇÃO ESCOLAR');
 
 // Registro de vários exemplares pela página, com a mesma chave enviada duas vezes.
 $lotes->escolherAtivo($loteB, $adm);

@@ -42,7 +42,7 @@ Histórico · Relatório e Planilha BDP (página permanente do lote).
 | Grupo 2 (administradores) | Painel → **Inventário** (abas do inventário) | Lotes, equipes e participantes, pendências e solicitações, histórico e configurações das equipes. Cada lote tem abas internas (Visão geral, G1 a G4, Participantes, Pendências, Histórico, Relatório e Planilha BDP) |
 | Grupo 1 (levantamento) | Botão cinza **Equipe de organização** na tela de login | Um formulário por vez, em sequência (Anterior · Próximo · Confirmar e avançar), com salvamento automático e rascunho local |
 | Grupo 3 (carimbação) | idem | Vê a planilha de carimbação do lote e marca cada exemplar carimbado (sem redigitar código) |
-| Grupo 4 (conferência/organização) | idem | Digita o código BDP escrito no livro, confere os dados e registra onde o exemplar ficou |
+| Grupo 4 (conferência/organização) | idem | Marca “Colocado na estante” direto na lista (sem digitar o código BDP; pode desfazer) e, se quiser, escolhe a prateleira. Conferir pelo código continua opcional |
 
 Fluxo de um lote: **levantamento (G1) → revisão e cadastro (G2) → carimbação (G3) → conferência e organização (G4) → conclusão (G2)**.
 

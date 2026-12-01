@@ -248,7 +248,7 @@ confere('com 21 exemplares a lista mostra 20 por página e tem a página 2', $s 
 echo "\n12. Consulta dos registros originais\n";
 confere('"Referências da planilha" recolhível: linha, arquivo, original × atual (autor corrigido destacado; só maiúsculas não conta)', str_contains($html, 'Referências da planilha') && preg_match('/<details class="adm-card adm-panel adm-referencias"/', $html) === 1
     && str_contains($html, '<strong>Linha 2</strong>') && str_contains($html, 'acervo-obras.csv') && str_contains($html, 'Planilha original') && str_contains($html, 'DOM CASMURRO (FICTÍCIO)')
-    && str_contains($html, 'Dom Casmurro (Fictício)') && preg_match('/<tr class="is-alterado"><th scope="row">Autor<\/th>/', $html) === 1
+    && substr_count($html, 'DOM CASMURRO (FICTÍCIO)') >= 2 && preg_match('/<tr class="is-alterado"><th scope="row">Autor<\/th>/', $html) === 1
     && preg_match('/<tr class="is-alterado"><th scope="row">Título<\/th>/', $html) === 0, json_encode([str_contains($html, 'Referências da planilha'), preg_match('/<details class="adm-card adm-panel adm-referencias"/', $html),
     str_contains($html, '<strong>Linha 2</strong>'), str_contains($html, 'acervo-obras.csv'), str_contains($html, 'Planilha original'), str_contains($html, 'DOM CASMURRO (FICTÍCIO)'), str_contains($html, 'Dom Casmurro (Fictício)'), str_contains($html, 'is-alterado')]));
 
