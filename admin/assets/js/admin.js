@@ -178,8 +178,8 @@
     // ---------- Tabelas em cartões: "Mais detalhes" ----------
     // No celular, as células marcadas com .adm-td-sec ficam escondidas no cartão; este botão
     // mostra todas. No computador a célula do botão não aparece (a tabela já é completa).
-    document.querySelectorAll('.adm-table--cards tbody tr').forEach((linha) => {
-        if (!linha.querySelector(':scope > td.adm-td-sec')) return;
+    const ligarCartoes = (raiz) => raiz.querySelectorAll('.adm-table--cards tbody tr').forEach((linha) => {
+        if (linha.querySelector(':scope > td.adm-td-mais') || !linha.querySelector(':scope > td.adm-td-sec')) return;
         const celula = document.createElement('td');
         celula.className = 'adm-td-mais';
         celula.innerHTML = '<button type="button" class="adm-td-mais__botao" aria-expanded="false"><span>Mais detalhes</span>'
@@ -194,6 +194,7 @@
         const acoes = linha.querySelector(':scope > td.adm-actions-col, :scope > td.adm-table__actions, :scope > td.adm-td-actions');
         linha.insertBefore(celula, acoes);
     });
+    ligarCartoes(document);
 
     // ---------- Blocos recolhidos só no celular ----------
     // <details data-aberto-no-computador>: aberto no computador e no tablet, fechado no celular
@@ -272,8 +273,11 @@
 
     // ---------- Listagens com paginação no servidor ----------
     // "Mostrar N por página" envia o formulário ao trocar a opção (sem JavaScript, há um botão).
-    document.querySelectorAll('[data-auto-submit]').forEach((select) => {
-        select.addEventListener('change', () => select.form?.requestSubmit ? select.form.requestSubmit() : select.form?.submit());
+    // (delegado no documento: vale também para listas trocadas pela pesquisa)
+    document.addEventListener('change', (event) => {
+        const select = event.target;
+        if (!(select instanceof HTMLElement) || !select.matches('[data-auto-submit]')) return;
+        select.form?.requestSubmit ? select.form.requestSubmit() : select.form?.submit();
     });
     // Indica o carregamento enquanto a próxima página é buscada no servidor.
     const markLoading = () => {
@@ -292,9 +296,21 @@
     });
 
     // ---------- Confirmação de ações (botões com data-confirm) ----------
-    document.querySelectorAll('form[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
-        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-    }));
+    const ligarConfirmacoes = (raiz) => raiz.querySelectorAll('form[data-confirm]').forEach((form) => {
+        if (form.dataset.confirmLigado) return;
+        form.dataset.confirmLigado = '1';
+        form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        });
+    });
+    ligarConfirmacoes(document);
+
+    // Listas trocadas sem recarregar a página (pesquisa.js) recebem de novo estes comportamentos.
+    window.admIniciar = (raiz) => {
+        ligarCartoes(raiz);
+        ligarConfirmacoes(raiz);
+        if (!window.matchMedia('(max-width: 720px)').matches) raiz.querySelectorAll('details[data-aberto-no-computador]').forEach((det) => { det.open = true; });
+    };
 
     // ---------- Envio em andamento ----------
     // Depois do envio (formulário POST que navega), o botão mostra "processando" e um segundo

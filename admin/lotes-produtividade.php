@@ -141,8 +141,9 @@ admin_page_start('lotes-produtividade', 'Relatório de Produtividade', 'Inventá
 <section class="adm-card adm-panel" aria-labelledby="titulo-colab">
     <div class="adm-panel__header"><div><h2 id="titulo-colab"><?= icon('users') ?> Produtividade por colaborador</h2>
         <p>Quem cadastrou, quem carimbou e quem organizou cada exemplar, contados separadamente. Ordem alfabética — não é um ranking.</p></div></div>
+    <?= admin_pesquisa_local('#produtividade-colab', 'Nome do colaborador...', 'Pesquisar colaborador', 'adm-no-print') ?>
     <div class="adm-table-wrap">
-        <table class="adm-table">
+        <table class="adm-table" id="produtividade-colab">
             <thead><tr><th scope="col">Colaborador</th><th scope="col" class="adm-num">Cadastrados</th><th scope="col" class="adm-num">Carimbados</th><th scope="col" class="adm-num">Organizados</th></tr></thead>
             <tbody>
             <?php foreach ($painel['por_colaborador'] as $p): ?>
@@ -179,8 +180,9 @@ admin_page_start('lotes-produtividade', 'Relatório de Produtividade', 'Inventá
     <div class="adm-panel__header"><div><h2 id="titulo-lotes"><?= icon('layers') ?> Indicadores por lote</h2><p>Datas de cada etapa e o tempo decorrido entre elas (duração das etapas, não horas trabalhadas).</p></div>
         <?php if (auth_pode('relatorios.exportar')): ?><div class="adm-actions-inline adm-no-print"><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, $filtrosLink, ['exportar' => 'xlsx', 'tabela' => 'lotes'])) ?>"><?= icon('file-spreadsheet') ?> Excel</a>
             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, $filtrosLink, ['exportar' => 'pdf', 'tabela' => 'lotes'])) ?>"><?= icon('file-down') ?> PDF</a></div><?php endif; ?></div>
+    <?= admin_pesquisa_local('#produtividade-lotes', 'Número do lote ou status...', 'Pesquisar lote', 'adm-no-print') ?>
     <div class="adm-table-wrap">
-        <table class="adm-table adm-table--responsive">
+        <table class="adm-table adm-table--responsive" id="produtividade-lotes">
             <thead><tr><th scope="col">Lote</th><th scope="col">Status</th><th scope="col" class="adm-num">Cadastrados</th><th scope="col" class="adm-num">Carimbados</th><th scope="col" class="adm-num">Organizados</th>
                 <th scope="col">Abertura → fechamento</th><th scope="col">Fechamento → carimbagem</th><th scope="col">Carimbagem → encerramento</th><th scope="col">Total</th></tr></thead>
             <tbody>

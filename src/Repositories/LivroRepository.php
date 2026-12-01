@@ -37,7 +37,7 @@ final class LivroRepository
 
     /**
      * Página da listagem de livros.
-     * Filtros: q (título, subtítulo, autor, editora ou ISBN), categoria (id), cdd (status ou
+     * Filtros: q (título, subtítulo, autor, editora, ISBN, CDD ou código BDP), categoria (id), cdd (status ou
      * "aguardando" = ainda não aprovada), situacao (status_validacao), origem, arquivados (bool),
      * ordem (titulo|autor|cadastro), dir (asc|desc).
      * @return array{itens: list<array>, total: int, pagina: int, paginas: int}
@@ -95,6 +95,12 @@ final class LivroRepository
             if (strlen($isbn) >= 4 && preg_match('/^[\d\-.\sXx]+$/', $termo)) {
                 $cond .= ' OR l.isbn LIKE ?';
                 $params[] = '%' . $isbn . '%';
+            }
+            // Termos com números também procuram na CDD e nos códigos BDP dos exemplares.
+            if (preg_match('/\d/', $termo)) {
+                $cond .= ' OR cc.cdd_aprovada LIKE ? OR cc.cdd_proposta LIKE ? OR cc.cdd_original LIKE ?
+                          OR EXISTS (SELECT 1 FROM exemplares eb WHERE eb.livro_id = l.id AND eb.codigo_individual LIKE ?)';
+                array_push($params, $like, $like, $like, $like);
             }
             $where[] = "($cond)";
         }

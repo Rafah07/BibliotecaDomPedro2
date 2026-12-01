@@ -78,7 +78,7 @@ admin_page_start('exemplares', 'Exemplares', 'Exemplares', 'Unidades físicas do
     <?= fisico_stat('Livros sem exemplar', $resumo['livros_sem_exemplar'], 'Registros sem unidade física', 'book-x', 'red', admin_url_filtros(admin_url('acervo'), ['exemplares' => 'sem'])) ?>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-exemplares">
+<section class="adm-card adm-panel" aria-labelledby="titulo-exemplares" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-exemplares">Exemplares</h2>
@@ -92,11 +92,11 @@ admin_page_start('exemplares', 'Exemplares', 'Exemplares', 'Unidades físicas do
     <?php if ($filtros['q'] !== '' && Biblioteca\Support\CodigoBdp::pareceCodigo($filtros['q']) && !Biblioteca\Support\CodigoBdp::normalizar($filtros['q'])): ?>
         <?= admin_aviso('aviso', 'Código incompleto.', Biblioteca\Support\CodigoBdp::mensagemInvalido($filtros['q'])) ?>
     <?php endif; ?>
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar exemplares</span>
-            <input type="search" name="q" placeholder="Código BDP, título, autor ou ISBN..." value="<?= e($filtros['q']) ?>" autocomplete="off" data-campo-codigo>
+            <input type="search" name="q" placeholder="Código BDP, título, autor, ISBN, editora, CDD ou estante..." value="<?= e($filtros['q']) ?>" autocomplete="off" data-campo-codigo>
         </label>
         <div class="adm-filters adm-filters--4">
             <label class="adm-filter"><span>Situação</span>

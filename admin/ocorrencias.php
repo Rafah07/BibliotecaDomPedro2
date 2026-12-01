@@ -151,9 +151,9 @@ admin_page_start('ocorrencias', 'Ocorrências e Conservação', 'Ocorrências e 
     </section>
     <?php endif; ?>
 
-    <section class="adm-card adm-panel" aria-labelledby="titulo-lista">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-lista" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
         <div class="adm-panel__header"><div><h2 id="titulo-lista"><?= $exemplarFiltro ? 'Ocorrências de ' . e($exemplarFiltro['codigo_individual']) : 'Ocorrências' ?></h2><p aria-live="polite"><?= fisico_numero($lista['total']) ?> ocorrência(s)</p></div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span><input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Código BDP ou título..."></label>
             <div class="adm-filters">
                 <label class="adm-filter"><span>Situação</span><select class="adm-select" name="status">

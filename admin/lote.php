@@ -357,8 +357,9 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
     <?php if ($pendCarimbo && $podeExemplares): ?>
         <form method="post" action="<?= e($base) ?>" data-enviar-uma-vez data-confirm="Confirmar o carimbo dos exemplares selecionados? Confira se cada código foi escrito no livro certo.">
             <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="carimbar"><input type="hidden" name="chave" value="<?= e($chave) ?>">
+            <?= admin_pesquisa_local('#lote-carimbar', 'Código BDP, título ou autor...', 'Pesquisar exemplares para carimbar') ?>
             <div class="adm-table-wrap">
-                <table class="adm-table adm-table--cards">
+                <table class="adm-table adm-table--cards" id="lote-carimbar">
                     <thead><tr><th scope="col"><label class="adm-check"><input type="checkbox" data-marcar-todos="ids[]"> <span class="adm-visually-hidden">Selecionar todos</span></label></th><th scope="col">Ordem</th><th scope="col">Código BDP</th><th scope="col">Obra</th><th scope="col">Cadastro</th><th scope="col"><span class="adm-visually-hidden">Ação</span></th></tr></thead>
                     <tbody>
                     <?php foreach ($pendCarimbo as $x): ?>
@@ -401,8 +402,9 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
             <fieldset class="adm-field"><legend class="adm-field__label">Estante e prateleira</legend>
                 <?= fisico_campo_local('localizacao_id', $sugestao['id'], 'Escolha a prateleira', 'org-lote', array_values(array_filter(organizacao_repo()->opcoesLocal($sugestao['id']), fn ($o) => $o['estante_id'] !== null))) ?>
                 <?= fisico_sugestao_html($sugestao, $sugestao['id']) ?></fieldset>
+            <?= admin_pesquisa_local('#lote-organizar', 'Código BDP, título ou autor...', 'Pesquisar exemplares aguardando a estante') ?>
             <div class="adm-table-wrap">
-                <table class="adm-table adm-table--cards">
+                <table class="adm-table adm-table--cards" id="lote-organizar">
                     <thead><tr><th scope="col"><label class="adm-check"><input type="checkbox" data-marcar-todos="ids[]"> <span class="adm-visually-hidden">Selecionar todos</span></label></th><th scope="col">Ordem</th><th scope="col">Código BDP</th><th scope="col">Obra</th><th scope="col">Carimbado por</th></tr></thead>
                     <tbody>
                     <?php foreach ($pendOrganizacao as $x): ?>
@@ -440,8 +442,9 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
 <?php endif; ?>
 
 <?php // ---------- Exemplares ---------- ?>
-<section class="adm-card adm-panel" aria-labelledby="titulo-exemplares">
+<section class="adm-card adm-panel" aria-labelledby="titulo-exemplares" id="lote-exemplares">
     <div class="adm-panel__header"><div><h2 id="titulo-exemplares"><?= icon('book-copy') ?> Exemplares</h2><p><?= fisico_numero(count($exemplares)) ?> exemplar(es) na ordem de cadastro<?= $resumo['baixados'] ? ' · ' . $resumo['baixados'] . ' baixado(s) não aparecem' : '' ?></p></div></div>
+    <?php if ($exemplares): ?><?= admin_pesquisa_local('#lote-exemplares table', 'Código BDP, título, autor, quem cadastrou ou estante...', 'Pesquisar exemplares do lote', 'adm-no-print') ?><?php endif; ?>
     <div class="adm-table-wrap">
         <table class="adm-table adm-table--cards">
             <thead><tr><th scope="col">Ordem</th><th scope="col">Código BDP</th><th scope="col">Título</th><th scope="col">Autor</th><th scope="col">Cadastrado por</th><th scope="col">Carimbagem</th><th scope="col">Localização definitiva</th><th scope="col">Organização</th></tr></thead>

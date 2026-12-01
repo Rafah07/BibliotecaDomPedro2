@@ -44,7 +44,7 @@ return [
         'quando' => ['Quando um aluno pergunta se a biblioteca tem um livro.', 'Antes de cadastrar, para não criar um registro repetido.'],
         'requisitos' => ['Estar logado no painel.'],
         'passos' => [
-            ['titulo' => 'Abra o campo de pesquisa', 'texto' => 'Na página **Acervo**, use o campo **Pesquisar por título, autor, editora ou ISBN...**. De qualquer página, você pode usar o campo do topo **Pesquisar livros, autores ou ISBN...** (atalho: tecla **/**).'],
+            ['titulo' => 'Abra o campo de pesquisa', 'texto' => 'Na página **Acervo**, use o campo **Pesquisar por título, autor, editora, ISBN, CDD ou código BDP...**. De qualquer página, você pode usar o campo do topo **Pesquisar livros, autores ou ISBN...** (atalho: tecla **/**).'],
             ['titulo' => 'Pesquisar pelo título', 'texto' => 'Digite uma parte do título, por exemplo `pequeno principe`, e pressione **Enter** ou clique em **Pesquisar**. Não é preciso digitar o título inteiro nem usar acentos: `coracao` encontra "Coração".'],
             ['titulo' => 'Pesquisar pelo autor', 'texto' => 'Digite o nome ou o sobrenome do autor, por exemplo `drummond`. Para ver a lista em ordem de autor, escolha **Autor (A–Z)** em **Ordenar por**.'],
             ['titulo' => 'Pesquisar pelo ISBN', 'texto' => 'Digite o ISBN com ou sem hífens, por exemplo `9788535912340` ou `978-85-359-1234-0`. O ISBN fica impresso no verso da folha de rosto ou na contracapa.', 'dica' => 'O ISBN identifica a edição. Dois volumes iguais da mesma edição têm o mesmo ISBN, mas códigos BDP diferentes.'],
@@ -58,7 +58,7 @@ return [
         ],
         'cuidados' => ['Antes de cadastrar um livro novo, sempre pesquise pelo ISBN e pelo título.'],
         'relacionados' => ['filtros-acervo', 'cadastrar-livro', 'duplicados-livros'],
-        'confere' => ['livros.php' => ['Pesquisar por título, autor, editora ou ISBN...', 'Nenhum título corresponde à pesquisa'], 'includes/header.php' => ['Pesquisar livros, autores ou ISBN...']],
+        'confere' => ['livros.php' => ['Pesquisar por título, autor, editora, ISBN, CDD ou código BDP...', 'Nenhum título corresponde à pesquisa'], 'includes/header.php' => ['Pesquisar livros, autores ou ISBN...']],
     ],
     [
         'id' => 'filtros-acervo',

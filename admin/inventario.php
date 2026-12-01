@@ -11,9 +11,10 @@ use Biblioteca\Services\InventarioService;
 fisico_iniciar();
 $base = admin_url('inventario');
 $status = array_key_exists(admin_param($_GET, 'status'), InventarioService::STATUS) ? admin_param($_GET, 'status') : '';
-$filtros = ['status' => $status];
+$q = mb_substr(admin_param($_GET, 'q'), 0, 100);
+$filtros = ['status' => $status, 'q' => $q];
 try {
-    $resultado = inventario_repo()->listar($status, max(1, (int)admin_param($_GET, 'pagina', '1')), 25);
+    $resultado = inventario_repo()->listar($status, max(1, (int)admin_param($_GET, 'pagina', '1')), 25, $q);
     $ativo = inventario_repo()->ativo();
     $resumoAtivo = $ativo ? inventario_repo()->resumo((int)$ativo['id']) : null;
     $exemplares = exemplares_repo()->resumo();
@@ -69,13 +70,15 @@ admin_page_start('inventario', 'Inventário', 'Inventário', 'Conferência digit
     <?= admin_aviso('info', 'Ainda não há exemplares físicos cadastrados.', 'O inventário confere exemplares. Você pode começar um inventário mesmo assim: durante a conferência, cada livro encontrado pode ganhar seus exemplares, com confirmação explícita.') ?>
 <?php endif; ?>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-inventarios">
+<section class="adm-card adm-panel" aria-labelledby="titulo-inventarios" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-inventarios">Inventários</h2>
             <p><?= fisico_numero($resultado['total']) ?> <?= $resultado['total'] === 1 ? 'inventário' : 'inventários' ?></p>
         </div>
-        <form method="get" action="<?= e($base) ?>" class="adm-inline-form">
+        <form method="get" action="<?= e($base) ?>" class="adm-inline-form" data-pesquisa>
+            <label class="adm-field-search"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar inventários</span>
+                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, descrição ou responsável..." autocomplete="off"></label>
             <label class="adm-filter"><span>Situação</span>
                 <select class="adm-select" name="status" data-auto-submit>
                     <option value="">Todas</option>

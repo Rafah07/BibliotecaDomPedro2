@@ -10,6 +10,7 @@ $filtros = [
     'responsavel_id' => (int)($_GET['responsavel'] ?? 0) ?: null,
     'de' => $data('de'),
     'ate' => $data('ate'),
+    'q' => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
     'limite' => 500,
 ];
 $historico = cdd_historico($filtros);
@@ -35,15 +36,17 @@ admin_page_start('classificacao', 'Histórico CDD', 'Acervo', 'Reclassificação
 <?= cdd_abas('historico-cdd') ?>
 <?= cdd_aviso_modo() ?>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-historico">
+<section class="adm-card adm-panel" aria-labelledby="titulo-historico" data-pesquisa-area<?= admin_pesquisa_total(count($historico)) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-historico"><?= $livro ? 'Histórico de “' . $v($livro['titulo']) . '”' : 'Alterações registradas' ?></h2>
             <p><?= count($historico) ?> registro(s)<?= count($historico) >= $filtros['limite'] ? ' (mostrando os ' . $filtros['limite'] . ' mais recentes)' : '' ?>. O histórico não pode ser alterado nem excluído.</p>
         </div>
     </div>
-    <form class="adm-toolbar adm-toolbar--form" method="get">
+    <form class="adm-toolbar adm-toolbar--form" method="get" data-pesquisa>
         <?php if ($livro): ?><input type="hidden" name="livro" value="<?= (int)$livro['id'] ?>"><?php endif; ?>
+        <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar no histórico</span>
+            <input type="search" name="q" value="<?= $v($filtros['q']) ?>" placeholder="Título, ISBN, CDD, fonte ou responsável..." autocomplete="off"></label>
         <div class="adm-filters adm-filters--4">
             <label class="adm-filter"><span>Tipo</span>
                 <select class="adm-select" name="tipo">

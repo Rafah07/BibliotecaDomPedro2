@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/icones.php';
+require_once __DIR__ . '/pesquisa.php';
 
 /** Guarda uma mensagem para a próxima página (padrão Post/Redirect/Get). $tipo: sucesso | erro | aviso */
 function admin_flash(string $tipo, string $titulo, string $mensagem = ''): void

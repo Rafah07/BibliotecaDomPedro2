@@ -79,11 +79,12 @@ reorg_admin_inicio('solicitacoes', 'Solicitações e pendências');
 </form>
 
 <?php if ($mostrarSol): ?>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lista-solicitacoes">
     <div class="adm-panel__header"><h2>Solicitações <span class="adm-tabs__count"><?= count($solicitacoes) ?></span></h2></div>
+    <?php if ($solicitacoes): ?><?= admin_pesquisa_local('#lista-solicitacoes', 'Nome, sessão, lote, equipe ou texto da solicitação...', 'Pesquisar solicitações') ?><?php endif; ?>
     <?php if (!$solicitacoes): ?><p class="adm-table__muted">Nenhuma solicitação com estes filtros.</p><?php endif; ?>
     <?php foreach ($solicitacoes as $q): $ativa = $q['sessao_status'] === 'ativa'; ?>
-    <article class="reorg-sol">
+    <article class="reorg-sol" data-pesquisa-item>
         <header><strong><?= e($tiposSol[$q['tipo']] ?? $q['tipo']) ?></strong>
             · <?= e($q['nome']) ?> <small class="adm-mono"><?= e(Reorganizacao::rotuloSessao($q['sessao_id'])) ?></small>
             <?= $q['equipe_atual'] ? ' · ' . e(Reorganizacao::EQUIPES[$q['equipe_atual']]) : '' ?>
@@ -122,8 +123,9 @@ reorg_admin_inicio('solicitacoes', 'Solicitações e pendências');
 <?php endif; ?>
 
 <?php if ($mostrarPend): ?>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lista-pendencias">
     <div class="adm-panel__header"><h2>Pendências <span class="adm-tabs__count"><?= count($pendencias) ?></span></h2></div>
+    <?php if ($pendencias): ?><?= admin_pesquisa_local('#lista-pendencias table', 'Código BDP, título, lote, tipo ou descrição...', 'Pesquisar pendências') ?><?php endif; ?>
     <?= reorg_tabela_pendencias($pendencias, true, $ocultos) ?>
 </section>
 <?php endif; ?>

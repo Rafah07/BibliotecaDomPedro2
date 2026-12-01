@@ -59,7 +59,7 @@ admin_page_start('administradores', 'Administradores', 'Administradores', 'Conta
     <?php endforeach; ?>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-contas">
+<section class="adm-card adm-panel" aria-labelledby="titulo-contas" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-contas">Contas de acesso</h2>
@@ -67,7 +67,7 @@ admin_page_start('administradores', 'Administradores', 'Administradores', 'Conta
         </div>
     </div>
 
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar contas</span>

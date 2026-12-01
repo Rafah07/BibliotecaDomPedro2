@@ -215,7 +215,8 @@ admin_page_start('planilha-bdp', 'Versões da Planilha BDP', 'Exemplares', 'Plan
         </form>
     <?php endif; ?>
     <?php if ($versoes): ?>
-        <ul class="adm-gestao-lista">
+        <?= admin_pesquisa_local('#lista-versoes', 'Versão, data, motivo ou responsável...', 'Pesquisar versões') ?>
+        <ul class="adm-gestao-lista" id="lista-versoes">
             <?php foreach ($versoes as $v): [$rot, $tom] = $estadoVersao($v); ?>
                 <li class="adm-gestao-item">
                     <span class="adm-gestao-item__icone adm-tone--<?= $tom ?>"><?= icon('file-text') ?></span>

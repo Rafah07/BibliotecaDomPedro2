@@ -130,8 +130,9 @@ admin_page_start('acoes-recentes', 'Ações recentes', 'Exemplares', 'Consultar 
             </nav>
         <?php endif; ?>
     </div>
+    <?= admin_pesquisa_local('#lista-acoes', 'Ação, responsável, código BDP ou situação...', 'Pesquisar ações') ?>
     <div class="adm-table-wrap adm-table-wrap--flush">
-        <table class="adm-table adm-table--cards adm-table--compacta">
+        <table class="adm-table adm-table--cards adm-table--compacta" id="lista-acoes">
             <thead><tr><th scope="col">Quando</th><th scope="col">Ação</th><th scope="col">Responsável</th><th scope="col">Exemplares</th><th scope="col">Situação</th><th scope="col"><span class="adm-visually-hidden">Ações</span></th></tr></thead>
             <tbody>
             <?php foreach ($lista as $a): ?>

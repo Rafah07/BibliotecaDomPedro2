@@ -123,12 +123,12 @@ admin_page_start('categorias', 'Categorias', 'Categorias', 'Organização liter�
 <?php endif; ?>
 
 <?php if ($aba === 'antigas'): ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-antigas">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-antigas" data-pesquisa-area<?= admin_pesquisa_total($antigas['total']) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-antigas">Categorias informadas nas planilhas antigas</h2>
             <p>Só para consulta. Este texto histórico não é alterado e não vira categoria sozinho. Use-o para decidir quais categorias cadastrar.</p>
         </div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <input type="hidden" name="aba" value="antigas">
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar categoria antiga</span>
                 <input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Texto da categoria na planilha..." autocomplete="off"></label>
@@ -155,12 +155,12 @@ admin_page_start('categorias', 'Categorias', 'Categorias', 'Organização liter�
         <?php if ($antigas['total'] > count($antigas['itens'])): ?><p class="adm-field__hint">Mostrando <?= count($antigas['itens']) ?> de <?= $num($antigas['total']) ?>. Refine a pesquisa para ver as demais.</p><?php endif; ?>
     </section>
 <?php else: ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-lista-categorias">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-lista-categorias" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-lista-categorias">Categorias cadastradas</h2>
             <p aria-live="polite"><?= $num($resultado['total']) ?> <?= $resultado['total'] === 1 ? 'categoria' : 'categorias' ?>. Um livro pode ter mais de uma categoria; a coluna Livros conta só os livros ativos.</p>
         </div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar categorias</span>
                 <input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Pesquisar categoria..." autocomplete="off"></label>
             <?php if ($mysql): ?>

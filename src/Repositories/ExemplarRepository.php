@@ -38,7 +38,7 @@ final class ExemplarRepository
     }
 
     /**
-     * Filtros: q (código BDP, título, autor ou ISBN), situacao (ou "ativos" = não baixados), conservacao,
+     * Filtros: q (código BDP, título, autor, editora, ISBN, CDD ou localização), situacao (ou "ativos" = não baixados), conservacao,
      * localizacao (id ou "sem"), setor, conferencia (nunca|conferido), etiqueta (sem|gerada),
      * cdd (aprovada|pendente), livro (id), inventario (id: cadastrados naquele inventário),
      * ids (lista), ordem, dir.
@@ -81,9 +81,12 @@ final class ExemplarRepository
         } else {
             foreach ($termos as $termo) {
                 $like = self::like($termo);
-                $cond = 'e.codigo_individual LIKE ? OR l.titulo LIKE ? OR l.subtitulo LIKE ?
+                // Também editora, CDD e localização (setor, estante, prateleira ou código do local).
+                $cond = 'e.codigo_individual LIKE ? OR l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ?
+                         OR cc.cdd_aprovada LIKE ? OR cc.cdd_proposta LIKE ?
+                         OR lo.setor LIKE ? OR lo.estante LIKE ? OR lo.prateleira LIKE ? OR lo.codigo LIKE ?
                          OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)';
-                array_push($params, $like, $like, $like, $like);
+                array_push($params, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like);
                 $isbn = Isbn::normalizar($termo);
                 if (strlen($isbn) >= 4 && preg_match('/^[\d\-.\sXx]+$/', $termo)) {
                     $cond .= ' OR l.isbn LIKE ?';

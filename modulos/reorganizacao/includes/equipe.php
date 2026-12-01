@@ -10,6 +10,7 @@
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/comum.php';
 require_once __DIR__ . '/../../../admin/includes/icones.php';
+require_once __DIR__ . '/../../../admin/includes/pesquisa.php';
 
 use Biblioteca\Reorganizacao\Reorganizacao;
 
@@ -82,7 +83,7 @@ function reorg_equipe_inicio(string $titulo, ?array $sessao = null, array $dados
     }
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#123d73"><title>' . e($titulo) . ' — Equipe de organização</title>' . tema_script()
-        . '<link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/admin.css')) . '"><link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/acervo.css')) . '"><link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/emprestimos.css')) . '">'
+        . '<link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/admin.css')) . '"><link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/acervo.css')) . '"><link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/emprestimos.css')) . '"><link rel="stylesheet" href="' . e(url_versionada('admin/assets/css/pesquisa.css')) . '">'
         . '<link rel="stylesheet" href="' . e(reorg_asset('reorg.css')) . '"></head><body class="adm-body reorg-equipe-body"' . ($sessao ? ' data-reorg-equipe' : '') . $atributos . '>'
         . '<header class="reorg-topo"><div class="reorg-topo__in"><div><strong>Biblioteca Dom Pedro II · Reorganização do acervo</strong>';
     if ($sessao) {
@@ -107,7 +108,7 @@ function reorg_equipe_fim(): void
     echo '</main>';
     echo '<div class="reorg-modal" data-reorg-modal hidden><div class="reorg-modal__caixa" role="dialog" aria-modal="true"><div data-reorg-modal-conteudo></div>'
         . '<button type="button" class="adm-button adm-button--sm reorg-modal__fechar" data-reorg-fechar>Fechar</button></div></div>';
-    echo '<script src="' . e(reorg_asset('registro.js')) . '"></script><script src="' . e(reorg_asset('equipe.js')) . '"></script></body></html>';
+    echo '<script src="' . e(reorg_asset('registro.js')) . '"></script><script src="' . e(reorg_asset('equipe.js')) . '"></script><script src="' . e(url_versionada('admin/assets/js/pesquisa.js')) . '"></script></body></html>';
 }
 
 function reorg_equipe_redirecionar(string $destino): never

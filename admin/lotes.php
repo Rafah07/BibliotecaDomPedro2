@@ -150,13 +150,13 @@ admin_page_start('lotes', 'Histórico de Lotes', 'Inventário', 'Lotes de cadast
 
 <?php if ($erroAbrir !== null): ?><?= admin_aviso('erro', 'O lote não foi aberto.', $erroAbrir) ?><?php endif; ?>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-historico">
+<section class="adm-card adm-panel" aria-labelledby="titulo-historico" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
     <div class="adm-panel__header"><div><h2 id="titulo-historico">Lotes</h2><p aria-live="polite"><?= fisico_numero($lista['total']) ?> lote(s)</p></div>
         <?php if (auth_pode('relatorios.exportar')): ?><div class="adm-actions-inline">
             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, $filtrosLink, ['exportar' => 'xlsx'])) ?>"><?= icon('file-spreadsheet') ?> Exportar para Excel</a>
             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, $filtrosLink, ['exportar' => 'pdf'])) ?>"><?= icon('file-down') ?> PDF</a>
         </div><?php endif; ?></div>
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
         <div class="adm-filters">
             <label class="adm-filter"><span>Número</span><input class="adm-input adm-input--sm" type="number" min="1" name="numero" value="<?= e($filtros['numero']) ?>" placeholder="Ex.: 1"></label>
             <label class="adm-filter"><span>Aberto de</span><input class="adm-input adm-input--sm" type="date" name="de" value="<?= e($filtros['de']) ?>"></label>

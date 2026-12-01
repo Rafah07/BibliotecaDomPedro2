@@ -22,7 +22,8 @@
     }
     f.addEventListener('change', function (ev) {
       if (ev.target.matches('[data-reorg-todos]')) {
-        f.querySelectorAll('input[name="ids[]"]').forEach(function (c) { c.checked = ev.target.checked; });
+        // Só as linhas visíveis: com a lista pesquisada, "Marcar todos" não marca o que está escondido.
+        f.querySelectorAll('input[name="ids[]"]').forEach(function (c) { if (!c.closest('.pq-oculto')) { c.checked = ev.target.checked; } });
       }
       contar();
     });

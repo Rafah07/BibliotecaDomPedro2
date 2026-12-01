@@ -404,14 +404,15 @@
         let itemAtual = null;
 
         // Clique na linha da tabela abre os detalhes (o botão "Revisar" também).
-        $$('[data-item]', revisao).forEach((tr) => {
-            tr.addEventListener('click', (e) => {
-                if (e.target.closest('a')) return;
-                abrirItem(tr.dataset.item);
-            });
-            tr.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && e.target === tr) abrirItem(tr.dataset.item);
-            });
+        // Delegado no documento: a tabela pode ser trocada pela pesquisa (pesquisa.js).
+        document.addEventListener('click', (e) => {
+            const tr = e.target.closest('[data-revisao] [data-item]');
+            if (!tr || e.target.closest('a')) return;
+            abrirItem(tr.dataset.item);
+        });
+        document.addEventListener('keydown', (e) => {
+            const tr = e.target.closest && e.target.closest('[data-revisao] [data-item]');
+            if (tr && e.key === 'Enter' && e.target === tr) abrirItem(tr.dataset.item);
         });
 
         // Link direto para uma linha (ex.: "Revisar linha" no tratamento de ISBNs inválidos).
@@ -623,7 +624,9 @@
         });
 
         // Decisões em lote
-        $$('[data-decidir-lote]', revisao).forEach((btn) => btn.addEventListener('click', async () => {
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-revisao] [data-decidir-lote]');
+            if (!btn) return;
             if (!window.confirm(btn.dataset.confirmar)) return;
             carregando(btn, true);
             try {
@@ -634,7 +637,7 @@
                 toast('Não foi possível aplicar', e.message, 'error');
                 carregando(btn, false);
             }
-        }));
+        });
 
         // ---------- Confirmação ----------
         const modalConfirmar = document.getElementById('modal-confirmar');

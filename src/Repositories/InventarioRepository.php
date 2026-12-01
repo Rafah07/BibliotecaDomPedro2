@@ -66,13 +66,18 @@ final class InventarioRepository
     }
 
     /** @return array{itens: list<array>, total: int, pagina: int, paginas: int} */
-    public function listar(string $status = '', int $pagina = 1, int $porPagina = 25): array
+    public function listar(string $status = '', int $pagina = 1, int $porPagina = 25, string $q = ''): array
     {
         $where = '1 = 1';
         $params = [];
         if ($status !== '') {
             $where = 'v.status = ?';
             $params[] = $status;
+        }
+        // Título, descrição ou responsável.
+        $cond = \Biblioteca\Support\Pesquisa::condicao($q, ['v.titulo', 'v.descricao', 'EXISTS (SELECT 1 FROM administradores pr WHERE pr.id = v.responsavel_id AND pr.nome LIKE ?)'], $params);
+        if ($cond !== '') {
+            $where .= " AND $cond";
         }
         $total = (int)$this->valor("SELECT COUNT(*) FROM inventarios v WHERE $where", $params);
         $paginas = max(1, (int)ceil($total / $porPagina));
@@ -348,8 +353,10 @@ final class InventarioRepository
             // Antes o ISBN entrava sempre: uma palavra sem números virava "ISBN LIKE '%%'" e a pesquisa
             // devolvia quase todos os itens. Agora o ISBN só é comparado quando o termo parece um ISBN.
             $cond = 'e.codigo_individual LIKE ? OR l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ? OR l.isbn_original LIKE ? OR r.localizacao_antiga LIKE ?
-                     OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)';
-            array_push($params, $like, $like, $like, $like, $like, $like, $like);
+                     OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)
+                     OR EXISTS (SELECT 1 FROM classificacoes_cdd pcc WHERE pcc.livro_id = l.id AND (pcc.cdd_aprovada LIKE ? OR pcc.cdd_proposta LIKE ?))
+                     OR EXISTS (SELECT 1 FROM localizacoes plo WHERE plo.id = COALESCE(e.localizacao_id, i.localizacao_esperada_id) AND (plo.setor LIKE ? OR plo.estante LIKE ? OR plo.prateleira LIKE ? OR plo.codigo LIKE ?))';
+            array_push($params, ...array_fill(0, 13, $like));
             $isbn = Isbn::normalizar($termo);
             if (strlen($isbn) >= 4 && preg_match('/^[\d\-.\sXx]+$/', $termo)) {
                 $cond .= ' OR l.isbn LIKE ?';
@@ -493,8 +500,9 @@ final class InventarioRepository
             $cond = 'l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ? OR l.assunto LIKE ?
                      OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)
                      OR EXISTS (SELECT 1 FROM exemplares ex WHERE ex.livro_id = l.id AND ex.codigo_individual LIKE ?)
-                     OR EXISTS (SELECT 1 FROM registros_legados rl WHERE rl.livro_id = l.id AND rl.localizacao_antiga LIKE ?)';
-            array_push($params, $like, $like, $like, $like, $like, $like, $like);
+                     OR EXISTS (SELECT 1 FROM registros_legados rl WHERE rl.livro_id = l.id AND rl.localizacao_antiga LIKE ?)
+                     OR EXISTS (SELECT 1 FROM classificacoes_cdd pcc WHERE pcc.livro_id = l.id AND (pcc.cdd_aprovada LIKE ? OR pcc.cdd_proposta LIKE ?))';
+            array_push($params, $like, $like, $like, $like, $like, $like, $like, $like, $like);
             $isbn = Isbn::normalizar($termo);
             if (strlen($isbn) >= 4 && preg_match('/^[\d\-.\sXx]+$/', $termo)) {
                 $cond .= ' OR l.isbn LIKE ? OR l.isbn_original LIKE ?';

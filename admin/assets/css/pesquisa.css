@@ -1,0 +1,80 @@
+/*
+ * Componente de pesquisa das listas (assets/js/pesquisa.js), igual em todo o painel e na área
+ * das equipes. Usa as variáveis do tema, então o modo escuro vem junto.
+ */
+.adm-field-search {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-sm);
+    background: var(--adm-white);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.adm-field-search:focus-within { border-color: var(--adm-blue-bright); box-shadow: var(--adm-focus-ring); }
+.adm-field-search .icon { width: 18px; height: 18px; color: var(--adm-muted); flex: none; }
+.adm-field-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 14px; color: inherit; }
+.adm-field-search input:focus,
+.adm-field-search input:focus-visible { outline: none; box-shadow: none; }
+.adm-field-search input::placeholder { color: #94a3b8; }
+
+/* Pesquisa local (lista que já está inteira na tela) */
+.pq-local { margin: 0 0 12px; }
+.pq-local .adm-field-search { max-width: 520px; }
+
+/* O "×" do navegador some: o botão Limpar é o mesmo em todos os navegadores. */
+.pq-caixa input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.pq-caixa { position: relative; }
+.pq-limpar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--adm-muted);
+    cursor: pointer;
+}
+.pq-limpar:hover, .pq-limpar:focus-visible { background: var(--adm-bg); color: var(--adm-text); }
+.pq-limpar .icon { width: 16px; height: 16px; }
+.pq-limpar[hidden] { display: none; }
+
+.pq-status {
+    margin: 6px 0 12px;
+    font-size: 13px;
+    color: var(--adm-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+.pq-status[hidden] { display: none; }
+.pq-status.is-vazio { color: var(--adm-amber-text); font-weight: 600; }
+.pq-status__limpar {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--adm-blue-bright);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+/* Dentro das barras de filtro em grade, a situação ocupa a linha toda. */
+.adm-toolbar + .pq-status, form[data-pesquisa] + .pq-status { grid-column: 1 / -1; }
+
+.pq-oculto { display: none !important; }
+.pq-vazio td, div.pq-vazio, li.pq-vazio { padding: 14px 16px; color: var(--adm-muted); text-align: center; list-style: none; }
+.pq-vazio[hidden] { display: none; }
+
+.pq-carregando { opacity: .55; transition: opacity .15s ease; }
+
+@media print {
+    .pq-limpar, .pq-status__limpar, .pq-local { display: none !important; }
+}

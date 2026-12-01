@@ -63,8 +63,9 @@ admin_page_start('importar', 'Histórico de importações', 'Importação de Pla
             <p>As importações aparecem aqui assim que um arquivo é enviado.</p>
         </div>
     <?php else: ?>
+        <?= admin_pesquisa_local('#lista-importacoes', 'Nome do arquivo, situação ou quem enviou...', 'Pesquisar importações') ?>
         <div class="adm-table-wrap adm-table-wrap--flush">
-            <table class="adm-table adm-table--cards">
+            <table class="adm-table adm-table--cards" id="lista-importacoes">
                 <thead>
                     <tr>
                         <th scope="col">Nome do arquivo</th>

@@ -87,6 +87,9 @@ reorg_admin_inicio('participantes', 'Equipes e participantes');
     <?php endforeach; ?>
 </section>
 
+<?php if ($lista || $anteriores): ?>
+<div class="adm-card adm-panel"><?= admin_pesquisa_local('.reorg-tabela-pessoas, #sessoes-anteriores', 'Nome, número da sessão, equipe, lote ou atividade...', 'Pesquisar participantes') ?></div>
+<?php endif; ?>
 <?php foreach ($grupos as $k => [$titulo, $tom, $pessoas]): if (!$pessoas && in_array($k, ['escolhendo', 'interrompidas'], true)) continue; ?>
 <section class="adm-card adm-panel">
     <div class="adm-panel__header"><h2><?= reorg_status_badge((string)count($pessoas), $tom) ?> <?= e($titulo) ?></h2></div>
@@ -124,7 +127,7 @@ reorg_admin_inicio('participantes', 'Equipes e participantes');
 
 <details class="adm-card adm-panel reorg-detalhes">
     <summary>Sessões anteriores (<?= count($anteriores) ?>)</summary>
-    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table adm-table--compact">
+    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table adm-table--compact" id="sessoes-anteriores">
         <thead><tr><th>Nome</th><th>Equipe</th><th>Início</th><th>Fim</th><th>Motivo</th><th>Lotes</th><th>Produção</th><th></th></tr></thead>
         <tbody>
         <?php if (!$anteriores): ?><tr><td colspan="8" class="adm-table__muted">Nenhuma sessão encerrada.</td></tr><?php endif; ?>

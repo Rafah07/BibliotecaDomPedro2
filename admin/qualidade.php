@@ -196,10 +196,10 @@ admin_page_start('qualidade', 'Qualidade do acervo', 'Acervo', 'Central de Quali
 </nav>
 
 <?php if ($aba === 'pendencias'): ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-pendencias">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-pendencias" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
         <div class="adm-panel__header"><div><h2 id="titulo-pendencias">Pendências</h2><p aria-live="polite"><?= fisico_numero($lista['total']) ?> encontrada(s) com estes filtros.
             Pendências normais de trabalho (aguardando carimbo ou organização) aparecem como <strong>Informativo</strong>.</p></div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span><input type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Título, código BDP, autor..."></label>
             <div class="adm-filters">
                 <label class="adm-filter"><span>Situação</span><select class="adm-select" name="situacao"><option value="">Todas</option><?php foreach (Qualidade::SITUACOES as $v => $r): ?><option value="<?= $v ?>"<?= $f['situacao'] === $v ? ' selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?></select></label>

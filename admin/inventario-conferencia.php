@@ -513,6 +513,13 @@ try {
     $obraAlertas = $obra ? inventario_repo()->alertasLivro($obraId) : [];
     $obraCdd = $obra ? cdd_vigente(['cdd_aprovada' => $obra['cdd_aprovada'], 'cdd_proposta' => $obra['cdd_proposta'], 'cdd_original' => $obra['cdd_class_original'] ?? ($obra['legados'][0]['cdd_original'] ?? null)]) : ['numero' => '', 'tipo' => null];
     $obraExemplares = $obra ? inventario_repo()->exemplaresDaObra($id, $obraId) : [];
+    // Pesquisa nos exemplares da obra (todas as páginas): código BDP, lote, estante, situação ou conservação.
+    $exq = mb_substr(admin_param($_GET, 'exq'), 0, 100);
+    $obraExemplaresTotal = count($obraExemplares);
+    if ($exq !== '') {
+        $obraExemplares = Biblioteca\Support\Pesquisa::filtrar(array_map(fn ($x) => $x + ['_lote' => $x['lote_numero'] !== null ? 'lote ' . $x['lote_numero'] . ' ' . str_pad((string)$x['lote_numero'], 3, '0', STR_PAD_LEFT) : ''], $obraExemplares),
+            $exq, ['codigo_individual', '_lote', 'setor', 'estante', 'prateleira', 'complemento', 'situacao', 'estado_conservacao', 'carimbo_status', 'observacoes']);
+    }
     // Linhas da planilha: as sem exemplar primeiro; até 100 (ou todas com &linhas=todas), sempre com o total real.
     $todasLinhas = admin_param($_GET, 'linhas') === 'todas';
     $obraLinhas = $obra ? inventario_repo()->registrosDaObra($id, $obraId, $todasLinhas ? 5000 : 100) : [];
@@ -1114,22 +1121,22 @@ ob_start();
                     </li>
                 <?php endforeach; ?>
             </ul>
-            <form method="get" action="<?= e($base) ?>" class="adm-inline-form">
+            <form method="get" action="<?= e($base) ?>" class="adm-inline-form" data-pesquisa-ao-digitar>
                 <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="obra" value="<?= (int)$obra['id'] ?>">
-                <input class="adm-input adm-input--sm" name="vq" value="<?= e($vq) ?>" maxlength="100" placeholder="Procurar outra obra verificada pelo título" aria-label="Procurar outra obra verificada pelo título">
+                <input class="adm-input adm-input--sm" type="search" name="vq" value="<?= e($vq) ?>" maxlength="100" placeholder="Procurar outra obra verificada pelo título" aria-label="Procurar outra obra verificada pelo título">
                 <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('search') ?> Procurar</button>
             </form>
         </section>
     <?php elseif (!$obraVerificada && $obraLinhasLivres && $podeEditarLivro): ?>
-        <form method="get" action="<?= e($base) ?>" class="adm-inline-form adm-vincular__procurar">
+        <form method="get" action="<?= e($base) ?>" class="adm-inline-form adm-vincular__procurar" data-pesquisa-ao-digitar>
             <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="obra" value="<?= (int)$obra['id'] ?>">
             <span class="adm-field__hint"><?= icon('link') ?> Nenhuma obra verificada parecida. Já verificou esta obra em outro cadastro?</span>
-            <input class="adm-input adm-input--sm" name="vq" maxlength="100" placeholder="Título da obra verificada" aria-label="Procurar obra verificada pelo título">
+            <input class="adm-input adm-input--sm" type="search" name="vq" maxlength="100" placeholder="Título da obra verificada" aria-label="Procurar obra verificada pelo título">
             <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('search') ?> Procurar</button>
         </form>
     <?php endif; ?>
 
-    <section class="adm-card adm-panel adm-obra-exemplares" id="exemplares" aria-labelledby="titulo-exemplares">
+    <section class="adm-card adm-panel adm-obra-exemplares" id="exemplares" aria-labelledby="titulo-exemplares" data-pesquisa-area<?= admin_pesquisa_total(count($obraExemplares)) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-exemplares"><?= icon('book-copy') ?> Exemplares físicos <span class="adm-table__muted">(<?= count($ativos) ?>, <?= $encontradosObra ?> encontrado(s) neste inventário)</span></h2>
             <p>Cada exemplar tem o seu código BDP, lote e situação no inventário. Todos usam o mesmo cadastro da obra (e a mesma linha da planilha, quando houver).</p>
@@ -1142,7 +1149,17 @@ ob_start();
             <?php endif; ?>
         <?php endif; ?>
         </div>
-        <?php if (!$obraExemplares): ?>
+        <?php if ($obraExemplaresTotal > 5): ?>
+            <form method="get" action="<?= e(admin_url('inventario-conferencia')) ?>#exemplares" class="adm-inline-form" role="search" data-pesquisa-ao-digitar>
+                <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="obra" value="<?= (int)$obra['id'] ?>">
+                <label class="adm-field-search"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar exemplares desta obra</span>
+                    <input type="search" name="exq" value="<?= e($exq) ?>" maxlength="100" placeholder="Código BDP, lote, estante ou situação..." autocomplete="off"></label>
+                <noscript><button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('search') ?> Pesquisar</button></noscript>
+            </form>
+        <?php endif; ?>
+        <?php if (!$obraExemplares && $exq !== ''): ?>
+            <div class="adm-empty adm-empty--left"><?= icon('search') ?><strong>Nenhum exemplar desta obra encontrado para “<?= e($exq) ?>”.</strong></div>
+        <?php elseif (!$obraExemplares): ?>
             <div class="adm-empty adm-empty--left"><?= icon('book-copy') ?><strong>Nenhum exemplar físico registrado ainda.</strong><span>Os registros da planilha não são exemplares: a quantidade real é a dos livros físicos registrados com código BDP.</span></div>
         <?php else: ?>
             <?php
@@ -1192,7 +1209,7 @@ ob_start();
             <?php if ($exPaginas > 1): ?>
                 <nav class="adm-paginacao adm-paginacao--compacta" aria-label="Páginas de exemplares">
                     <?php for ($pg = 1; $pg <= $exPaginas; $pg++): ?>
-                        <a class="adm-button adm-button--ghost adm-button--sm<?= $pg === $exPagina ? ' is-active' : '' ?>" href="<?= e($base . '&obra=' . (int)$obra['id'] . '&expag=' . $pg) ?>#exemplares"<?= $pg === $exPagina ? ' aria-current="page"' : '' ?>><?= $pg ?></a>
+                        <a class="adm-button adm-button--ghost adm-button--sm<?= $pg === $exPagina ? ' is-active' : '' ?>" href="<?= e($base . '&obra=' . (int)$obra['id'] . ($exq !== '' ? '&exq=' . rawurlencode($exq) : '') . '&expag=' . $pg) ?>#exemplares"<?= $pg === $exPagina ? ' aria-current="page"' : '' ?>><?= $pg ?></a>
                     <?php endfor; ?>
                 </nav>
             <?php endif; ?>
@@ -1209,7 +1226,8 @@ ob_start();
             <?php if (count($obraLinhas) < $obraLinhasTotais['total']): ?>
                 <p class="adm-field__hint"><?= icon('info') ?> Mostrando <?= fisico_numero(count($obraLinhas)) ?> de <?= fisico_numero($obraLinhasTotais['total']) ?> registros. <a class="adm-link" href="<?= e($base . '&obra=' . (int)$obra['id'] . '&linhas=todas') ?>#registros">Mostrar todos</a></p>
             <?php endif; ?>
-            <ul class="adm-registros-obra">
+            <?php if (count($obraLinhas) > 3): ?><?= admin_pesquisa_local('#registros-obra-lista', 'Linha, arquivo, título, autor ou ISBN...', 'Pesquisar referências da planilha') ?><?php endif; ?>
+            <ul class="adm-registros-obra" id="registros-obra-lista">
                 <?php foreach ($obraLinhas as $reg): ?>
                     <li id="registro-<?= (int)($reg['item_id'] ?? 0) ?>">
                         <span><?= icon('file-spreadsheet') ?> <strong>Linha <?= (int)$reg['linha'] ?></strong> <small class="adm-table__muted">“<?= e($reg['arquivo']) ?>”<?= $reg['importado_em'] ? ' · importada em ' . e(admin_data_hora($reg['importado_em'], false)) : '' ?></small></span>
@@ -1370,7 +1388,7 @@ ob_start();
 
 <?php if ($pendLista !== null && !$codigoLido && $busca === null && !$obra && !$mostrarNovo && !$mostrarNovaObra): ?>
     <?php [$pendRotulo, $pendIcone] = PendenciasRepository::TIPOS[$pendTipo]; $pendBase = $base . '&pendencias=' . $pendTipo . ($pendQ !== '' ? '&pq=' . rawurlencode($pendQ) : ''); ?>
-    <section class="adm-card adm-panel" id="pendencias" aria-labelledby="titulo-pendencias" tabindex="-1" data-foco>
+    <section class="adm-card adm-panel" id="pendencias" aria-labelledby="titulo-pendencias" tabindex="-1" data-foco data-pesquisa-area<?= admin_pesquisa_total((int)$pendLista['total']) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-pendencias"><?= icon($pendIcone) ?> Pendências de conferência · <?= e($pendRotulo) ?></h2>
             <p><?= fisico_numero($pendLista['total']) ?> no total<?= $pendLista['paginas'] > 1 ? ' · página ' . $pendLista['pagina'] . ' de ' . $pendLista['paginas'] . ' (25 por página)' : '' ?>. Cada item tem a ação direta; nada é resolvido sozinho.</p>
@@ -1380,7 +1398,7 @@ ob_start();
                 <a class="adm-button adm-button--ghost adm-button--sm<?= $tipo === $pendTipo ? ' is-ativo' : '' ?>" href="<?= e($base . '&pendencias=' . $tipo) ?>"><?= e($rot) ?> (<?= fisico_numero($pendContagens[$tipo] ?? 0) ?>)</a>
             <?php endforeach; ?>
         </nav>
-        <form method="get" action="<?= e(admin_url('inventario-conferencia')) ?>" class="adm-inline-form">
+        <form method="get" action="<?= e(admin_url('inventario-conferencia')) ?>" class="adm-inline-form" data-pesquisa-ao-digitar>
             <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="pendencias" value="<?= e($pendTipo) ?>">
             <input class="adm-input adm-input--sm" type="search" name="pq" value="<?= e($pendQ) ?>" maxlength="100" placeholder="Filtrar por título, autor<?= in_array($pendTipo, ['sem_localizacao', 'conservacao', 'sem_bdp'], true) ? ' ou código BDP' : '' ?>" aria-label="Filtrar pendências">
             <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('search') ?> Filtrar</button>

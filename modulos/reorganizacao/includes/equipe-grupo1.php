@@ -66,7 +66,8 @@ if ($reg) {
 
 <details class="adm-card reorg-g1-lista" data-reorg-lista-registros>
     <summary><?= icon('list') ?> Registros deste lote (<?= count($registros) ?>) <small>— consultar sem sair do formulário</small></summary>
-    <ol class="reorg-registros" data-reorg-lista>
+    <?php if ($registros): ?><?= admin_pesquisa_local('#registros-do-lote', 'Nº, título ou situação do registro...', 'Pesquisar registros deste lote') ?><?php endif; ?>
+    <ol class="reorg-registros" data-reorg-lista id="registros-do-lote">
         <?php if (!$registros): ?><li class="adm-table__muted">Nenhum registro ainda.</li><?php endif; ?>
         <?php foreach ($registros as $g): [$st, $tom] = Levantamento::STATUS[$g['status']]; $ativo = $reg && (int)$reg['id'] === (int)$g['id']; ?>
             <li class="<?= $ativo ? 'is-ativo' : '' ?>"><a href="<?= e($loteUrl . '&reg=' . $g['id']) ?>" data-reorg-item data-reorg-navegar<?= $ativo ? ' aria-current="true"' : '' ?>>
@@ -108,7 +109,7 @@ if ($reg) {
                 A revisão confirma se é a mesma edição. <?php if (!$somenteLeitura): ?><button type="button" class="adm-button adm-button--sm" data-reorg-sugerir="0">Retirar</button><?php endif; ?></div></div>
         <?php endif; ?>
         <div class="reorg-pesquisa" data-reorg-pesquisa hidden>
-            <label class="adm-field"><span class="adm-field__label">Pesquisar obra existente (título, autor, ISBN ou editora)</span><input class="adm-input" type="search" data-reorg-q></label>
+            <label class="adm-field"><span class="adm-field__label">Pesquisar obra existente (título, autor, ISBN, editora, CDD ou código BDP)</span><input class="adm-input" type="search" data-reorg-q></label>
             <ul class="reorg-resultados" data-reorg-resultados></ul>
         </div>
         <?php include __DIR__ . '/form-registro.php'; ?>

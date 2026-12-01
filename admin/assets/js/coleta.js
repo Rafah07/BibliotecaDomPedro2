@@ -86,7 +86,7 @@
     });
 
     $$('[data-marcar-todos]').forEach((mestre) => mestre.addEventListener('change', () => {
-        $$('[data-marcavel]').forEach((c) => { if (!c.disabled) c.checked = mestre.checked; });
+        $$('[data-marcavel]').forEach((c) => { if (!c.disabled && !c.closest('.pq-oculto')) c.checked = mestre.checked; });
     }));
 
     $$('[data-imprimir]').forEach((b) => b.addEventListener('click', () => window.print()));

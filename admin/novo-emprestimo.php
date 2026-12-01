@@ -110,7 +110,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
 <?php if ($erro): ?><?= admin_aviso('erro', 'O empréstimo não foi registrado.', $erro) ?><?php endif; ?>
 
 <!-- Passo 1: aluno -->
-<section class="adm-card adm-panel adm-form-section" aria-labelledby="titulo-aluno">
+<section class="adm-card adm-panel adm-form-section" aria-labelledby="titulo-aluno" data-pesquisa-area<?= admin_pesquisa_total($alunos === null ? -1 : count($alunos['itens'])) ?>>
     <div class="adm-form-section__header">
         <span class="adm-step">1</span>
         <div>
@@ -130,7 +130,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, ['exemplar' => $estado['exemplar']])) ?>"><?= icon('undo-2') ?> Trocar aluno</a>
         </div>
     <?php else: ?>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa="aluno">
             <?php if ($estado['exemplar']): ?><input type="hidden" name="exemplar" value="<?= (int)$estado['exemplar'] ?>"><?php endif; ?>
             <label class="adm-field-search adm-toolbar__q">
                 <?= icon('search') ?>
@@ -174,7 +174,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
 </section>
 
 <!-- Passo 2: exemplar -->
-<section class="adm-card adm-panel adm-form-section<?= $passo < 2 ? ' is-pending' : '' ?>" aria-labelledby="titulo-exemplar">
+<section class="adm-card adm-panel adm-form-section<?= $passo < 2 ? ' is-pending' : '' ?>" aria-labelledby="titulo-exemplar" data-pesquisa-area<?= admin_pesquisa_total($exemplares === null ? -1 : count($exemplares['disponiveis']) + count($exemplares['indisponiveis'])) ?>>
     <div class="adm-form-section__header">
         <span class="adm-step">2</span>
         <div>
@@ -195,7 +195,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros($base, ['aluno' => $estado['aluno']])) ?>"><?= icon('undo-2') ?> Trocar exemplar</a>
         </div>
     <?php elseif ($aluno): ?>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa="exemplar">
             <input type="hidden" name="aluno" value="<?= (int)$aluno['id'] ?>">
             <label class="adm-field-search adm-toolbar__q">
                 <?= icon('search') ?>

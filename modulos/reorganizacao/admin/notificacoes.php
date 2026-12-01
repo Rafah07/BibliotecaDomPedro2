@@ -15,8 +15,8 @@ reorg_admin_inicio('inicio', 'Notificações', [['Notificações', null]]);
 <section class="adm-page-head"><div><h1>Notificações</h1><p>Entradas e saídas de participantes, pedidos, problemas informados, registros enviados para revisão, etapas concluídas e perdas de conexão.</p></div>
     <div class="adm-page-head__actions"><form method="post"><?= csrf_campo() ?><button class="adm-button" type="submit"><?= icon('check-check') ?> Marcar todas como lidas</button></form></div></section>
 <section class="adm-card adm-panel">
-    <?php if (!$lista): ?><p class="adm-table__muted">Nenhuma notificação.</p><?php endif; ?>
-    <ul class="reorg-lista-notif">
+    <?php if (!$lista): ?><p class="adm-table__muted">Nenhuma notificação.</p><?php else: ?><?= admin_pesquisa_local('#lista-notificacoes', 'Texto, código BDP, pessoa ou data...', 'Pesquisar notificações') ?><?php endif; ?>
+    <ul class="reorg-lista-notif" id="lista-notificacoes">
         <?php foreach ($lista as $n): ?>
             <li class="<?= $n['lida_em'] ? '' : 'is-nova' ?>"><span><?= e($n['texto']) ?><?= $n['lote_id'] ? ' <a href="' . e(reorg_url('admin/lote.php?id=' . $n['lote_id'])) . '">abrir lote</a>' : '' ?></span><small><?= e(admin_data_hora($n['criado_em'])) ?></small></li>
         <?php endforeach; ?>

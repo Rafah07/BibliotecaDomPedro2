@@ -163,7 +163,8 @@ admin_page_start('alunos', $aluno['nome'], 'Alunos', 'Cadastro dos alunos da bib
         <p class="adm-table__muted">Nenhuma alteração registrada pelo painel.</p>
     <?php else: ?>
         <div class="adm-table-wrap adm-table-wrap--inset">
-            <table class="adm-table adm-table--compact adm-table--cards">
+            <?= admin_pesquisa_local('#alteracoes-aluno', 'Ação, detalhe ou responsável...', 'Pesquisar alterações') ?>
+            <table class="adm-table adm-table--compact adm-table--cards" id="alteracoes-aluno">
                 <thead><tr><th scope="col">Data</th><th scope="col">Ação</th><th scope="col">Detalhes</th><th scope="col">Responsável</th></tr></thead>
                 <tbody>
                     <?php foreach ($alteracoes as $alt): ?>

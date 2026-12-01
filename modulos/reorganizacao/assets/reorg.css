@@ -574,3 +574,7 @@
     :where(html[data-tema="escuro"]) .reorg-espera-lista__id small { color: #a6afbb; }
     :where(html[data-tema="escuro"]) .reorg-cartao__menu, :where(html[data-tema="escuro"]) .reorg-cartao__acoes { border-color: currentcolor; background-color: transparent; background-image: none; }
 }
+
+/* Pesquisa das listas das equipes (componente admin/assets/js/pesquisa.js) */
+.reorg-busca.pq-local { margin: 0; }
+.reorg-busca.pq-local .adm-field-search { width: 100%; }

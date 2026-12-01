@@ -69,7 +69,7 @@ reorg_admin_inicio('historico', 'Histórico');
 <section class="adm-page-head reorg-head"><div><h1>Histórico</h1><p>Registro permanente de tudo o que aconteceu (não pode ser alterado nem apagado). Os nomes dos participantes são os informados na entrada, sem verificação de identidade.</p></div>
     <div class="adm-page-head__actions"><a class="adm-button" href="?<?= e(http_build_query($filtrosAtivos + ['exportar' => 'csv'])) ?>"><?= icon('download') ?> Exportar o que está filtrado (CSV)</a></div></section>
 
-<form class="adm-card reorg-filtros-barra reorg-filtros-barra--grade" method="get" role="search" aria-label="Filtrar histórico">
+<form class="adm-card reorg-filtros-barra reorg-filtros-barra--grade" method="get" role="search" aria-label="Filtrar histórico" data-pesquisa data-pesquisa-alvo="#historico-lista">
     <label class="adm-field"><span class="adm-field__label">Lote</span><select class="adm-select" name="lote_id"><option value="">Todos</option><?= reorg_opcoes($lotes, $f['lote_id']) ?></select></label>
     <label class="adm-field"><span class="adm-field__label">Participante</span><input class="adm-input" name="participante" value="<?= e($f['participante']) ?>" placeholder="Nome informado"></label>
     <label class="adm-field"><span class="adm-field__label">Administrador</span><select class="adm-select" name="administrador_id"><option value="">Todos</option><?= reorg_opcoes(reorg_administradores(), $f['administrador_id']) ?></select></label>
@@ -77,13 +77,13 @@ reorg_admin_inicio('historico', 'Histórico');
     <label class="adm-field"><span class="adm-field__label">Tipo de ação</span><select class="adm-select" name="acao"><option value="">Todas</option><?php foreach ($acoes as $a): ?><option value="<?= e($a) ?>"<?= $f['acao'] === $a ? ' selected' : '' ?>><?= e(str_replace('_', ' ', $a)) ?></option><?php endforeach; ?></select></label>
     <label class="adm-field"><span class="adm-field__label">De</span><input class="adm-input" type="date" name="de" value="<?= e($f['de']) ?>"></label>
     <label class="adm-field"><span class="adm-field__label">Até</span><input class="adm-input" type="date" name="ate" value="<?= e($f['ate']) ?>"></label>
-    <label class="adm-field"><span class="adm-field__label">Pesquisar</span><input class="adm-input" name="q" value="<?= e($f['q']) ?>" placeholder="Código BDP, descrição"></label>
+    <label class="adm-field"><span class="adm-field__label">Pesquisar</span><input class="adm-input" type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Código BDP, título, descrição ou nome"></label>
     <?php if ($f['sessao_id']): ?><input type="hidden" name="sessao_id" value="<?= (int)$f['sessao_id'] ?>"><?php endif; ?>
     <div class="reorg-filtros-barra__acoes"><button class="adm-button adm-button--primary" type="submit"><?= icon('search') ?> Filtrar</button>
         <?php if ($filtrosAtivos): ?><a class="adm-link" href="<?= e(reorg_url('admin/historico.php')) ?>">Limpar</a><?php endif; ?></div>
 </form>
 
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="historico-lista"<?= admin_pesquisa_total(count($lista)) ?>>
     <?= $f['sessao_id'] ? '<p>Mostrando a sessão <strong>' . e(Reorganizacao::rotuloSessao($f['sessao_id'])) . '</strong>. <a href="?">Ver tudo</a></p>' : '' ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table adm-table--compact">
         <thead><tr><th>Data e hora</th><th>Lote</th><th>Ação</th><th>Descrição</th><th>Quem</th></tr></thead>

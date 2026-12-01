@@ -85,9 +85,9 @@ admin_page_start('baixas', 'Baixas do acervo', 'Exemplares', 'Exemplares que dei
     <?php if (!empty($porTipo['sem_tipo'])): ?><?= fisico_stat('Baixas antigas', (int)$porTipo['sem_tipo'], 'Antes da classificação por motivo', 'history', 'muted', admin_url_filtros($base, ['tipo' => 'sem_tipo'])) ?><?php endif; ?>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-baixas">
+<section class="adm-card adm-panel" aria-labelledby="titulo-baixas" data-pesquisa-area<?= admin_pesquisa_total($total) ?>>
     <div class="adm-panel__header"><div><h2 id="titulo-baixas">Exemplares baixados</h2><p><?= fisico_numero($total) ?> com estes filtros.</p></div></div>
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
         <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span><input type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Código BDP ou título..."></label>
         <div class="adm-filters">
             <label class="adm-filter"><span>Motivo</span><select class="adm-select" name="tipo"><option value="">Todos</option><?php foreach (BAIXA_TIPOS as $v => $r): ?><option value="<?= $v ?>"<?= $f['tipo'] === $v ? ' selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?><option value="sem_tipo"<?= $f['tipo'] === 'sem_tipo' ? ' selected' : '' ?>>Baixas antigas</option></select></label>

@@ -15,6 +15,7 @@ use Biblioteca\Support\Pdf;
 fisico_iniciar();
 $id = (int)admin_param($_GET, 'id');
 $filtro = array_key_exists(admin_param($_GET, 'filtro'), InventarioRepository::FILTROS) ? admin_param($_GET, 'filtro') : 'todos';
+$q = mb_substr(admin_param($_GET, 'q'), 0, 100);
 $formato = admin_param($_GET, 'formato');
 try {
     $inv = inventario_repo()->buscar($id);
@@ -25,7 +26,7 @@ try {
     }
     $resumo = inventario_repo()->resumo($id);
     $todos = in_array($formato, ['csv', 'pdf'], true);
-    $itens = inventario_repo()->itens($id, $filtro, '', max(1, (int)admin_param($_GET, 'pagina', '1')), $todos ? 0 : 50);
+    $itens = inventario_repo()->itens($id, $filtro, $q, max(1, (int)admin_param($_GET, 'pagina', '1')), $todos ? 0 : 50);
 } catch (PDOException $e) {
     http_response_code(500);
     admin_pagina_erro('Não foi possível gerar o relatório', fisico_erro_tecnico($e, 'relatório do inventário'));
@@ -151,7 +152,7 @@ if ($formato === 'pdf') {
     exit;
 }
 
-$filtros = ['id' => $id, 'filtro' => $filtro];
+$filtros = ['id' => $id, 'filtro' => $filtro, 'q' => $q];
 admin_page_start('inventario', 'Relatório do inventário', 'Inventário', 'Conferência digital do acervo físico', FISICO_CSS);
 ?>
 
@@ -163,8 +164,8 @@ admin_page_start('inventario', 'Relatório do inventário', 'Inventário', 'Conf
         <p><?= e($inv['titulo']) ?> · <?= fisico_badge_inventario($inv['status']) ?></p>
     </div>
     <div class="adm-page-head__actions">
-        <a class="adm-button adm-button--ghost" href="<?= e(admin_url_filtros(admin_url('inventario-relatorio'), $filtros + ['formato' => 'csv'])) ?>"><?= icon('file-spreadsheet') ?> Exportar CSV</a>
-        <a class="adm-button adm-button--primary" href="<?= e(admin_url_filtros(admin_url('inventario-relatorio'), $filtros + ['formato' => 'pdf'])) ?>"><?= icon('file-down') ?> Baixar PDF</a>
+        <a class="adm-button adm-button--ghost" href="<?= e(admin_url_filtros(admin_url('inventario-relatorio'), ['id' => $id, 'filtro' => $filtro] + ['formato' => 'csv'])) ?>"><?= icon('file-spreadsheet') ?> Exportar CSV</a>
+        <a class="adm-button adm-button--primary" href="<?= e(admin_url_filtros(admin_url('inventario-relatorio'), ['id' => $id, 'filtro' => $filtro] + ['formato' => 'pdf'])) ?>"><?= icon('file-down') ?> Baixar PDF</a>
     </div>
 </section>
 
@@ -186,11 +187,13 @@ admin_page_start('inventario', 'Relatório do inventário', 'Inventário', 'Conf
     </dl>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-itens">
+<section class="adm-card adm-panel" aria-labelledby="titulo-itens" data-pesquisa-area<?= admin_pesquisa_total($itens['total']) ?>>
     <div class="adm-panel__header">
         <div><h2 id="titulo-itens"><?= e(InventarioRepository::FILTROS[$filtro]) ?></h2><p><?= fisico_numero($itens['total']) ?> exemplar(es). A exportação traz todos os itens desta categoria.</p></div>
-        <form method="get" action="<?= e(admin_url('inventario-relatorio')) ?>" class="adm-inline-form">
+        <form method="get" action="<?= e(admin_url('inventario-relatorio')) ?>" class="adm-inline-form" data-pesquisa>
             <input type="hidden" name="id" value="<?= $id ?>">
+            <label class="adm-field-search"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar nesta categoria</span>
+                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Código BDP, título, autor, ISBN, CDD ou estante..." autocomplete="off"></label>
             <label class="adm-filter"><span>Categoria</span>
                 <select class="adm-select" name="filtro" data-auto-submit>
                     <?php foreach (InventarioRepository::FILTROS as $chave => $rotulo): ?><option value="<?= $chave ?>"<?= $filtro === $chave ? ' selected' : '' ?>><?= e($rotulo) ?></option><?php endforeach; ?>

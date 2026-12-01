@@ -118,8 +118,8 @@ final class AlunoRepository
         $termos = array_slice(array_values(array_filter(preg_split('/\s+/u', trim((string)($f['q'] ?? ''))) ?: [], fn ($t) => $t !== '' && mb_strlen($t) <= 100)), 0, 6);
         foreach ($termos as $termo) {
             $like = '%' . addcslashes($termo, '%_\\') . '%';
-            $where[] = '(a.nome LIKE ? OR a.matricula LIKE ? OR a.email LIKE ?)';
-            array_push($params, $like, $like, $like);
+            $where[] = '(a.nome LIKE ? OR a.matricula LIKE ? OR a.email LIKE ? OR a.turma LIKE ?)';
+            array_push($params, $like, $like, $like, $like);
         }
         if (($f['turma'] ?? '') !== '') {
             if ($f['turma'] === '-') {

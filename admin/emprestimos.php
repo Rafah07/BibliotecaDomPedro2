@@ -55,7 +55,7 @@ admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do
     <?php endforeach; ?>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-emprestimos">
+<section class="adm-card adm-panel" aria-labelledby="titulo-emprestimos" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <?= emprestimos_abas($base, $filtros, $resumo) ?>
     <div class="adm-panel__header">
         <div>
@@ -64,7 +64,7 @@ admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do
         </div>
     </div>
 
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <input type="hidden" name="situacao" value="<?= e($filtros['situacao']) ?>">
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>

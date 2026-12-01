@@ -97,8 +97,9 @@ final class EmprestimoRepository
         }
         foreach ($this->termos((string)($f['q'] ?? '')) as $termo) {
             $like = $this->like($termo);
-            $cond = 'a.nome LIKE ? OR a.matricula LIKE ? OR a.email LIKE ? OR l.titulo LIKE ? OR e.codigo_individual LIKE ?';
-            array_push($params, $like, $like, $like, $like, $like);
+            $cond = 'a.nome LIKE ? OR a.matricula LIKE ? OR a.email LIKE ? OR a.turma LIKE ? OR l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ? OR l.isbn LIKE ? OR e.codigo_individual LIKE ?
+                     OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)';
+            array_push($params, ...array_fill(0, 10, $like));
             if ($codigo = self::codigoExemplar($termo)) {
                 $cond .= ' OR e.codigo_individual = ?';
                 $params[] = $codigo;
@@ -186,8 +187,8 @@ final class EmprestimoRepository
         $params = [];
         foreach ($termos as $termo) {
             $like = $this->like($termo);
-            $where[] = '(nome LIKE ? OR matricula LIKE ? OR email LIKE ?)';
-            array_push($params, $like, $like, $like);
+            $where[] = '(nome LIKE ? OR matricula LIKE ? OR email LIKE ? OR turma LIKE ?)';
+            array_push($params, $like, $like, $like, $like);
         }
         $exato = trim($q);
         $sql = 'SELECT id, nome, matricula, turma, turno, email, ativo,
@@ -256,9 +257,12 @@ final class EmprestimoRepository
         } else {
             foreach ($termos as $termo) {
                 $like = $this->like($termo);
-                $cond = 'l.titulo LIKE ? OR l.subtitulo LIKE ?
-                         OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)';
-                array_push($params, $like, $like, $like);
+                // Também editora, CDD e parte do código BDP de algum exemplar.
+                $cond = 'l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ?
+                         OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)
+                         OR EXISTS (SELECT 1 FROM classificacoes_cdd pcc WHERE pcc.livro_id = l.id AND pcc.cdd_aprovada LIKE ?)
+                         OR EXISTS (SELECT 1 FROM exemplares px WHERE px.livro_id = l.id AND px.codigo_individual LIKE ?)';
+                array_push($params, $like, $like, $like, $like, $like, $like);
                 $isbn = Isbn::normalizar($termo);
                 if (strlen($isbn) >= 4 && preg_match('/^[\d\-.\sXx]+$/', $termo)) {
                     $cond .= ' OR l.isbn LIKE ?';

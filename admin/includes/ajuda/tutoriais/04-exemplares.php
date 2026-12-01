@@ -107,7 +107,7 @@ return [
         'requisitos' => ['Estar logado.'],
         'passos' => [
             ['titulo' => 'Abra Exemplares', 'texto' => 'No menu, clique em **Exemplares** (grupo Principal). Os cartões do topo mostram **Exemplares físicos**, **Disponíveis**, **Emprestados**, **Sem localização**, **Nunca conferidos** e **Livros sem exemplar**. Clique num cartão para filtrar.', 'imagem' => ['arquivo' => 'exemplares-lista.png', 'alt' => 'Página Exemplares físicos com cartões de resumo e a tabela de exemplares', 'legenda' => 'Lista de exemplares.']],
-            ['titulo' => 'Pesquise', 'texto' => 'No campo **Código BDP, título, autor ou ISBN...**, digite o código completo (por exemplo `BDP-000002`) ou uma parte do título e clique em **Pesquisar**.'],
+            ['titulo' => 'Pesquise', 'texto' => 'No campo **Código BDP, título, autor, ISBN, editora, CDD ou estante...**, digite o código completo (por exemplo `BDP-000002`) ou uma parte do título: a lista se atualiza enquanto você digita, sem diferença entre maiúsculas e acentos.'],
             ['titulo' => 'Use os filtros, se precisar', 'lista' => [
                 '**Situação**: Todas, exceto baixados (padrão), Todas, inclusive baixados, ou uma situação específica.',
                 '**Localização**, **Conferência** (Ainda não conferidos / Já conferidos), **Conservação**, **Etiqueta** (ainda não gerada / já gerada) e **Classificação CDD** (aprovada / pendente).',
@@ -123,7 +123,7 @@ return [
         ],
         'cuidados' => ['O histórico nunca é apagado: cada alteração fica registrada com data e responsável.'],
         'relacionados' => ['codigos-bdp', 'atualizar-exemplar', 'disponibilidade-exemplar', 'localizacoes'],
-        'confere' => ['exemplares.php' => ['Código BDP, título, autor ou ISBN...', 'Nunca conferidos', 'Livros sem exemplar', 'Todas, exceto baixados', 'Todas, inclusive baixados', 'Limpar filtros'], 'detalhes-exemplar.php' => ['Informações do exemplar', 'Histórico de movimentações', 'Conferências de inventário', 'Empréstimos deste exemplar'], 'historico-exemplar.php' => ['Empréstimos deste exemplar']],
+        'confere' => ['exemplares.php' => ['Código BDP, título, autor, ISBN, editora, CDD ou estante...', 'Nunca conferidos', 'Livros sem exemplar', 'Todas, exceto baixados', 'Todas, inclusive baixados', 'Limpar filtros'], 'detalhes-exemplar.php' => ['Informações do exemplar', 'Histórico de movimentações', 'Conferências de inventário', 'Empréstimos deste exemplar'], 'historico-exemplar.php' => ['Empréstimos deste exemplar']],
     ],
     [
         'id' => 'localizacoes',
