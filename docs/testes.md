@@ -38,6 +38,7 @@ php admin/tests/obra-exemplares-teste.php       # Obra verificada, exemplares e 
 php admin/tests/coleta-teste.php              # Migração 210: equipes por link (coleta, revisão, carimbagem, pausa)
 php admin/tests/gestao-permanente-teste.php     # Migração 190: edição simultânea, vários exemplares, qualidade, versões BDP, backup, aquisições...
 php modulos/reorganizacao/tests/administrador-fora-dos-lotes-teste.php  # Administrador fora dos lotes (lote opcional, reflexo no lote das equipes)
+php modulos/reorganizacao/tests/administrador-etapas-teste.php      # Administrador com as funções das quatro equipes (Trabalhar nas etapas)
 ```
 
 `gestao-permanente-teste.php` sobe processos paralelos (disputa pelas últimas vagas do lote e mesma chave

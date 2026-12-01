@@ -2,9 +2,11 @@
 /**
  * Área de trabalho do Grupo 3 (carimbação): planilha do lote na largura toda, com o código BDP em
  * destaque. Sem redigitar códigos: o código vem do cadastro e o participante só marca “Carimbado”.
- * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada.
+ * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada. Também usada pelo administrador no painel
+ * (admin/etapas.php), com $sessao = Reorganizacao::atorAdministrador().
  */
 $et = $r->etapas();
+$administrador = \Biblioteca\Reorganizacao\Reorganizacao::ehAdministrador($sessao); // no painel: marca direto, sem reservar
 $filtro = (string)($_GET['f'] ?? 'pendentes');
 $filtro = in_array($filtro, ['pendentes', 'carimbados', 'problemas', 'todos'], true) ? $filtro : 'pendentes';
 $planilha = $et->planilhaCarimbacao((int)$lote['id'], $filtro);
@@ -61,7 +63,7 @@ if ($busca !== '') {
                     <?= (int)$x['problema_aberto'] ? '<br><span class="adm-status adm-tone--red">com problema</span>' : '' ?></td>
                 <td class="reorg-acoes">
                     <?php if (!$x['carimbado_em'] && !$etapaPausada): ?>
-                        <?php if (!$comigo && !$comOutro): ?><button type="button" class="adm-button adm-button--sm" data-reorg-reservar="<?= (int)$x['id'] ?>">Estou com este</button><?php endif; ?>
+                        <?php if (!$comigo && !$comOutro && !$administrador): ?><button type="button" class="adm-button adm-button--sm" data-reorg-reservar="<?= (int)$x['id'] ?>">Estou com este</button><?php endif; ?>
                         <?php if (!$comOutro): ?><button type="button" class="adm-button adm-button--sm adm-button--primary" data-reorg-carimbar="<?= (int)$x['id'] ?>" data-codigo="<?= e($x['codigo_individual']) ?>"><?= icon('stamp') ?> Carimbado</button><?php endif; ?>
                     <?php endif; ?>
                     <button type="button" class="adm-button adm-button--sm" data-reorg-problema data-exemplar="<?= (int)$x['id'] ?>" title="Informar problema" aria-label="Informar problema com <?= e($x['codigo_individual']) ?>"><?= icon('flag') ?></button>

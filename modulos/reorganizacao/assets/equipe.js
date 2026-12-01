@@ -4,8 +4,10 @@
  */
 (function () {
   'use strict';
-  var b = document.body;
-  if (!b.hasAttribute('data-reorg-equipe')) { return; }
+  // Raiz: o <body> da Central de Equipes ou, no painel, o bloco do administrador trabalhando numa etapa.
+  var b = document.querySelector('[data-reorg-equipe]');
+  if (!b) { return; }
+  var administrativo = b.getAttribute('data-administrativo') === '1';
   var api = b.getAttribute('data-api');
   var csrf = b.getAttribute('data-csrf');
   var base = b.getAttribute('data-base') || '.';
@@ -119,9 +121,12 @@
     });
   }
 
-  sinal();
-  setInterval(sinal, intervalo);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { sinal(); } });
+  // O administrador não tem sessão temporária: sem sinal periódico (o painel já cuida do login).
+  if (!administrativo) {
+    sinal();
+    setInterval(sinal, intervalo);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { sinal(); } });
+  }
 
   // ---------------------------------------------------------------- pausa, retomada e saída
   function aposSalvar() { return window.REORG_FORM && window.REORG_FORM.pendente() ? window.REORG_FORM.salvarAgora() : Promise.resolve(); }
@@ -189,9 +194,12 @@
     informarProblema({ registro: bt.getAttribute('data-registro') || '', exemplar: bt.getAttribute('data-exemplar') || '' });
   });
 
-  document.querySelector('[data-reorg-ajuda]').addEventListener('click', function () {
-    abrirModal(''); conteudoModal.appendChild(document.querySelector('[data-reorg-tpl="ajuda-atalhos"]').content.cloneNode(true));
-  });
+  var bAjuda = document.querySelector('[data-reorg-ajuda]');
+  if (bAjuda) {
+    bAjuda.addEventListener('click', function () {
+      abrirModal(''); conteudoModal.appendChild(document.querySelector('[data-reorg-tpl="ajuda-atalhos"]').content.cloneNode(true));
+    });
+  }
   var bInstr = document.querySelector('[data-reorg-instrucoes]');
   if (bInstr) {
     bInstr.addEventListener('click', function () {
@@ -390,7 +398,7 @@
     else if (k === 'k') { mover(-1); }
     else if (k === 'o') { if (fConf) { var det = fConf.closest('details'); if (det) { det.open = true; } fConf.querySelector('[name=codigo]').focus(); } else if (window.REORG_FORM) { window.REORG_FORM.abrirPesquisa(); } }
     else if (k === 'p') { if (bPausar) { pausar(); } }
-    else if (k === 'h') { document.querySelector('[data-reorg-ajuda]').click(); }
+    else if (k === 'h') { if (bAjuda) { bAjuda.click(); } }
     else if (k === 'enter') { var av = document.querySelector('[data-reorg-avancar]'); if (av) { av.click(); } }
     else { feito = false; }
     if (feito) { ev.preventDefault(); }

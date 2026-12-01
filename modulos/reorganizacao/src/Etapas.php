@@ -48,6 +48,9 @@ final class Etapas
     /** "Estou com este livro": reserva temporária do exemplar (Grupo 3 ou 4). */
     public function reservar(array $sessao, int $rexId, string $equipe): array
     {
+        if (self::ehAdministrador($sessao)) {
+            throw new AcervoException('O administrador não precisa reservar: marque direto na lista.');
+        }
         return $this->transacao(function () use ($sessao, $rexId, $equipe) {
             $x = $this->linha('SELECT * FROM reorg_registro_exemplares WHERE id = ? FOR UPDATE', [$rexId]);
             if (!$x || $x['exemplar_id'] === null) {
@@ -91,7 +94,7 @@ final class Etapas
             }
             $this->executar('UPDATE reorg_registro_exemplares SET carimbado_em = NOW(), carimbado_sessao_id = ?, carimbado_nome = ?, reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?',
                 [$sessao['id'], $sessao['nome'], $rexId]);
-            $this->exemplares->marcarCarimbado([(int)$x['exemplar_id']], (int)$lote['responsavel_id'], 'Reorganização: carimbado por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')');
+            $this->exemplares->marcarCarimbado([(int)$x['exemplar_id']], self::responsavelAcao($sessao, $lote), 'Reorganização: carimbado por ' . $sessao['nome'] . ' (' . self::rotuloAtor($sessao) . ')');
             $this->historico('carimbacao', $x['codigo_individual'] . ' carimbado por ' . $sessao['nome'], (int)$x['lote_id'], $sessao);
             $this->etapaConcluida($lote, 'grupo3');
             return $x['codigo_individual'];
@@ -196,7 +199,7 @@ final class Etapas
                 throw new AcervoException($x['codigo_individual'] . ' já foi conferido por ' . $x['conferido_nome'] . '.');
             }
             $this->executar('UPDATE reorg_registro_exemplares SET conferido_em = NOW(), conferido_sessao_id = ?, conferido_nome = ?, reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?', [$sessao['id'], $sessao['nome'], $rexId]);
-            $this->exemplares->movimentacao((int)$x['exemplar_id'], 'inventario', 'Reorganização: código BDP e informações conferidos por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')', (int)$lote['responsavel_id']);
+            $this->exemplares->movimentacao((int)$x['exemplar_id'], 'inventario', 'Reorganização: código BDP e informações conferidos por ' . $sessao['nome'] . ' (' . self::rotuloAtor($sessao) . ')', self::responsavelAcao($sessao, $lote));
             $this->historico('conferencia_codigo', $x['codigo_individual'] . ' conferido por ' . $sessao['nome'], (int)$x['lote_id'], $sessao);
             $r = ['codigo' => $x['codigo_individual'], 'organizado' => false];
             if ($organizado) {
@@ -237,7 +240,7 @@ final class Etapas
             if (!$local || $local['estante_id'] === null) {
                 throw new AcervoException('Escolha uma prateleira cadastrada na Organização Física (ou deixe sem prateleira).');
             }
-            $this->exemplares->transferir((int)$x['exemplar_id'], $localizacaoId, (int)$lote['responsavel_id'], 'organização na reorganização do acervo (' . $sessao['nome'] . ')');
+            $this->exemplares->transferir((int)$x['exemplar_id'], $localizacaoId, self::responsavelAcao($sessao, $lote), 'organização na reorganização do acervo (' . $sessao['nome'] . ')');
         }
         $depois = $this->valor('SELECT situacao FROM exemplares WHERE id = ?', [(int)$x['exemplar_id']]);
         $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NOW(), organizado_sessao_id = ?, organizado_nome = ?, localizacao_id = ? WHERE id = ?',
@@ -272,7 +275,7 @@ final class Etapas
             if ($x['conferido_em'] === null) {
                 $this->executar('UPDATE reorg_registro_exemplares SET conferido_em = NOW(), conferido_sessao_id = ?, conferido_nome = ?, reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?',
                     [$sessao['id'], $sessao['nome'], $rexId]);
-                $this->exemplares->movimentacao((int)$x['exemplar_id'], 'inventario', 'Reorganização: colocado na estante por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')', (int)$lote['responsavel_id']);
+                $this->exemplares->movimentacao((int)$x['exemplar_id'], 'inventario', 'Reorganização: colocado na estante por ' . $sessao['nome'] . ' (' . self::rotuloAtor($sessao) . ')', self::responsavelAcao($sessao, $lote));
             }
             $this->organizarInterno($sessao, $lote, $x, $localizacaoId, $x['conferido_em'] === null);
             $this->etapaConcluida($lote, 'grupo4');
@@ -301,7 +304,7 @@ final class Etapas
                 [(int)$x['lote_id'], (string)$rexId]);
             $d = $h ? (json_decode((string)$h['detalhes'], true) ?: []) : [];
             $exId = (int)$x['exemplar_id'];
-            $resp = (int)$lote['responsavel_id'];
+            $resp = self::responsavelAcao($sessao, $lote);
             if ($x['localizacao_id'] !== null) {
                 $agora = $this->linha('SELECT localizacao_id, situacao FROM exemplares WHERE id = ?', [$exId]);
                 if ($agora && (int)$agora['localizacao_id'] === (int)$x['localizacao_id']) {
@@ -316,7 +319,7 @@ final class Etapas
             $direto = !empty($d['direto']) || ($h === null && $x['conferido_em'] === $x['organizado_em']);
             $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NULL, organizado_sessao_id = NULL, organizado_nome = NULL, localizacao_id = NULL'
                 . ($direto ? ', conferido_em = NULL, conferido_sessao_id = NULL, conferido_nome = NULL' : '') . ' WHERE id = ?', [$rexId]);
-            $this->exemplares->movimentacao($exId, 'inventario', 'Reorganização: desfeito “Colocado na estante” por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')', $resp);
+            $this->exemplares->movimentacao($exId, 'inventario', 'Reorganização: desfeito “Colocado na estante” por ' . $sessao['nome'] . ' (' . self::rotuloAtor($sessao) . ')', $resp);
             $this->historico('organizacao_desfeita', $x['codigo_individual'] . ': “Colocado na estante” desfeito por ' . $sessao['nome'] . ' (marcado antes por ' . $x['organizado_nome'] . ')', (int)$x['lote_id'], $sessao, null,
                 ['registro_exemplar_id' => $rexId, 'organizado_em' => $x['organizado_em'], 'organizado_nome' => $x['organizado_nome']]);
             return $x['codigo_individual'];

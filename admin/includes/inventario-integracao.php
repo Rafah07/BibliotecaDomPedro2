@@ -82,7 +82,7 @@ function modulo_gancho_html(string $evento, mixed ...$args): string
 // ---------------------------------------------------------------------
 
 /** Ordem das abas (as dos módulos entram nos lugares reservados). */
-const INVENTARIO_ABAS_ORDEM = ['visao', 'lotes', 'equipes', 'conferencia', 'pendencias', 'historico', 'configuracoes'];
+const INVENTARIO_ABAS_ORDEM = ['visao', 'lotes', 'equipes', 'conferencia', 'trabalhar', 'pendencias', 'historico', 'configuracoes'];
 
 /** @return array<string, array{0: string, 1: string, 2: string, 3?: int}> */
 function inventario_abas(array $inv): array
