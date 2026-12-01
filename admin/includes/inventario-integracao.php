@@ -23,6 +23,8 @@
  *   lote.url              ($lote)                        → endereço da área de trabalho do lote (string)
  *   lote.painel           ($lote)                        → HTML extra no topo da página do lote
  *   lote.linha            ($lote)                        → HTML extra na linha do lote (lista do inventário)
+ *   exemplar.alterado     ($evento, $dados)              → carimbo ou estante confirmados pelo painel (ExemplarService::aoAlterar),
+ *                                                          na MESMA transação; o módulo reflete no andamento do lote
  */
 
 // ---------------------------------------------------------------------

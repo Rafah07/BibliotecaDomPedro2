@@ -37,6 +37,7 @@ php admin/tests/importacao-inventario-teste.php  # Importar todos e conferir no 
 php admin/tests/obra-exemplares-teste.php       # Obra verificada, exemplares e gerador de código BDP
 php admin/tests/coleta-teste.php              # Migração 210: equipes por link (coleta, revisão, carimbagem, pausa)
 php admin/tests/gestao-permanente-teste.php     # Migração 190: edição simultânea, vários exemplares, qualidade, versões BDP, backup, aquisições...
+php modulos/reorganizacao/tests/administrador-fora-dos-lotes-teste.php  # Administrador fora dos lotes (lote opcional, reflexo no lote das equipes)
 ```
 
 `gestao-permanente-teste.php` sobe processos paralelos (disputa pelas últimas vagas do lote e mesma chave

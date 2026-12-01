@@ -29,10 +29,13 @@ use PDO;
  *   * Lotes gerenciados (migração 160): o exemplar entra no LOTE ATIVO de quem registra (escolhido em
  *     "Meus lotes"), só se a pessoa participa do lote, o lote está "Em cadastro" e ainda tem vaga.
  *     A vaga é contada por exemplar físico, com a linha do lote bloqueada (cadastros simultâneos não
- *     ultrapassam a capacidade) e o lote fecha sozinho ao ficar cheio. Depois que existe algum lote
- *     gerenciado, ninguém registra exemplar sem lote ativo. Exemplar de lote gerenciado só fica
+ *     ultrapassam a capacidade) e o lote fecha sozinho ao ficar cheio. O lote é OPCIONAL: sem lote
+ *     ativo, o administrador registra fora dos lotes (lote_id NULL), com as mesmas regras de código BDP,
+ *     duplicidade e preparo, e nenhum lote é criado para isso. Exemplar de lote gerenciado só fica
  *     disponível para empréstimo depois de carimbado E guardado na estante, qualquer que seja a
  *     configuração. Cada passo vai também para lote_eventos (histórico permanente do lote).
+ *   * Carimbo e estante confirmados fora das equipes avisam os ouvintes (aoAlterar): a organização por
+ *     equipes usa isso para refletir o trabalho do administrador no andamento do lote.
  *   * Operação atual (definirOperacao): cada movimentação gravada leva o número da operação, para
  *     que "Desfazer ações recentes" saiba exatamente o que foi alterado.
  */
@@ -76,6 +79,9 @@ final class ExemplarService
     /** Operação em andamento (OperacaoService): gravada em cada movimentação. */
     private ?int $operacaoId = null;
 
+    /** @var list<callable(string, array): void> Ouvintes das alterações (aoAlterar). */
+    private array $ouvintes = [];
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -84,6 +90,29 @@ final class ExemplarService
     {
         $this->emprestarSemCarimbo = $emprestarSemCarimbo;
         $this->emprestarSemOrganizacao = $emprestarSemOrganizacao;
+    }
+
+    /**
+     * Ouvinte das alterações de preparo feitas por este serviço, chamado DENTRO da transação:
+     *   carimbado          [exemplar_id, codigo, lote_id, responsavel_id]
+     *   carimbo_desfeito   [exemplar_id, codigo, lote_id, responsavel_id]
+     *   localizacao        [exemplar_id, codigo, lote_id, responsavel_id, de, para]
+     * Um erro do ouvinte vai para o log e não desfaz a operação permanente.
+     */
+    public function aoAlterar(callable $ouvinte): void
+    {
+        $this->ouvintes[] = $ouvinte;
+    }
+
+    private function avisar(string $evento, array $dados): void
+    {
+        foreach ($this->ouvintes as $ouvinte) {
+            try {
+                $ouvinte($evento, $dados);
+            } catch (\Throwable $e) {
+                error_log('[biblioteca] Ouvinte de exemplares (' . $evento . '): ' . $e->getMessage());
+            }
+        }
     }
 
     public function definirOperacao(?int $id): void
@@ -142,11 +171,11 @@ final class ExemplarService
                 $this->movimentacao($id, 'cadastro', ($inventarioId ? 'Exemplar cadastrado durante a conferência do inventário nº ' . $inventarioId : 'Exemplar físico cadastrado')
                     . ' · ' . self::CARIMBO[$carimbo] . ($pendente ? ' · aguardando liberação para empréstimo' : ''),
                     $responsavelId, $inventarioId, ['estado' => $estado, 'situacao' => $situacaoFinal, 'localizacao_id' => $localId, 'carimbo' => $carimbo, 'lote_id' => $loteId]);
-                $criados[] = ['id' => $id, 'codigo' => $codigo, 'carimbo' => $carimbo, 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $ordem + $i, 'lote_fechou' => $this->loteFechou];
+                $criados[] = ['id' => $id, 'codigo' => $codigo, 'carimbo' => $carimbo, 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $loteId !== null ? $ordem + $i : null, 'lote_fechou' => $this->loteFechou];
             }
             $this->lembrarLocal($responsavelId, $localId);
             $this->registrarAcao($responsavelId, 'exemplar.cadastrar', 'livro', $livroId, [
-                'titulo' => $livro['titulo'], 'codigos' => array_column($criados, 'codigo'), 'inventario_id' => $inventarioId,
+                'titulo' => $livro['titulo'], 'lote_id' => $loteId, 'fora_dos_lotes' => $loteId === null, 'codigos' => array_column($criados, 'codigo'), 'inventario_id' => $inventarioId,
             ]);
             return $criados;
         });
@@ -249,11 +278,11 @@ final class ExemplarService
                     $this->movimentacao($id, 'cadastro', 'Exemplar físico cadastrado (registro de ' . $quantidade . ' cópia(s) de uma vez' . ($aquisicaoId ? ', aquisição nº ' . $aquisicaoId : '') . ') · '
                         . self::CARIMBO['aguardando'] . ($pendente ? ' · aguardando liberação para empréstimo' : ''), $responsavelId, null,
                         ['estado' => $l['estado'], 'situacao' => $situacaoFinal, 'localizacao_id' => $l['local'], 'carimbo' => 'aguardando', 'lote_id' => $loteId, 'aquisicao_id' => $aquisicaoId]);
-                    $criados[] = ['id' => $id, 'codigo' => $codigo, 'carimbo' => 'aguardando', 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $ordem + $n, 'lote_fechou' => $this->loteFechou];
+                    $criados[] = ['id' => $id, 'codigo' => $codigo, 'carimbo' => 'aguardando', 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $loteId !== null ? $ordem + $n : null, 'lote_fechou' => $this->loteFechou];
                 }
                 $this->lembrarLocal($responsavelId, $linhas[0]['local']);
                 $this->registrarAcao($responsavelId, 'exemplar.cadastrar', 'livro', $livroId, [
-                    'titulo' => $livro['titulo'], 'codigos' => array_column($criados, 'codigo'), 'em_quantidade' => true, 'aquisicao_id' => $aquisicaoId,
+                    'titulo' => $livro['titulo'], 'lote_id' => $loteId, 'fora_dos_lotes' => $loteId === null, 'codigos' => array_column($criados, 'codigo'), 'em_quantidade' => true, 'aquisicao_id' => $aquisicaoId,
                 ]);
                 if ($chave !== null) {
                     $this->executar('UPDATE requisicoes_idempotentes SET resultado = ? WHERE chave = ?', [json_encode($criados, JSON_UNESCAPED_UNICODE), $chave]);
@@ -357,9 +386,9 @@ final class ExemplarService
                 ['estado' => $estado, 'situacao' => $situacaoFinal, 'localizacao_id' => $localId, 'codigo_informado' => !$reserva, 'carimbo' => $carimbo, 'lote_id' => $loteId]);
             $this->lembrarLocal($responsavelId, $localId);
             $this->registrarAcao($responsavelId, 'exemplar.cadastrar', 'livro', $livroId, [
-                'titulo' => $livro['titulo'], 'codigos' => [$normal], 'inventario_id' => $inventarioId, 'codigo_informado' => true,
+                'titulo' => $livro['titulo'], 'lote_id' => $loteId, 'fora_dos_lotes' => $loteId === null, 'codigos' => [$normal], 'inventario_id' => $inventarioId, 'codigo_informado' => true,
             ]);
-            return ['id' => $id, 'codigo' => $normal, 'carimbo' => $carimbo, 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $ordem + 1, 'lote_fechou' => $this->loteFechou];
+            return ['id' => $id, 'codigo' => $normal, 'carimbo' => $carimbo, 'situacao' => $situacaoFinal, 'lote_id' => $loteId, 'lote_ordem' => $loteId !== null ? $ordem + 1 : null, 'lote_fechou' => $this->loteFechou];
         });
     }
 
@@ -445,6 +474,8 @@ final class ExemplarService
             $texto = ($anterior === null ? 'Organizado: ' : ($localId === null ? 'Voltou para a área de triagem: ' : 'Localização: '))
                 . $this->localTexto($anterior) . ' → ' . $this->localTexto($localId) . ($motivo ? ' · ' . $motivo : '');
             $this->movimentacao($id, 'localizacao', $texto, $responsavelId, $inventarioId, ['de' => $anterior, 'para' => $localId]);
+            $this->avisar('localizacao', ['exemplar_id' => $id, 'codigo' => $ex['codigo_individual'], 'lote_id' => $ex['lote_id'] !== null ? (int)$ex['lote_id'] : null,
+                'responsavel_id' => $responsavelId, 'de' => $anterior, 'para' => $localId]);
             $this->registrarAcao($responsavelId, 'exemplar.transferir', 'exemplar', $id, ['codigo' => $ex['codigo_individual'], 'de' => $anterior, 'para' => $localId, 'operacao_id' => $this->operacaoId]);
             $this->lembrarLocal($responsavelId, $localId);
             if ($localId !== null) {
@@ -484,6 +515,7 @@ final class ExemplarService
                 $this->movimentacao($id, 'carimbo', 'Carimbo confirmado: o código ' . $ex['codigo_individual'] . ' foi escrito no livro', $responsavelId, null, ['de' => 'aguardando', 'para' => 'carimbado']);
                 $this->concluirPreparo($id, $responsavelId, null);
                 $marcados[] = $ex['codigo_individual'];
+                $this->avisar('carimbado', ['exemplar_id' => $id, 'codigo' => $ex['codigo_individual'], 'lote_id' => $ex['lote_id'] !== null ? (int)$ex['lote_id'] : null, 'responsavel_id' => $responsavelId]);
                 if ($ex['lote_id'] !== null) {
                     $lotes[(int)$ex['lote_id']] = true;
                     $this->eventoLote((int)$ex['lote_id'], $id, 'exemplar_carimbado', 'Carimbo confirmado: ' . $ex['codigo_individual'], $responsavelId);
@@ -522,6 +554,7 @@ final class ExemplarService
             }
             $this->executar("UPDATE exemplares SET carimbo_status = 'aguardando', carimbado_em = NULL, carimbado_por = NULL WHERE id = ?", [$id]);
             $this->movimentacao($id, 'carimbo', 'Voltou para Aguardando carimbo' . ($motivo !== '' ? ' · ' . $motivo : ''), $responsavelId, null, ['de' => 'carimbado', 'para' => 'aguardando']);
+            $this->avisar('carimbo_desfeito', ['exemplar_id' => $id, 'codigo' => $ex['codigo_individual'], 'lote_id' => $ex['lote_id'] !== null ? (int)$ex['lote_id'] : null, 'responsavel_id' => $responsavelId]);
         });
     }
 
@@ -733,7 +766,7 @@ final class ExemplarService
         $this->executar('INSERT INTO exemplares (livro_id, codigo_individual, carimbo_status, carimbado_em, carimbado_por, lote_id, lote_ordem, localizacao_id, estado_conservacao,
                                                  conservacao_avaliada_em, conservacao_avaliada_por, situacao, liberacao_pendente, observacoes, cadastrado_por, inventario_id)
                          VALUES (?, ?, ?, ' . ($carimbo === 'carimbado' ? 'NOW(), ?' : 'NULL, NULL') . ', ?, ?, ?, ?, ' . ($estado === self::NAO_AVALIADO ? 'NULL, NULL' : 'NOW(), ?') . ', ?, ?, ?, ?, ?)',
-            array_merge([$livroId, $codigo, $carimbo], $carimbo === 'carimbado' ? [$responsavelId] : [], [$loteId, $ordem, $localId, $estado],
+            array_merge([$livroId, $codigo, $carimbo], $carimbo === 'carimbado' ? [$responsavelId] : [], [$loteId, $loteId !== null ? $ordem : null, $localId, $estado],
                 $estado === self::NAO_AVALIADO ? [] : [$responsavelId], [$situacao, $pendente ? 1 : 0, $obs, $responsavelId, $inventarioId]));
         $id = (int)$this->pdo->lastInsertId();
         if ($localId !== null) {
@@ -752,9 +785,10 @@ final class ExemplarService
      * dois cadastros simultâneos recebem ordens diferentes e a capacidade nunca é ultrapassada.
      *   * Lote ativo gerenciado (migração 160): precisa estar "Em cadastro", a pessoa precisa participar
      *     dele e ter vaga. A última vaga fecha o lote: "Lote fechado — Aguardando carimbagem".
-     *   * Sem lote ativo: se já existe algum lote gerenciado, o registro é recusado (escolha em "Meus
-     *     lotes"); senão vale o lote pessoal automático da migração 150.
-     * @return array{0: int, 1: int, 2: bool} id do lote, última ordem usada antes desta reserva, lote gerenciado?
+     *   * Sem lote ativo: trabalho administrativo FORA DOS LOTES. O exemplar fica sem lote (lote_id NULL)
+     *     e nenhum lote é criado para isso. A única exceção é o lote pessoal que a própria pessoa abriu
+     *     ("Abrir lote" na Planilha BDP, migração 150), enquanto nenhum lote gerenciado existir.
+     * @return array{0: ?int, 1: int, 2: bool} id do lote (null = fora dos lotes), última ordem usada antes desta reserva, lote gerenciado?
      */
     private function reservarOrdemNoLote(int $responsavelId, int $quantidade): array
     {
@@ -767,17 +801,11 @@ final class ExemplarService
             }
         }
         if ($this->valor("SELECT 1 FROM cadastro_lotes WHERE modo = 'gerenciado' LIMIT 1")) {
-            throw new AcervoException('Escolha o lote em que você está trabalhando em “Meus lotes”, na página de Conferência. Cada exemplar registrado entra no lote ativo. '
-                . 'Se você não participa de nenhum lote, peça a um administrador para incluí-lo. Nada foi gravado.');
+            return [null, 0, false];
         }
         $lote = $this->linha("SELECT id, total FROM cadastro_lotes WHERE responsavel_id = ? AND status = 'aberto' AND modo = 'automatico' ORDER BY id DESC LIMIT 1 FOR UPDATE", [$responsavelId]);
         if (!$lote) {
-            $numero = (int)$this->valor('SELECT COALESCE(MAX(numero), 0) + 1 FROM cadastro_lotes');
-            $equipe = $this->valor('SELECT equipe FROM administradores WHERE id = ?', [$responsavelId]);
-            $this->executar('INSERT INTO cadastro_lotes (numero, equipe, responsavel_id) VALUES (?, ?, ?)', [$numero, $equipe ?: null, $responsavelId]);
-            $lote = ['id' => (int)$this->pdo->lastInsertId(), 'total' => 0];
-            $this->executar('INSERT IGNORE INTO cadastro_lote_usuarios (lote_id, administrador_id, atribuido_por) VALUES (?, ?, ?)', [$lote['id'], $responsavelId, $responsavelId]);
-            $this->eventoLote((int)$lote['id'], null, 'lote_aberto', 'Lote ' . self::numeroLote($numero) . ' aberto automaticamente no primeiro registro', $responsavelId);
+            return [null, 0, false];
         }
         $this->executar('UPDATE cadastro_lotes SET total = total + ? WHERE id = ?', [$quantidade, $lote['id']]);
         return [(int)$lote['id'], (int)$lote['total'], false];
@@ -789,21 +817,21 @@ final class ExemplarService
         $nome = 'Lote ' . self::numeroLote($lote['numero']);
         if ($lote['status'] === 'fechado' && $lote['capacidade'] !== null && (int)$lote['total'] >= (int)$lote['capacidade']) {
             // Outra pessoa ocupou as últimas vagas (o lote fechou sozinho): mesma resposta de "sem vagas".
-            throw new LoteCapacidadeException($nome . ' já está completo (fechado ao atingir ' . (int)$lote['capacidade'] . ' exemplares). Nada foi gravado. Escolha outro lote em “Meus lotes”.', (int)$lote['id'], 0);
+            throw new LoteCapacidadeException($nome . ' já está completo (fechado ao atingir ' . (int)$lote['capacidade'] . ' exemplares). Nada foi gravado. Escolha outro lote em “Meus lotes” ou “Fora dos lotes”.', (int)$lote['id'], 0);
         }
         if ($lote['status'] !== 'aberto') {
-            throw new AcervoException($nome . ' não recebe novos exemplares (' . self::rotuloStatusLote($lote['status']) . '). Escolha outro lote em “Meus lotes”. Nada foi gravado.');
+            throw new AcervoException($nome . ' não recebe novos exemplares (' . self::rotuloStatusLote($lote['status']) . '). Escolha outro lote em “Meus lotes” ou “Fora dos lotes”. Nada foi gravado.');
         }
         $participa = $this->valor('SELECT 1 FROM cadastro_lote_usuarios WHERE lote_id = ? AND administrador_id = ? AND removido_em IS NULL', [$lote['id'], $responsavelId]);
         if (!$participa) {
-            throw new AcervoException('Você não está atribuído ao ' . $nome . '. Só os usuários do lote podem registrar exemplares nele. Nada foi gravado.');
+            throw new AcervoException('Você não está atribuído ao ' . $nome . '. Só os usuários do lote podem registrar exemplares nele; escolha “Fora dos lotes” para registrar sem lote. Nada foi gravado.');
         }
         $total = (int)$lote['total'];
         if ($lote['capacidade'] !== null) {
             $restam = (int)$lote['capacidade'] - $total;
             if ($quantidade > $restam) {
                 throw new LoteCapacidadeException($restam <= 0
-                    ? $nome . ' já está completo. Nada foi gravado. Escolha outro lote em “Meus lotes”.'
+                    ? $nome . ' já está completo. Nada foi gravado. Escolha outro lote em “Meus lotes” ou “Fora dos lotes”.'
                     : $nome . ' tem só ' . $restam . ' vaga(s). Registre no máximo ' . $restam . ' exemplar(es) aqui ou escolha outro lote. Nada foi gravado.', (int)$lote['id'], max(0, $restam));
             }
         }
