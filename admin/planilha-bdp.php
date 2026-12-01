@@ -369,14 +369,14 @@ admin_page_start('planilha-bdp', 'Planilha de Códigos BDP', 'Exemplares', 'Cód
         </section>
     </div>
 <?php else: ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-planilha">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-planilha" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
         <div class="adm-panel__header">
             <div>
                 <h2 id="titulo-planilha"><?= $filtros['aba'] === 'triagem' ? 'Área de triagem — aguardando organização' : ($filtros['aba'] === 'carimbo' ? 'Exemplares aguardando carimbo' : 'Exemplares registrados') ?></h2>
                 <p aria-live="polite"><?= fisico_numero($resultado['total']) ?> exemplar(es)<?= $filtros['aba'] === 'triagem' ? ' sem estante definitiva. Organize por lote com a Movimentação em lote.' : '' ?></p>
             </div>
         </div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <input type="hidden" name="aba" value="<?= e($filtros['aba']) ?>">
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span>
                 <input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Código BDP, título ou autor..." autocomplete="off"></label>

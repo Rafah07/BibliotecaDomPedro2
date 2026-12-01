@@ -136,10 +136,10 @@ final class PendenciasRepository
         [$from, $where, $params] = $this->consulta($tipo, $inventarioId);
         foreach (self::termos($q) as $t) {
             $like = self::like($t);
-            $where .= ' AND (l.titulo LIKE ? OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)'
+            $where .= ' AND (l.titulo LIKE ? OR l.isbn LIKE ? OR l.editora LIKE ? OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?)'
                 . (in_array($tipo, ['sem_localizacao', 'conservacao', 'sem_bdp'], true) ? ' OR e.codigo_individual LIKE ?' : '')
                 . ($tipo === 'linhas_sem_vinculo' ? ' OR r.titulo_original LIKE ? OR r.arquivo LIKE ?' : '') . ')';
-            array_push($params, $like, $like);
+            array_push($params, $like, $like, $like, $like);
             if (in_array($tipo, ['sem_localizacao', 'conservacao', 'sem_bdp'], true)) {
                 $params[] = $like;
             }

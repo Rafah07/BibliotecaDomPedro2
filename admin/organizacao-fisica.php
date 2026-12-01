@@ -339,12 +339,12 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
     </section>
 
     <?php if ($prateleira && $exemplaresPrat !== null): ?>
-        <section class="adm-card adm-panel" id="exemplares-prateleira" aria-labelledby="titulo-exemplares-prateleira">
+        <section class="adm-card adm-panel" id="exemplares-prateleira" aria-labelledby="titulo-exemplares-prateleira" data-pesquisa-area<?= admin_pesquisa_total($exemplaresPrat['total']) ?>>
             <div class="adm-panel__header"><div>
                 <h2 id="titulo-exemplares-prateleira"><?= e(fisico_rotulo_estante($estante, false)) ?> — <?= e(fisico_rotulo_prateleira($prateleira)) ?></h2>
                 <p aria-live="polite"><?= fisico_numero($exemplaresPrat['total']) ?> exemplar(es) nesta prateleira</p>
             </div></div>
-            <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>#exemplares-prateleira">
+            <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>#exemplares-prateleira" data-pesquisa="prateleira">
                 <input type="hidden" name="estante" value="<?= (int)$estante['id'] ?>"><input type="hidden" name="prateleira" value="<?= (int)$prateleira['id'] ?>">
                 <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar nesta prateleira</span>
                     <input type="search" name="eq" value="<?= e(admin_param($_GET, 'eq')) ?>" placeholder="Código BDP, título ou autor..." autocomplete="off"></label>
@@ -377,12 +377,12 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
     <?php endif; ?>
 
 <?php else: ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-estantes">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-estantes" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-estantes">Estantes</h2>
             <p aria-live="polite"><?= fisico_numero($lista['total']) ?> estante(s)<?= $filtros['situacao'] === '' ? ' ativa(s)' : '' ?>. Clique numa estante para ver as prateleiras e os exemplares.</p>
         </div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa="estantes">
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar estantes</span>
                 <input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Identificação, nome, categoria ou equipe..." autocomplete="off"></label>
             <div class="adm-filters">
@@ -525,12 +525,12 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
         </section>
     </div>
 
-    <section class="adm-card adm-panel" aria-labelledby="titulo-movimentacoes">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-movimentacoes" data-pesquisa-area<?= admin_pesquisa_total($movs['total']) ?>>
         <div class="adm-panel__header"><div>
             <h2 id="titulo-movimentacoes" class="adm-panel__title"><?= icon('history') ?> Histórico de movimentações</h2>
             <p>Cada mudança de localização: exemplar, localização anterior → nova, quem fez e quando. <?= fisico_numero($movs['total']) ?> registro(s).</p>
         </div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>#titulo-movimentacoes">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>#titulo-movimentacoes" data-pesquisa="movs" data-pesquisa-pagina="mpagina">
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar movimentações</span>
                 <input type="search" name="mq" value="<?= e($mq) ?>" placeholder="Código BDP, título ou estante..." autocomplete="off"></label>
             <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('search') ?> Pesquisar</button>

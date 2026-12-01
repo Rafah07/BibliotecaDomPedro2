@@ -7,7 +7,9 @@
     'use strict';
 
     // ---------- Seleção de exemplares (lista de exemplares) ----------
-    document.querySelectorAll('form[data-selecao]').forEach((form) => {
+    const iniciarSelecao = (raiz) => raiz.querySelectorAll('form[data-selecao]').forEach((form) => {
+        if (form.dataset.selecaoLigada) return;
+        form.dataset.selecaoLigada = '1';
         const itens = () => Array.from(form.querySelectorAll('[data-selecao-item]'));
         const todos = form.querySelector('[data-selecao-todos]');
         const total = form.querySelector('[data-selecao-total]');
@@ -25,6 +27,9 @@
         form.addEventListener('change', (e) => { if (e.target.matches('[data-selecao-item]')) atualizar(); });
         atualizar();
     });
+    iniciarSelecao(document);
+    // A lista foi trocada pela pesquisa (pesquisa.js): liga de novo a seleção.
+    document.addEventListener('pesquisa:atualizada', (e) => iniciarSelecao(e.detail.area));
 
     // ---------- Campo de digitação do código BDP ----------
     // A bibliotecária digita o código escrito na etiqueta (ex.: BDP-000001) e pressiona Enter.
@@ -225,13 +230,16 @@
     }));
 
     // ---------- Confirmação ao registrar extravio ----------
-    document.querySelectorAll('form.adm-decisao').forEach((form) => form.addEventListener('submit', (e) => {
+    // (delegado no documento: vale também para listas trocadas pela pesquisa)
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches('form.adm-decisao')) return;
         const decisao = form.querySelector('select[name="decisao"]');
         if (decisao && decisao.value === 'registrar_extravio'
             && !window.confirm('Registrar este exemplar como extraviado? Ele deixará de aparecer para empréstimo.')) {
             e.preventDefault();
         }
-    }));
+    }, true);
 
     // ---------- Zoom da pré-visualização das etiquetas ----------
     const zoom = document.querySelector('[data-previa-zoom]');

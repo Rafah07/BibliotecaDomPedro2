@@ -87,7 +87,7 @@ admin_page_start('acervo', 'Livros', 'Acervo', 'Livros, exemplares e categorias 
 </section>
 <?php endif; ?>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-lista-livros">
+<section class="adm-card adm-panel" aria-labelledby="titulo-lista-livros" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-lista-livros"><?= $arquivados ? 'Cadastros arquivados' : 'Livros cadastrados' ?></h2>
@@ -98,12 +98,12 @@ admin_page_start('acervo', 'Livros', 'Acervo', 'Livros, exemplares e categorias 
         <?php endif; ?>
     </div>
 
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <?php if ($arquivados): ?><input type="hidden" name="arquivados" value="1"><?php endif; ?>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar livros</span>
-            <input type="search" name="q" placeholder="Pesquisar por título, autor, editora ou ISBN..." value="<?= e($filtros['q']) ?>" autocomplete="off">
+            <input type="search" name="q" placeholder="Pesquisar por título, autor, editora, ISBN, CDD ou código BDP..." value="<?= e($filtros['q']) ?>" autocomplete="off">
         </label>
         <div class="adm-filters adm-filters--3">
             <label class="adm-filter">

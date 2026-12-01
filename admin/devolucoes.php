@@ -50,8 +50,8 @@ admin_page_start('devolucoes', 'Devoluções', 'Devoluções', 'Circulação do 
 
 <?= admin_flash_html() ?>
 
-<section class="adm-card adm-panel">
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+<section class="adm-card adm-panel" data-pesquisa-area<?= admin_pesquisa_total($abertos === null ? -1 : $abertos['total']) ?>>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('keyboard') ?>
             <span class="adm-visually-hidden">Código BDP do exemplar, aluno ou título</span>

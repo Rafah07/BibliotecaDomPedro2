@@ -1669,10 +1669,10 @@ final class Reorganizacao
             $w[] = 'h.nome LIKE ?';
             $p[] = self::like((string)$f['participante']);
         }
-        if (!empty($f['q'])) {
-            $w[] = '(h.descricao LIKE ? OR h.nome LIKE ?)';
-            $p[] = self::like((string)$f['q']);
-            $p[] = self::like((string)$f['q']);
+        // Cada palavra na descrição (código BDP, título...), no nome do participante, do administrador ou do lote.
+        $cond = \Biblioteca\Support\Pesquisa::condicao((string)($f['q'] ?? ''), ['h.descricao', 'h.nome', 'a.nome', 'l.nome'], $p);
+        if ($cond !== '') {
+            $w[] = $cond;
         }
         return $this->todas('SELECT h.*, a.nome AS admin_nome, l.nome AS lote_nome FROM reorg_historico h LEFT JOIN administradores a ON a.id = h.administrador_id
                              LEFT JOIN reorg_lotes l ON l.id = h.lote_id' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY h.id DESC LIMIT ' . max(1, min(100000, $limite)), $p);

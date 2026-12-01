@@ -259,10 +259,10 @@ final class LoteRepository
             $where[] = 'd.tipo = ?';
             $params[] = (string)$f['tipo'];
         }
-        $q = trim((string)($f['q'] ?? ''));
-        if ($q !== '') {
-            $where[] = '(e.codigo_individual = ? OR l.titulo LIKE ?)';
-            array_push($params, strtoupper($q), self::like($q));
+        // Código BDP, título, autor, ISBN, editora ou CDD (cada palavra em algum campo).
+        $cond = \Biblioteca\Support\Pesquisa::condicao((string)($f['q'] ?? ''), array_merge(['e.codigo_individual', 'd.descricao'], \Biblioteca\Support\Pesquisa::camposObra('l')), $params);
+        if ($cond !== '') {
+            $where[] = $cond;
         }
         $w = implode(' AND ', $where);
         $base = "FROM conferencia_duvidas d LEFT JOIN exemplares e ON e.id = d.exemplar_id LEFT JOIN livros l ON l.id = d.livro_id LEFT JOIN cadastro_lotes lt ON lt.id = d.lote_id WHERE $w";

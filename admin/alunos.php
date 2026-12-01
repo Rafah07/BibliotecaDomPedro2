@@ -58,7 +58,7 @@ admin_page_start('alunos', 'Alunos', 'Alunos', 'Cadastro dos alunos da bibliotec
     <?php endforeach; ?>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-alunos">
+<section class="adm-card adm-panel" aria-labelledby="titulo-alunos" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-alunos">Alunos cadastrados</h2>
@@ -66,7 +66,7 @@ admin_page_start('alunos', 'Alunos', 'Alunos', 'Cadastro dos alunos da bibliotec
         </div>
     </div>
 
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar alunos</span>

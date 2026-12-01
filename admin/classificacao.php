@@ -159,7 +159,7 @@ admin_page_start('classificacao', 'Classificação CDD', 'Acervo', 'Reclassifica
         <label class="adm-field-search">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar livros</span>
-            <input type="search" data-search placeholder="Pesquisar por título, autor ou ISBN..." autocomplete="off">
+            <input type="search" data-search placeholder="Pesquisar por título, autor, ISBN, editora ou CDD..." autocomplete="off">
         </label>
         <div class="adm-filters adm-filters--3">
             <label class="adm-filter">
@@ -235,7 +235,7 @@ admin_page_start('classificacao', 'Classificação CDD', 'Acervo', 'Reclassifica
                     $url = admin_url('classificar-livro') . '?id=' . $item['id'];
                     ?>
                     <tr data-row data-id="<?= $item['id'] ?>"
-                        data-search="<?= htmlspecialchars(acervo_texto_busca($item['titulo'], $item['subtitulo'], $item['autores'], $item['isbn'])) ?>"
+                        data-search="<?= htmlspecialchars(acervo_texto_busca($item['titulo'], $item['subtitulo'], $item['autores'], $item['isbn'], $item['editora'] ?? '', $c['cdd_original'] ?? '', $c['cdd_proposta'] ?? '', $c['cdd_aprovada'] ?? '')) ?>"
                         data-situacao="<?= $situacao ?>"
                         data-categoria="<?= (int)$item['categoria_id'] ?>"
                         data-autor="<?= htmlspecialchars(acervo_texto_busca($item['autor'])) ?>"

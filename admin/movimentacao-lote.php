@@ -174,9 +174,9 @@ admin_page_start('movimentacao-lote', 'Movimentação em lote', 'Organização F
 <?php if ($erro): ?><?= admin_aviso('erro', 'Nada foi movido.', $erro) ?><?php endif; ?>
 
 <?php if ($etapa === 'selecao'): ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-selecao">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-selecao" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
         <div class="adm-panel__header"><div><h2 id="titulo-selecao">1. Pesquise e selecione</h2><p aria-live="polite"><?= fisico_numero($resultado['total']) ?> exemplar(es) com estes filtros</p></div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span>
                 <input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Código BDP, título ou autor..." autocomplete="off"></label>
             <div class="adm-filters">

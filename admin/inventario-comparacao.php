@@ -557,7 +557,7 @@ admin_page_start('inventario', $titulo, 'Inventário', 'Planilha original × ace
 <?php endif; ?>
 
 <?php // ---------- Lista ---------- ?>
-<section class="adm-card adm-panel adm-comp-lista" aria-labelledby="titulo-lista">
+<section class="adm-card adm-panel adm-comp-lista" aria-labelledby="titulo-lista" data-pesquisa-area<?= admin_pesquisa_total($totalFiltrados) ?>>
     <nav class="adm-tabs adm-tabs--links adm-no-print" aria-label="Direção da comparação">
         <?php foreach (Comparacao::DIRECOES as $d => $rot): $ativo = $filtros['direcao'] === $d; ?>
             <a class="adm-tab<?= $ativo ? ' is-active' : '' ?>" href="<?= e(admin_url_filtros($base, array_merge($salva ? ['salva' => $salva['id']] : $origemParams, ['direcao' => $d]))) ?>"<?= $ativo ? ' aria-current="page"' : '' ?>><?= e($rot) ?> <small>(<?= fisico_numero($contagemDirecao[$d]) ?>)</small></a>
@@ -570,7 +570,7 @@ admin_page_start('inventario', $titulo, 'Inventário', 'Planilha original × ace
         <?php endforeach; ?>
     </p>
     <?php if (!$imprimir): ?>
-    <form class="adm-toolbar adm-toolbar--search adm-no-print" method="get" action="<?= e($base) ?>">
+    <form class="adm-toolbar adm-toolbar--search adm-no-print" method="get" action="<?= e($base) ?>" data-pesquisa data-pesquisa-espera="700">
         <?php foreach (($salva ? ['salva' => $salva['id']] : $origemParams) + ['direcao' => $filtros['direcao']] as $k => $v): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e((string)$v) ?>"><?php endforeach; ?>
         <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span><input type="search" name="q" value="<?= e($filtros['q']) ?>" placeholder="Título, autor, ISBN, código BDP, nº da linha ou arquivo"></label>
         <div class="adm-filters">

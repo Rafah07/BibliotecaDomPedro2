@@ -224,8 +224,9 @@ $meta = [
                 <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . $id) ?>"><?= icon('plus') ?> Cadastrar exemplar</a>
             <?php endif; ?>
         </div>
+        <?= admin_pesquisa_local('#exemplares-obra', 'Código BDP, localização ou situação...', 'Pesquisar exemplares desta obra') ?>
         <div class="adm-table-wrap adm-table-wrap--inset">
-            <table class="adm-table adm-table--cards">
+            <table class="adm-table adm-table--cards" id="exemplares-obra">
                 <thead>
                     <tr>
                         <th scope="col">Código</th>
@@ -383,8 +384,9 @@ $meta = [
     <?php if (!$historicoObra): ?>
         <p class="adm-field__hint">Nenhuma alteração registrada desde o cadastro.</p>
     <?php else: ?>
+        <?= admin_pesquisa_local('#historico-obra-lista', 'Campo, valor, responsável ou data...', 'Pesquisar no histórico da obra') ?>
         <div class="adm-table-wrap">
-            <table class="adm-table adm-table--compact">
+            <table class="adm-table adm-table--compact" id="historico-obra-lista">
                 <thead><tr><th scope="col">Data</th><th scope="col">Responsável</th><th scope="col">O que aconteceu</th><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
                 <tbody>
                 <?php foreach ($historicoObra as $h): $alt = $h['alteracoes'] ?: [null => null]; $primeiro = true; foreach ($alt as $campo => $par): ?>

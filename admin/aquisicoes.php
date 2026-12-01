@@ -145,9 +145,9 @@ admin_page_start('aquisicoes', $aquisicao ? 'Aquisição nº ' . (int)$aquisicao
                 </form>
             </section>
         <?php endif; ?>
-        <section class="adm-card adm-panel" aria-labelledby="titulo-lista-aq">
+        <section class="adm-card adm-panel" aria-labelledby="titulo-lista-aq" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
             <div class="adm-panel__header"><div><h2 id="titulo-lista-aq">Histórico de entradas</h2><p><?= fisico_numero($lista['total']) ?> aquisição(ões)</p></div></div>
-            <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+            <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
                 <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar</span><input type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Fornecedor, doador ou documento..."></label>
                 <div class="adm-filters">
                     <label class="adm-filter"><span>Origem</span><select class="adm-select" name="tipo"><option value="">Todas</option><?php foreach (AQUISICAO_TIPOS as $v => $r): ?><option value="<?= $v ?>"<?= $f['tipo'] === $v ? ' selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?></select></label>

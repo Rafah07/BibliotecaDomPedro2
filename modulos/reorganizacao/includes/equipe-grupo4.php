@@ -33,11 +33,10 @@ if ($busca !== '') {
 <section class="adm-card adm-panel">
     <div class="reorg-filtros-linha">
         <h2>Livros para colocar na estante <span class="adm-tabs__count"><?= count($paraGuardar) ?></span></h2>
-        <form method="get" class="reorg-busca" role="search"><input type="hidden" name="lote" value="<?= (int)$lote['id'] ?>">
-            <input class="adm-input" type="search" name="q" value="<?= e($busca) ?>" placeholder="Código, título, autor ou editora" aria-label="Procurar na lista"><button class="adm-button adm-button--sm" type="submit"><?= icon('search') ?></button></form>
+        <?= admin_pesquisa_local('#para-estante', 'Código BDP, título, autor ou editora...', 'Procurar na lista', 'reorg-busca') ?>
     </div>
     <p class="adm-field__hint">Guarde o livro na estante e clique em “Colocado na estante”. Não é preciso digitar o código BDP. Marcou o livro errado? Use “Desfazer” na lista de colocados.</p>
-    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista>
+    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista id="para-estante">
         <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><?php if ($prateleiras): ?><th>Prateleira (opcional)</th><?php endif; ?><th>Ações</th></tr></thead>
         <tbody>
         <?php if (!$paraGuardar): ?><tr><td colspan="<?= $prateleiras ? 7 : 6 ?>" class="adm-table__muted"><?= $busca !== '' ? 'Nada encontrado nesta pesquisa.' : 'Nenhum livro aguardando a estante — aguardando novos exemplares do Grupo 3.' ?></td></tr><?php endif; ?>
@@ -61,8 +60,8 @@ if ($busca !== '') {
 <div class="reorg-g4">
     <section class="adm-card adm-panel">
         <h2>Colocados na estante <span class="adm-tabs__count"><?= $c['organizados'] ?></span></h2>
-        <?php if (!$colocados): ?><p class="adm-table__muted">Nenhum ainda.</p><?php endif; ?>
-        <ul class="reorg-registros">
+        <?php if (!$colocados): ?><p class="adm-table__muted">Nenhum ainda.</p><?php else: ?><?= admin_pesquisa_local('#colocados-estante', 'Código BDP, título ou quem colocou...', 'Pesquisar livros colocados na estante') ?><?php endif; ?>
+        <ul class="reorg-registros" id="colocados-estante">
             <?php foreach ($colocados as $x): ?>
                 <li><div><strong class="reorg-codigo"><?= e($x['codigo_individual']) ?></strong> · <?= e($x['titulo']) ?><br><small>Por <?= e((string)$x['organizado_nome']) ?> em <?= e(date('d/m/Y H:i', strtotime((string)$x['organizado_em']))) ?><?= $x['local_rotulo'] ? ' · ' . e($x['local_rotulo']) : '' ?></small></div>
                     <div class="reorg-acoes"><button type="button" class="adm-button adm-button--sm" data-reorg-desfazer-estante="<?= (int)$x['id'] ?>" data-codigo="<?= e($x['codigo_individual']) ?>" <?= $etapaPausada ? 'disabled' : '' ?>><?= icon('rotate-ccw') ?> Desfazer</button></div></li>

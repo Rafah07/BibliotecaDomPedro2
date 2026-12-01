@@ -210,7 +210,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
     <?php endforeach; ?>
 </section>
 
-<section class="adm-card adm-panel" id="revisao" data-revisao aria-labelledby="titulo-revisao">
+<section class="adm-card adm-panel" id="revisao" data-revisao aria-labelledby="titulo-revisao" data-pesquisa-area<?= admin_pesquisa_total($lista['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-revisao"><?= $editavel ? 'Pré-visualização dos registros' : 'Registros da planilha' ?></h2>
@@ -229,7 +229,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
         <?php endforeach; ?>
     </nav>
 
-    <form class="adm-toolbar adm-imp-toolbar" method="get" action="<?= htmlspecialchars(admin_url('detalhes-importacao')) ?>#revisao" role="search">
+    <form class="adm-toolbar adm-imp-toolbar" method="get" action="<?= htmlspecialchars(admin_url('detalhes-importacao')) ?>#revisao" role="search" data-pesquisa>
         <input type="hidden" name="id" value="<?= $id ?>">
         <?php if ($filtro !== ''): ?><input type="hidden" name="filtro" value="<?= htmlspecialchars($filtro) ?>"><?php endif; ?>
         <label class="adm-field-search">

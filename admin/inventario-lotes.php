@@ -44,8 +44,9 @@ admin_page_start('inventario', 'Lotes: ' . $inv['titulo'], 'Inventário', 'Lotes
 
 <section class="adm-card adm-panel" aria-labelledby="titulo-lotes-inv">
     <div class="adm-panel__header"><div><h2 id="titulo-lotes-inv">Lotes</h2><p><?= fisico_numero(count($lotes)) ?> lote(s) neste inventário</p></div></div>
+    <?php if ($lotes): ?><?= admin_pesquisa_local('#lista-lotes-inventario', 'Nome ou número do lote, responsável ou situação...', 'Pesquisar lotes') ?><?php endif; ?>
     <div class="adm-table-wrap">
-        <table class="adm-table adm-table--cards adm-inv-lotes">
+        <table class="adm-table adm-table--cards adm-inv-lotes" id="lista-lotes-inventario">
             <thead><tr><th scope="col">Lote</th><th scope="col">Responsável</th><th scope="col">Previstos</th><th scope="col">Cadastrados</th><th scope="col">Carimbados</th><th scope="col">Organizados</th><th scope="col">Situação</th><th scope="col"><span class="adm-visually-hidden">Ações</span></th></tr></thead>
             <tbody>
             <?php foreach ($lotes as $l): $url = lote_url_trabalho($l); ?>

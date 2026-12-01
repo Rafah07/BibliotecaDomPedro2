@@ -384,8 +384,12 @@ final class Levantamento
         }
         foreach (array_slice(self::termos($q), 0, 4) as $termo) {
             $like = self::like($termo);
-            $conds[] = '(l.titulo LIKE ? OR l.editora LIKE ? OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id AND a.nome LIKE ?))';
-            array_push($params, $like, $like, $like);
+            // Título, subtítulo, editora, autor, ISBN (parcial), CDD ou código BDP de um exemplar.
+            $conds[] = '(l.titulo LIKE ? OR l.subtitulo LIKE ? OR l.editora LIKE ? OR l.isbn LIKE ?
+                        OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id AND a.nome LIKE ?)
+                        OR EXISTS (SELECT 1 FROM classificacoes_cdd pcc WHERE pcc.livro_id = l.id AND (pcc.cdd_aprovada LIKE ? OR pcc.cdd_proposta LIKE ?))
+                        OR EXISTS (SELECT 1 FROM exemplares px WHERE px.livro_id = l.id AND px.codigo_individual LIKE ?))';
+            array_push($params, ...array_fill(0, 8, $like));
         }
         $where = count($conds) > 1 && str_starts_with($conds[0], 'l.isbn') ? '(' . array_shift($conds) . ') OR (' . implode(' AND ', $conds) . ')' : implode(' AND ', $conds);
         return $this->todas("SELECT l.id, l.titulo, l.subtitulo, l.isbn, l.editora, l.ano_publicacao, l.edicao, l.idioma, l.assunto,

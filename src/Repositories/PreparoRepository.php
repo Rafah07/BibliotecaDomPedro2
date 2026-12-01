@@ -143,9 +143,10 @@ final class PreparoRepository
                 $where[] = 'e.codigo_individual = ?';
                 $params[] = $codigo;
             } else {
-                foreach (self::termos($q) as $t) {
-                    $where[] = '(l.titulo LIKE ? OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?))';
-                    array_push($params, self::like($t), self::like($t));
+                // Código BDP (parcial), título, autor, ISBN, editora, CDD ou localização.
+                $cond = \Biblioteca\Support\Pesquisa::condicao($q, \Biblioteca\Support\Pesquisa::camposExemplar('e', 'l'), $params);
+                if ($cond !== '') {
+                    $where[] = $cond;
                 }
             }
         }
@@ -263,8 +264,7 @@ final class PreparoRepository
                 $where[] = 'e.codigo_individual = ?';
                 $params[] = $codigo;
             } else {
-                $where[] = 'l.titulo LIKE ?';
-                $params[] = self::like($q);
+                $where[] = \Biblioteca\Support\Pesquisa::condicao($q, array_merge(['e.codigo_individual', 'o.descricao'], \Biblioteca\Support\Pesquisa::camposObra('l')), $params);
             }
         }
         $w = implode(' AND ', $where);

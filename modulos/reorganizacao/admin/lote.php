@@ -277,10 +277,11 @@ elseif ($aba === 'g1'):
         <span class="adm-field__hint">Só vão os registros completos e salvos. Os incompletos continuam com o Grupo 1.</span>
     </div>
 </section>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lote-lista">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro do levantamento">
         <?php foreach (['rascunhos' => 'Em levantamento', 'correcao' => 'Devolvidos para correção', 'pendentes' => 'Já encaminhados', 'todos' => 'Todos'] as $k => $rot): ?><a class="adm-tab<?= $f === $k ? ' is-active' : '' ?>" href="<?= e($urlAba('g1', $k)) ?>"><?= e($rot) ?></a><?php endforeach; ?>
     </nav>
+    <?= $regs ? admin_pesquisa_local('#lote-lista table', 'Título, autor, editora, ISBN, CDD ou nº do registro...', 'Pesquisar registros do lote') : '' ?>
     <?= reorg_tabela_registros($regs, $urlAba('g1', $f), false) ?>
 </section>
 
@@ -304,12 +305,13 @@ elseif ($aba === 'g2'):
     </dl>
     <p class="adm-field__hint">Abra um registro para revisar campo a campo, comparar com a obra existente e aprovar. Os botões abaixo processam só os registros marcados que estão completos e válidos; os demais são listados com o motivo.</p>
 </section>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lote-lista">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro da revisão">
         <?php foreach ($filtros as $k => $rot): ?><a class="adm-tab<?= $f === $k ? ' is-active' : '' ?>" href="<?= e($urlAba('g2', $k)) ?>"><?= e($rot) ?></a><?php endforeach; ?>
     </nav>
     <form method="post" data-reorg-selecao>
         <?= csrf_campo() ?><input type="hidden" name="aba" value="g2"><input type="hidden" name="f" value="<?= e($f) ?>">
+        <?= $regs ? admin_pesquisa_local('#lote-lista table', 'Título, autor, editora, ISBN, CDD ou nº do registro...', 'Pesquisar registros do lote') : '' ?>
         <?= reorg_tabela_registros($regs, $urlAba('g2', $f), true) ?>
         <?php if ($souAdminDoLote && $regs): ?>
         <div class="reorg-barra-acoes">
@@ -349,10 +351,11 @@ elseif ($aba === 'g3'):
             <button class="adm-button adm-button--sm adm-button--primary" type="submit" <?= $previaG4['exemplares'] ? '' : 'disabled' ?> data-reorg-confirmar="<?= e($previaG4['exemplares'] . ' exemplar(es) carimbados serão encaminhados à conferência; ' . $previaG4['restantes'] . ' continuam sem carimbo. Confirmar?') ?>"><?= icon('send') ?> Encaminhar carimbados ao Grupo 4 (<?= $previaG4['exemplares'] ?>)</button></form>
     </div>
 </section>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lote-lista">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro da carimbação">
         <?php foreach (['pendentes' => 'Aguardando carimbo', 'carimbados' => 'Carimbados', 'problemas' => 'Com problema', 'todos' => 'Todos'] as $k => $rot): ?><a class="adm-tab<?= $f === $k ? ' is-active' : '' ?>" href="<?= e($urlAba('g3', $k)) ?>"><?= e($rot) ?></a><?php endforeach; ?>
     </nav>
+    <?= $lista ? admin_pesquisa_local('#lote-lista table', 'Código BDP, título, autor ou editora...', 'Pesquisar exemplares do lote') : '' ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha">
         <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th></tr></thead>
         <tbody>
@@ -386,10 +389,11 @@ elseif ($aba === 'g4'):
     </dl>
     <p class="adm-field__hint">O Grupo 4 guarda o exemplar na estante e marca “Colocado na estante” na lista, sem digitar o código BDP (a marcação pode ser desfeita). A localização e as regras de empréstimo continuam as do sistema.</p>
 </section>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lote-lista">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro da conferência">
         <?php foreach (['aguardando' => 'Aguardando conferência', 'conferidos' => 'Conferidos (falta guardar)', 'organizados' => 'Organizados', 'todos' => 'Todos'] as $k => $rot): ?><a class="adm-tab<?= $f === $k ? ' is-active' : '' ?>" href="<?= e($urlAba('g4', $k)) ?>"><?= e($rot) ?></a><?php endforeach; ?>
     </nav>
+    <?= $lista ? admin_pesquisa_local('#lote-lista table', 'Código BDP, título, editora ou estante...', 'Pesquisar exemplares do lote') : '' ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha">
         <thead><tr><th>Código BDP</th><th>Título</th><th>Editora · edição</th><th>Conservação</th><th>Conferência</th><th>Organização</th></tr></thead>
         <tbody>
@@ -470,7 +474,8 @@ elseif ($aba === 'participantes'):
                 <input type="hidden" name="acao" value="atribuir">
                 <?php if ($livres): ?>
                     <p>Pessoas conectadas na equipe de <?= e(mb_strtolower($etapa)) ?>. Marque quem vai trabalhar neste lote; a tela delas abre o lote na hora.</p>
-                    <ul class="reorg-escolhas reorg-escolhas--janela">
+                    <?= admin_pesquisa_local('#escolher-' . $eq, 'Nome ou número da sessão...', 'Pesquisar pessoas') ?>
+                    <ul class="reorg-escolhas reorg-escolhas--janela" id="escolher-<?= e($eq) ?>">
                         <?php foreach ($livres as $s): ?>
                             <li><label class="reorg-escolha"><input type="checkbox" name="sessoes[]" value="<?= (int)$s['id'] ?>">
                                 <span><strong><?= e($s['nome']) ?></strong> <small class="adm-mono"><?= e(Reorganizacao::rotuloSessao($s['id'])) ?></small><?= $s['mesmo_nome'] ? ' <span class="adm-status adm-tone--amber">nome repetido</span>' : '' ?>
@@ -505,10 +510,11 @@ elseif ($aba === 'pendencias'):
     $f = in_array($filtro, ['abertas', 'resolvida', 'todas'], true) ? $filtro : 'abertas';
     $lista = $r->pendencias($f === 'todas' ? '' : $f, $id);
 ?>
-<section class="adm-card adm-panel">
+<section class="adm-card adm-panel" id="lote-lista">
     <nav class="adm-tabs adm-tabs--links reorg-filtros" aria-label="Filtro das pendências">
         <?php foreach (['abertas' => 'Abertas e em análise', 'resolvida' => 'Resolvidas', 'todas' => 'Todas'] as $k => $rot): ?><a class="adm-tab<?= $f === $k ? ' is-active' : '' ?>" href="<?= e($urlAba('pendencias', $k)) ?>"><?= e($rot) ?></a><?php endforeach; ?>
     </nav>
+    <?= $lista ? admin_pesquisa_local('#lote-lista table', 'Código BDP, tipo, descrição ou quem informou...', 'Pesquisar pendências do lote') : '' ?>
     <?= reorg_tabela_pendencias($lista, false, ['aba' => 'pendencias', 'f' => $f]) ?>
 </section>
 <details class="adm-card adm-panel reorg-detalhes"><summary><?= icon('plus') ?> Registrar pendência neste lote</summary>
@@ -530,8 +536,8 @@ else:
 ?>
 <section class="adm-card adm-panel">
     <div class="adm-panel__header"><h2>Histórico do lote</h2><a class="adm-link" href="<?= e(reorg_url('admin/historico.php?lote_id=' . $id)) ?>">Filtrar no histórico geral</a></div>
-    <?php if (!$hist): ?><p class="adm-table__muted">Nenhuma atividade ainda.</p><?php endif; ?>
-    <ul class="reorg-hist">
+    <?php if (!$hist): ?><p class="adm-table__muted">Nenhuma atividade ainda.</p><?php else: ?><?= admin_pesquisa_local('#lote-historico', 'Descrição, pessoa ou data...', 'Pesquisar no histórico do lote') ?><?php endif; ?>
+    <ul class="reorg-hist" id="lote-historico">
         <?php foreach ($hist as $h): ?>
             <li><small><?= e(admin_data_hora($h['criado_em'])) ?></small> <?= e($h['descricao']) ?> <small>— <?= e($h['nome'] ? $h['nome'] . ' (' . Reorganizacao::rotuloSessao($h['sessao_id']) . ')' : ($h['admin_nome'] ?? 'sistema')) ?></small></li>
         <?php endforeach; ?>

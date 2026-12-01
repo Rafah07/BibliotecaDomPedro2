@@ -189,10 +189,9 @@ final class OrganizacaoFisicaRepository
     {
         $where = ["e.localizacao_id = ?", "e.situacao <> 'baixado'"];
         $params = [$localId];
-        foreach (self::termos($q) as $t) {
-            $like = self::like($t);
-            $where[] = '(e.codigo_individual LIKE ? OR l.titulo LIKE ? OR EXISTS (SELECT 1 FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id AND au.nome LIKE ?))';
-            array_push($params, $like, $like, $like);
+        $cond = \Biblioteca\Support\Pesquisa::condicao($q, array_merge(['e.codigo_individual'], \Biblioteca\Support\Pesquisa::camposObra('l')), $params);
+        if ($cond !== '') {
+            $where[] = $cond;
         }
         $w = implode(' AND ', $where);
         $porPagina = max(1, min(100, $porPagina));
@@ -231,10 +230,9 @@ final class OrganizacaoFisicaRepository
     {
         $where = ["m.tipo = 'localizacao'"];
         $params = [];
-        foreach (self::termos($q) as $t) {
-            $like = self::like($t);
-            $where[] = '(e.codigo_individual LIKE ? OR l.titulo LIKE ? OR m.descricao LIKE ?)';
-            array_push($params, $like, $like, $like);
+        $cond = \Biblioteca\Support\Pesquisa::condicao($q, array_merge(['e.codigo_individual', 'm.descricao'], \Biblioteca\Support\Pesquisa::camposObra('l')), $params);
+        if ($cond !== '') {
+            $where[] = $cond;
         }
         $w = implode(' AND ', $where);
         $total = (int)$this->valor("SELECT COUNT(*) FROM movimentacoes m JOIN exemplares e ON e.id = m.exemplar_id JOIN livros l ON l.id = e.livro_id WHERE $w", $params);

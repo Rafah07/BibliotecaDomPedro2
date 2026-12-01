@@ -38,11 +38,10 @@ if ($busca !== '') {
                 <a class="adm-tab<?= $filtro === $k ? ' is-active' : '' ?>" href="<?= e($base . '?lote=' . $lote['id'] . '&f=' . $k) ?>"<?= $filtro === $k ? ' aria-current="page"' : '' ?>><?= e($rot) ?></a>
             <?php endforeach; ?>
         </nav>
-        <form method="get" class="reorg-busca" role="search"><input type="hidden" name="lote" value="<?= (int)$lote['id'] ?>"><input type="hidden" name="f" value="<?= e($filtro) ?>">
-            <input class="adm-input" type="search" name="q" value="<?= e($busca) ?>" placeholder="Código, título, autor ou editora" aria-label="Procurar na planilha"><button class="adm-button adm-button--sm" type="submit"><?= icon('search') ?></button></form>
+        <?= admin_pesquisa_local('#planilha-carimbo', 'Código BDP, título, autor ou editora...', 'Procurar na planilha', 'reorg-busca') ?>
     </div>
     <p class="adm-field__hint">Escreva no livro o código BDP mostrado e clique em “Carimbado”. “Estou com este” avisa os colegas que o livro está com você.</p>
-    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista>
+    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista id="planilha-carimbo">
         <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody>
         <?php if (!$planilha): ?><tr><td colspan="8" class="adm-table__muted">Nada neste filtro<?= $filtro === 'pendentes' && $busca === '' ? ' — aguardando novos códigos BDP do Grupo 2' : '' ?>.</td></tr><?php endif; ?>

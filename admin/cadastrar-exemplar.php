@@ -252,13 +252,13 @@ admin_page_start('exemplares', $modoVarios ? 'Registrar vários exemplares' : 'R
 <?php endif; ?>
 
 <?php if (!$livro): ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-busca">
+    <section class="adm-card adm-panel" aria-labelledby="titulo-busca" data-pesquisa-area<?= admin_pesquisa_total($busca === null ? -1 : count($busca['livros'])) ?>>
         <div class="adm-panel__header"><div><h2 id="titulo-busca">1. Escolha a obra</h2><p>Pesquise pelo título, autor ou ISBN do registro bibliográfico.</p></div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>">
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <?php if ($aquisicaoId): ?><input type="hidden" name="aquisicao" value="<?= (int)$aquisicaoId ?>"><?php endif; ?>
             <?php if ($modoVarios): ?><input type="hidden" name="modo" value="varios"><?php endif; ?>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar livro</span>
-                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, autor ou ISBN..." autofocus autocomplete="off"></label>
+                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, autor, ISBN, editora ou código BDP..." autofocus autocomplete="off"></label>
             <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('search') ?> Pesquisar</button>
         </form>
         <?php if ($busca !== null): ?>

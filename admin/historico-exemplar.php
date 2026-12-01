@@ -80,8 +80,8 @@ admin_page_start('emprestimos', 'Histórico do exemplar ' . $ex['codigo_individu
     <aside class="adm-form-layout__side">
         <section class="adm-card adm-panel adm-form-section">
             <div class="adm-form-section__header"><div><h2>Movimentações</h2><p>As 200 mais recentes.</p></div></div>
-            <?php if (!$movimentos): ?><p class="adm-table__muted">Nenhuma movimentação registrada.</p><?php endif; ?>
-            <ol class="adm-timeline">
+            <?php if (!$movimentos): ?><p class="adm-table__muted">Nenhuma movimentação registrada.</p><?php else: ?><?= admin_pesquisa_local('#movimentos-exemplar', 'Tipo, descrição, local, aluno ou responsável...', 'Pesquisar movimentações') ?><?php endif; ?>
+            <ol class="adm-timeline" id="movimentos-exemplar">
                 <?php foreach ($movimentos as $mov): ?>
                     <?php $tipo = EMPRESTIMOS_MOVIMENTOS[$mov['tipo']] ?? ['label' => $mov['tipo'], 'icone' => 'info', 'tom' => 'blue']; ?>
                     <li>

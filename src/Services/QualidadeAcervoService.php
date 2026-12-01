@@ -354,9 +354,14 @@ final class QualidadeAcervoService
             $w[] = 'p.responsavel_id = ?';
             $p[] = (int)$f['responsavel'];
         }
-        if (trim((string)($f['q'] ?? '')) !== '') {
-            $w[] = 'p.descricao LIKE ?';
-            $p[] = self::like(trim((string)$f['q']));
+        // Descrição da pendência e, conforme o alvo, os dados da obra ou o código BDP do exemplar.
+        $cond = \Biblioteca\Support\Pesquisa::condicao((string)($f['q'] ?? ''), [
+            'p.descricao',
+            "(p.alvo_tipo = 'obra' AND EXISTS (SELECT 1 FROM livros ql WHERE ql.id = p.alvo_id AND (ql.titulo LIKE ? OR ql.isbn LIKE ? OR ql.editora LIKE ?)))",
+            "(p.alvo_tipo = 'exemplar' AND EXISTS (SELECT 1 FROM exemplares qe JOIN livros ql ON ql.id = qe.livro_id WHERE qe.id = p.alvo_id AND (qe.codigo_individual LIKE ? OR ql.titulo LIKE ?)))",
+        ], $p);
+        if ($cond !== '') {
+            $w[] = $cond;
         }
         return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
     }

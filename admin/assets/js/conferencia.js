@@ -196,7 +196,7 @@
         const todos = e.target.closest('[data-marcar-todos]');
         if (todos) {
             const form = todos.closest('form');
-            form.querySelectorAll(`input[name="${todos.dataset.marcarTodos}"]`).forEach((c) => { c.checked = todos.checked; });
+            form.querySelectorAll(`input[name="${todos.dataset.marcarTodos}"]`).forEach((c) => { if (!c.closest('.pq-oculto')) c.checked = todos.checked; });
         }
     });
 

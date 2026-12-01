@@ -39,7 +39,7 @@ use Biblioteca\Services\OrganizacaoFisicaService;
 use Biblioteca\Services\VinculoObraService;
 
 const FISICO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/inventario.css?v=20261127inv', 'assets/css/organizacao.css?v=20261115mob', 'assets/css/preparo.css?v=20261126'];
-const FISICO_JS = ['assets/js/inventario.js?v=20261115des'];
+const FISICO_JS = ['assets/js/inventario.js?v=20261201pq'];
 
 /** Origem das novas entradas no acervo (Aquisições, migração 190). */
 const AQUISICAO_TIPOS = ['compra' => 'Compra', 'doacao' => 'Doação', 'transferencia' => 'Transferência', 'outro' => 'Outra origem'];

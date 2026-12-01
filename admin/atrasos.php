@@ -51,14 +51,14 @@ admin_page_start('atrasos', 'Atrasos', 'Atrasos', 'Circulação do acervo', ['as
     </article>
 </section>
 
-<section class="adm-card adm-panel" aria-labelledby="titulo-atrasos">
+<section class="adm-card adm-panel" aria-labelledby="titulo-atrasos" data-pesquisa-area<?= admin_pesquisa_total($resultado['total']) ?>>
     <div class="adm-panel__header">
         <div>
             <h2 id="titulo-atrasos">Atrasados, do mais antigo para o mais recente</h2>
             <p aria-live="polite"><?= number_format($resultado['total'], 0, ',', '.') ?> <?= $resultado['total'] === 1 ? 'empréstimo' : 'empréstimos' ?></p>
         </div>
     </div>
-    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form>
+    <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar atrasos</span>

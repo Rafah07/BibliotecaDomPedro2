@@ -446,6 +446,11 @@ function cdd_historico(array $f = []): array
             $where[] = 'h.criado_em <= ?';
             $params[] = $f['ate'] . ' 23:59:59';
         }
+        // Pesquisa: título, ISBN, CDD (anterior ou nova), fonte, justificativa ou responsável.
+        $cond = \Biblioteca\Support\Pesquisa::condicao((string)($f['q'] ?? ''), ['l.titulo', 'l.isbn', 'h.cdd_anterior', 'h.cdd_nova', 'h.fonte_nome', 'h.justificativa', 'a.nome'], $params);
+        if ($cond !== '') {
+            $where[] = $cond;
+        }
         $sql = 'SELECT h.*, l.titulo, a.nome AS responsavel FROM classificacoes_cdd_historico h
                 JOIN livros l ON l.id = h.livro_id
                 LEFT JOIN administradores a ON a.id = h.responsavel_id
