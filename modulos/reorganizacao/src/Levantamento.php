@@ -182,9 +182,10 @@ final class Levantamento
                 throw new AcervoException('Todos os ' . $lote['quantidade_prevista'] . ' exemplares previstos do ' . self::nomeLote($lote) . ' já foram registrados. Se há mais livros, avise o administrador.');
             }
             $numero = (int)$this->valor('SELECT COALESCE(MAX(numero), 0) + 1 FROM reorg_registros WHERE lote_id = ?', [$loteId]);
-            $this->executar('INSERT INTO reorg_registros (lote_id, numero, criado_sessao_id, criado_nome, atualizado_sessao_id, atualizado_nome, editando_sessao_id, editando_ate)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL ? SECOND)',
-                [$loteId, $numero, $sessao['id'], $sessao['nome'], $sessao['id'], $sessao['nome'], $sessao['id'], (int)$this->config['reserva_edicao']]);
+            $adm = self::adminDoAtor($sessao); // administrador trabalhando no Grupo 1 pelo painel
+            $this->executar('INSERT INTO reorg_registros (lote_id, numero, criado_sessao_id, criado_nome, atualizado_sessao_id, atualizado_nome, atualizado_admin_id, editando_sessao_id, editando_admin_id, editando_ate)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL ? SECOND)',
+                [$loteId, $numero, $sessao['id'], $sessao['nome'], $sessao['id'], $sessao['nome'], $adm, $sessao['id'], $adm, (int)$this->config['reserva_edicao']]);
             $id = (int)$this->pdo->lastInsertId();
             $this->executar('INSERT INTO reorg_registro_exemplares (registro_id, lote_id, ordem) VALUES (?, ?, 1)', [$id, $loteId]);
             $this->executar("UPDATE reorg_sessoes SET situacao = 'trabalhando' WHERE id = ?", [$sessao['id']]);
@@ -219,6 +220,7 @@ final class Levantamento
      */
     public function abrir(int $id, ?array $sessao = null, ?int $adminId = null): array
     {
+        $adminId ??= self::adminDoAtor($sessao);
         return $this->transacao(function () use ($id, $sessao, $adminId) {
             $r = $this->linha('SELECT * FROM reorg_registros WHERE id = ? FOR UPDATE', [$id]);
             if (!$r) {
@@ -249,15 +251,19 @@ final class Levantamento
         if ($r['editando_ate'] === null || strtotime($r['editando_ate']) <= time()) {
             return false;
         }
-        if ($sessao !== null) {
+        if ($sessao !== null && !self::ehAdministrador($sessao)) {
             return !((int)$r['editando_sessao_id'] === (int)$sessao['id']);
         }
-        return !((int)$r['editando_admin_id'] === (int)$adminId);
+        $adminId ??= self::adminDoAtor($sessao);
+        return !($r['editando_sessao_id'] === null && (int)$r['editando_admin_id'] === (int)$adminId);
     }
 
     /** Libera a reserva de edição (ao sair do registro). */
     public function liberar(int $id, ?array $sessao = null, ?int $adminId = null): void
     {
+        if (self::ehAdministrador($sessao)) {
+            [$sessao, $adminId] = [null, self::adminDoAtor($sessao)];
+        }
         if ($sessao !== null) {
             $this->executar('UPDATE reorg_registros SET editando_sessao_id = NULL, editando_ate = NULL WHERE id = ? AND editando_sessao_id = ?', [$id, $sessao['id']]);
         } else {
@@ -290,7 +296,7 @@ final class Levantamento
             $this->exigirVersao($r, $versao);
             $this->exigirCapacidade($lote, $r, (int)$d['quantidade']);
             $this->gravar($r, $d, $completo, $sessao, null);
-            $this->executar('UPDATE reorg_registros SET editando_sessao_id = ?, editando_admin_id = NULL, editando_ate = NOW() + INTERVAL ? SECOND WHERE id = ?', [$sessao['id'], (int)$this->config['reserva_edicao'], $id]);
+            $this->executar('UPDATE reorg_registros SET editando_sessao_id = ?, editando_admin_id = ?, editando_ate = NOW() + INTERVAL ? SECOND WHERE id = ?', [$sessao['id'], self::adminDoAtor($sessao), (int)$this->config['reserva_edicao'], $id]);
             $novo = $this->linha('SELECT versao, atualizado_em FROM reorg_registros WHERE id = ?', [$id]);
             return ['versao' => (int)$novo['versao'], 'completo' => $completo, 'erros' => $erros, 'salvo_em' => $novo['atualizado_em'], 'avisos' => $this->avisos($r, $d)];
         });
@@ -322,7 +328,7 @@ final class Levantamento
         $sets = array_map(fn ($c) => "$c = ?", $campos);
         $this->executar('UPDATE reorg_registros SET ' . implode(', ', $sets) . ', quantidade = ?, completo = ?, versao = versao + 1, atualizado_sessao_id = ?, atualizado_nome = ?, atualizado_admin_id = ? WHERE id = ?', [
             ...array_map(fn ($c) => $d[$c], $campos), (int)$d['quantidade'], $completo ? 1 : 0,
-            $sessao['id'] ?? null, $sessao['nome'] ?? null, $adminId, $r['id'],
+            $sessao['id'] ?? null, $sessao['nome'] ?? null, $adminId ?? self::adminDoAtor($sessao), $r['id'],
         ]);
         if ($r['status'] === 'cadastrado') {
             return; // depois do cadastro os exemplares não mudam por aqui

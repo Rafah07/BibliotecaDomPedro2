@@ -18,16 +18,19 @@
   var form = document.querySelector('[data-reorg-form]');
   if (!form) { return; }
 
-  var admin = document.querySelector('[data-reorg-admin]');
+  // Formulário de uma etapa das equipes (Central de Equipes ou administrador trabalhando no Grupo 1
+  // pelo painel): modo "equipe". Revisão do Grupo 2 no painel: modo "admin".
+  var equipeRaiz = form.closest('[data-reorg-equipe]');
+  var admin = equipeRaiz ? null : document.querySelector('[data-reorg-admin]');
   var modo = admin ? 'admin' : 'equipe';
-  var raiz = admin || document.body;
+  var raiz = equipeRaiz || admin || document.body;
   var api = raiz.getAttribute('data-api');
   var csrf = raiz.getAttribute('data-csrf');
   var cfg = document.querySelector('[data-reorg-registro-cfg]') || document.querySelector('[data-reorg-registro]');
   var somenteLeitura = !!(cfg && cfg.getAttribute('data-somente-leitura') === '1');
   var id = form.getAttribute('data-id');
   var versao = parseInt(form.getAttribute('data-versao'), 10) || 0;
-  var sessao = document.body.getAttribute('data-sessao') || 'admin';
+  var sessao = raiz.getAttribute('data-sessao') || document.body.getAttribute('data-sessao') || 'admin';
   var indicador = document.querySelector('[data-reorg-indicador-form]') || document.querySelector('[data-reorg-indicador]');
   var ultimoEl = document.querySelector('[data-reorg-ultimo]');
   var PREFIXO = 'reorg-rascunho-v2-';
@@ -363,7 +366,7 @@
         }
         var destino = avancar.getAttribute('data-reorg-avancar');
         if (destino !== 'novo') { window.location.href = destino; return; }
-        post({ acao: 'novo', lote: document.body.getAttribute('data-lote') }).then(function (j) {
+        post({ acao: 'novo', lote: raiz.getAttribute('data-lote') }).then(function (j) {
           if (j.ok) { window.location.href = j.url; return; }
           aviso(j.erro || 'Não foi possível abrir um novo registro.');
         });

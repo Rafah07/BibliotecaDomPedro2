@@ -242,6 +242,14 @@
 .reorg-barra-participante__lotes, .reorg-barra-participante__acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .reorg-chip-lote { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--reorg-borda); text-decoration: none; color: inherit; font-size: 14px; }
 .reorg-chip-lote.is-ativo { background: var(--adm-navy, #123d73); color: #fff; border-color: transparent; }
+/* Administrador: Trabalhar nas etapas (admin/etapas.php) */
+.reorg-trabalhar > .adm-field__hint { margin: 0 0 12px; }
+.reorg-trabalhar__lotes { margin-top: 10px; }
+.reorg-trabalhar__atalhos { gap: 16px; margin: 10px 0 0; flex-wrap: wrap; }
+.reorg-cartoes > .reorg-cartao--link { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 16px; text-decoration: none; color: inherit; }
+.reorg-cartoes > .reorg-cartao--link:hover, .reorg-cartoes > .reorg-cartao--link:focus-visible { border-color: var(--adm-navy, #123d73); }
+.reorg-cartao--link h3 { font-size: 16px; margin: 0; }
+.reorg-etapa-admin { display: flex; flex-direction: column; gap: 12px; }
 .reorg-espera__icone { display: inline-flex; width: 56px; height: 56px; border-radius: 50%; background: #eff6ff; color: #1e3a8a; align-items: center; justify-content: center; }
 .reorg-espera__icone .icon { width: 28px; height: 28px; }
 .reorg-espera h1 { font-size: 22px; }

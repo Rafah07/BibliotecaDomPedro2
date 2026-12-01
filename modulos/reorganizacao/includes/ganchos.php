@@ -48,6 +48,10 @@ modulo_gancho_registrar('inventario.abas', function (array $inv): array {
     } elseif (reorg_inventario_teve_equipes($id)) {
         $abas['historico'] = ['Histórico das equipes', 'history', reorg_url('admin/historico.php' . $q)];
     }
+    // O administrador faz o trabalho das quatro equipes pelo painel (num lote das equipes ou fora dos lotes).
+    if (reorg_periodo_inventario($id) || !in_array($inv['status'], ['concluido', 'cancelado'], true)) {
+        $abas['trabalhar'] = ['Trabalhar nas etapas', 'wrench', reorg_url('admin/etapas.php' . $q)];
+    }
     return $abas;
 });
 

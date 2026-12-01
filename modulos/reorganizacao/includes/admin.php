@@ -21,9 +21,11 @@ use Biblioteca\Services\AcervoException;
 /** Aba do inventário correspondente a cada página do módulo. */
 const REORG_ABA_INVENTARIO = [
     'inicio' => 'visao', 'lotes' => 'lotes', 'participantes' => 'equipes', 'solicitacoes' => 'pendencias', 'historico' => 'historico', 'configuracoes' => 'configuracoes',
+    'trabalhar' => 'trabalhar',
 ];
 const REORG_TITULO_ABA = [
     'inicio' => 'Visão geral', 'lotes' => 'Lotes', 'participantes' => 'Equipes e participantes', 'solicitacoes' => 'Pendências e solicitações', 'historico' => 'Histórico', 'configuracoes' => 'Configurações das equipes',
+    'trabalhar' => 'Trabalhar nas etapas',
 ];
 
 /** Inventário das páginas do módulo: o do endereço (?inventario=) ou o das equipes ativas. */

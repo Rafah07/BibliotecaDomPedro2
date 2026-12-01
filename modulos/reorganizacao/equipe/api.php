@@ -5,6 +5,7 @@
  * conferidas no servidor pelos serviços do módulo.
  */
 require __DIR__ . '/../includes/equipe.php';
+require __DIR__ . '/../includes/equipe-acoes.php';
 
 use Biblioteca\Reorganizacao\Levantamento;
 use Biblioteca\Reorganizacao\RegistroConflitoException;
@@ -38,8 +39,6 @@ if (!$sessao) {
 }
 
 $r = reorg();
-$lev = $r->levantamento();
-$et = $r->etapas();
 $p = $_POST;
 $int = fn (string $c) => (int)($p[$c] ?? 0);
 $sim = fn (string $c) => in_array((string)($p[$c] ?? ''), ['1', 'true', 'on'], true);
@@ -52,62 +51,6 @@ try {
         case 'notificacoes_lidas':
             $r->marcarNotificacoesLidas($sessao, (array)($p['ids'] ?? []));
             reorg_json(['ok' => true]);
-        case 'novo':
-            $reg = $lev->novoRegistro($sessao, $int('lote'));
-            reorg_json(['ok' => true, 'id' => (int)$reg['id'], 'url' => reorg_url('equipe/?lote=' . $reg['lote_id'] . '&reg=' . $reg['id'])]);
-        case 'salvar':
-            $x = $lev->salvar($sessao, $int('id'), $p, $int('versao'));
-            reorg_json(['ok' => true] + $x);
-        case 'liberar':
-            $lev->liberar($int('id'), $sessao);
-            reorg_json(['ok' => true]);
-        case 'pesquisar':
-            if ($sessao['equipe'] !== 'grupo1') {
-                throw new AcervoException('A pesquisa de obras é do Grupo 1.');
-            }
-            reorg_json(['ok' => true, 'obras' => array_map(fn ($o) => array_intersect_key($o, array_flip(['id', 'titulo', 'subtitulo', 'autores', 'isbn', 'editora', 'ano_publicacao', 'edicao', 'idioma', 'assunto', 'categoria_id', 'cdd', 'exemplares'])),
-                $lev->pesquisarObras((string)($p['q'] ?? '')))]);
-        case 'sugerir':
-            $lev->sugerirObra($int('id'), $int('livro_id') ?: null, $sessao);
-            reorg_json(['ok' => true]);
-        case 'descartar':
-            $lev->descartar($int('id'), $sessao, null, (string)($p['motivo'] ?? ''));
-            reorg_json(['ok' => true]);
-        case 'previa_g2':
-            reorg_json(['ok' => true] + $lev->previaEncaminhamento(reorg_equipe_lote($r, $sessao, $int('lote'), 'grupo1')));
-        case 'encaminhar_g2':
-            reorg_json(['ok' => true] + $lev->encaminhar($int('lote'), $sessao));
-        case 'reservar':
-            $et->reservar($sessao, $int('id'), (string)$sessao['equipe']);
-            reorg_json(['ok' => true]);
-        case 'liberar_reserva':
-            $et->liberarReserva($sessao, $int('id'));
-            reorg_json(['ok' => true]);
-        case 'carimbar':
-            reorg_json(['ok' => true, 'codigo' => $et->marcarCarimbado($sessao, $int('id'))]);
-        case 'previa_g4':
-            reorg_json(['ok' => true] + $et->previaEncaminhamentoG4(reorg_equipe_lote($r, $sessao, $int('lote'), 'grupo3')));
-        case 'encaminhar_g4':
-            reorg_json(['ok' => true] + $et->encaminharG4($int('lote'), $sessao));
-        case 'conferir':
-            $x = $et->conferirCodigo($sessao, $int('lote'), (string)($p['codigo'] ?? ''));
-            if (isset($x['exemplar'])) {
-                $x['exemplar']['conservacao'] = Reorganizacao::CONSERVACAO[$x['exemplar']['estado_conservacao']] ?? '';
-            }
-            reorg_json(['ok' => true] + $x);
-        case 'confirmar':
-            reorg_json(['ok' => true] + $et->confirmarConferencia($sessao, $int('id'), $sim('codigo_ok'), $sim('info_ok'), $sim('organizado'), $int('localizacao_id') ?: null));
-        case 'organizar':
-            reorg_json(['ok' => true, 'codigo' => $et->organizar($sessao, $int('id'), $int('localizacao_id') ?: null)]);
-        case 'estante':
-            reorg_json(['ok' => true, 'codigo' => $et->colocarNaEstante($sessao, $int('id'), $int('localizacao_id') ?: null)]);
-        case 'desfazer_estante':
-            reorg_json(['ok' => true, 'codigo' => $et->desfazerEstante($sessao, $int('id'))]);
-        case 'problema':
-            $grupo = (string)$sessao['equipe'];
-            $id = $r->registrarPendencia($int('lote'), (string)($p['tipo'] ?? ''), (string)($p['descricao'] ?? ''), $grupo, $sessao, null,
-                ['registro_id' => $int('registro'), 'registro_exemplar_id' => $int('exemplar')]);
-            reorg_json(['ok' => true, 'id' => $id]);
         case 'solicitar':
             $id = $r->solicitar($sessao, (string)($p['tipo'] ?? ''), $p);
             reorg_json(['ok' => true, 'id' => $id]);
@@ -122,6 +65,11 @@ try {
             session_regenerate_id(true);
             reorg_json(['ok' => true, 'url' => reorg_url('equipe/')]);
     }
+    // Trabalho das etapas (Grupo 1, 3 e 4): as mesmas ações do administrador no painel.
+    $x = reorg_equipe_executar($r, $sessao, $p, reorg_url('equipe/'));
+    if ($x !== null) {
+        reorg_json(['ok' => true] + $x);
+    }
     reorg_json(['ok' => false, 'erro' => 'Ação inválida.'], 400);
 } catch (SessaoEncerradaException $e) {
     unset($_SESSION['reorg_token']);
@@ -134,15 +82,4 @@ try {
 } catch (Throwable $e) {
     error_log('[reorganizacao] API da equipe: ' . $e->getMessage());
     reorg_json(['ok' => false, 'erro' => 'Erro ao salvar — tente novamente.'], 500);
-}
-
-/** Lote atribuído à sessão nesta equipe (para as prévias, que só leem). */
-function reorg_equipe_lote(Reorganizacao $r, array $sessao, int $loteId, string $equipe): int
-{
-    foreach ($r->lotesDaSessao((int)$sessao['id']) as $l) {
-        if ((int)$l['id'] === $loteId && $l['equipe'] === $equipe) {
-            return $loteId;
-        }
-    }
-    throw new AcervoException('Este lote não está atribuído a você nesta equipe.');
 }
