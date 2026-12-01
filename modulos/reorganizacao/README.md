@@ -44,6 +44,10 @@ Histórico · Relatório e Planilha BDP (página permanente do lote).
 | Grupo 3 (carimbação) | idem | Vê a planilha de carimbação do lote e marca cada exemplar carimbado (sem redigitar código) |
 | Grupo 4 (conferência/organização) | idem | Marca “Colocado na estante” direto na lista (sem digitar o código BDP; pode desfazer) e, se quiser, escolhe a prateleira. Conferir pelo código continua opcional |
 
+**Administrador nas etapas:** Inventário → aba **Trabalhar nas etapas** (`admin/etapas.php`). O administrador
+escolhe a etapa (G1 a G4) e o lote (qualquer um não concluído, ou “Fora dos lotes”) e usa as mesmas telas e
+ações dos participantes, sem atribuição. Veja `docs/administrador-etapas.md`.
+
 Fluxo de um lote: **levantamento (G1) → revisão e cadastro (G2) → carimbação (G3) → conferência e organização (G4) → conclusão (G2)**.
 
 Participantes entram **só com o nome**, leem as instruções, escolhem a equipe e aguardam o administrador

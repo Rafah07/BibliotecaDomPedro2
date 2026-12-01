@@ -32,6 +32,7 @@ trait Apoio
     /** Linha do histórico (imutável). Nunca grava senha nem dados de alunos. */
     private function historico(string $acao, string $descricao, ?int $loteId = null, ?array $sessao = null, ?int $adminId = null, array $detalhes = []): void
     {
+        $adminId ??= self::adminDoAtor($sessao); // administrador trabalhando numa etapa: identificado no histórico
         $periodo = $loteId ? $this->valor('SELECT periodo_id FROM reorg_lotes WHERE id = ?', [$loteId]) : ($sessao['periodo_id'] ?? $this->valor('SELECT id FROM reorg_periodos ORDER BY ativo DESC, id DESC LIMIT 1'));
         $this->executar('INSERT INTO reorg_historico (periodo_id, lote_id, sessao_id, nome, administrador_id, acao, descricao, detalhes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
             $periodo ?: null, $loteId, $sessao['id'] ?? null, $sessao['nome'] ?? null, $adminId, $acao, mb_substr($descricao, 0, 500),
@@ -82,6 +83,9 @@ trait Apoio
      */
     private function exigirAcesso(array $sessao, int $loteId, string $equipe, bool $paraAlterar = true): array
     {
+        if (self::ehAdministrador($sessao)) {
+            return $this->exigirAcessoAdministrador($loteId, $paraAlterar);
+        }
         $this->exigirSessaoAtiva($sessao);
         $ok = $this->valor('SELECT 1 FROM reorg_atribuicoes WHERE lote_id = ? AND sessao_id = ? AND equipe = ? AND encerrada_em IS NULL', [$loteId, (int)$sessao['id'], $equipe]);
         if (!$ok) {
@@ -92,6 +96,59 @@ trait Apoio
             $this->exigirEtapaAberta($lote, $equipe);
         }
         return $lote;
+    }
+
+    /**
+     * Administrador trabalhando numa etapa pelo painel: não precisa de atribuição nem de equipe e pode
+     * agir em qualquer lote das equipes que ainda não foi concluído (inclusive com o lote ou a etapa
+     * pausados para os participantes — a pausa é uma ferramenta do próprio administrador).
+     */
+    private function exigirAcessoAdministrador(int $loteId, bool $paraAlterar): array
+    {
+        $lote = $this->linha('SELECT * FROM reorg_lotes WHERE id = ?', [$loteId]);
+        if (!$lote) {
+            throw new AcervoException('Lote não encontrado.');
+        }
+        if ($paraAlterar && $lote['status'] === 'concluido') {
+            throw new AcervoException(self::nomeLote($lote) . ' já foi concluído. Reabra o lote para alterar.');
+        }
+        return $lote;
+    }
+
+    /**
+     * "Ator" do administrador nas etapas das equipes: tem o mesmo formato da sessão de um participante,
+     * mas sem sessão temporária (id = null) e com o administrador_id. Os serviços das equipes aceitam
+     * os dois; o histórico grava o administrador (administrador_id) e o nome com "(administrador)".
+     */
+    public static function atorAdministrador(array $usuario, string $equipe, ?int $periodoId = null): array
+    {
+        $nome = mb_substr(trim((string)($usuario['nome'] ?? 'Administrador')) . ' (administrador)', 0, 100);
+        return [
+            'id' => null, 'administrador_id' => (int)$usuario['id'], 'nome' => $nome, 'nome_chave' => self::chaveNome($nome),
+            'equipe' => $equipe, 'periodo_id' => $periodoId, 'status' => 'ativa', 'situacao' => 'trabalhando',
+        ];
+    }
+
+    public static function ehAdministrador(?array $sessao): bool
+    {
+        return $sessao !== null && !empty($sessao['administrador_id']);
+    }
+
+    public static function adminDoAtor(?array $sessao): ?int
+    {
+        return self::ehAdministrador($sessao) ? (int)$sessao['administrador_id'] : null;
+    }
+
+    /** Quem aparece nas movimentações permanentes do exemplar: o próprio administrador, ou o responsável pelo lote. */
+    private static function responsavelAcao(?array $sessao, array $lote): int
+    {
+        return self::adminDoAtor($sessao) ?? (int)$lote['responsavel_id'];
+    }
+
+    /** "S-0012" para participantes; "pelo painel" para o administrador trabalhando numa etapa (o nome já diz "(administrador)"). */
+    public static function rotuloAtor(?array $sessao): string
+    {
+        return self::ehAdministrador($sessao) ? 'pelo painel' : self::rotuloSessao($sessao['id'] ?? 0);
     }
 
     private function exigirEtapaAberta(array $lote, string $equipe): void

@@ -4,7 +4,8 @@
  * Cabeçalho com o progresso do lote e o indicador de salvamento; barra inferior com
  * Anterior · Próximo · Confirmar e avançar · Pausar · Encaminhar. Os registros podem ser consultados
  * na lista recolhível sem sair do formulário atual.
- * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada.
+ * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada. Também usada pelo administrador no painel
+ * (admin/etapas.php), com $sessao = Reorganizacao::atorAdministrador().
  */
 use Biblioteca\Reorganizacao\Levantamento;
 
@@ -119,7 +120,7 @@ if ($reg) {
             <button type="button" class="adm-button adm-button--primary" data-reorg-avancar="<?= e($destinoAvancar) ?>"><?= icon('check') ?> Confirmar e avançar</button>
         <?php endif; ?>
         <span class="reorg-barra-inferior__espaco"></span>
-        <button type="button" class="adm-button" data-reorg-pausar-barra><?= icon('pause') ?> Pausar</button>
+        <?php if (!\Biblioteca\Reorganizacao\Reorganizacao::ehAdministrador($sessao)): ?><button type="button" class="adm-button" data-reorg-pausar-barra><?= icon('pause') ?> Pausar</button><?php endif; ?>
         <button type="button" class="adm-button" data-reorg-encaminhar="g2" <?= $etapaPausada ? 'disabled' : '' ?>><?= icon('send') ?> Encaminhar</button>
     </div>
     <span hidden data-reorg-registro="<?= (int)$reg['id'] ?>" data-somente-leitura="<?= $somenteLeitura ? '1' : '0' ?>" data-max="<?= (int)$maxQuantidade ?>"></span>

@@ -4,7 +4,8 @@
  * lote e cada um tem “Colocado na estante”: a confirmação é direta, sem digitar o código BDP de novo
  * (os exemplares já passaram pelas etapas anteriores). Uma marcação acidental pode ser desfeita.
  * Digitar o código BDP escrito no livro continua disponível, mas é opcional.
- * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada.
+ * Variáveis: $r, $sessao, $lote, $c, $base, $etapaPausada. Também usada pelo administrador no painel
+ * (admin/etapas.php), com $sessao = Reorganizacao::atorAdministrador().
  */
 use Biblioteca\Support\Texto;
 
