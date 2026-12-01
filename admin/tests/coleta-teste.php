@@ -238,9 +238,9 @@ $itemPag = (int)$val('SELECT id FROM coleta_itens WHERE lote_id = ?', [$lote2]);
 [$s] = $admNav->ir('admin/coleta.php', ['csrf' => $tka, 'lote' => $lote2, 'item_id' => $itemPag, 'acao' => 'aprovar', 'destino' => 'nova', 'titulo' => 'Livro pela Página', 'autor' => 'SOUZA, Caio Fictício',
     'editora' => 'Editora Teste', 'ano' => '2018', 'isbn' => '8535902775', 'cdd' => '869.3']);
 $obraPag = (int)$val('SELECT livro_id FROM coleta_itens WHERE id = ?', [$itemPag]);
-confere('G17. aprovar pela página cria a obra corrigida e 2 exemplares no lote', $s === 303 && $obraPag > 0 && $val('SELECT titulo FROM livros WHERE id = ?', [$obraPag]) === 'Livro pela Página'
+confere('G17. aprovar pela página cria a obra corrigida e 2 exemplares no lote', $s === 303 && $obraPag > 0 && $val('SELECT titulo FROM livros WHERE id = ?', [$obraPag]) === 'LIVRO PELA PÁGINA'
     && $num('SELECT COUNT(*) FROM exemplares WHERE lote_id = ? AND livro_id = ?', [$lote2, $obraPag]) === 2);
-confere('G18. a obra guarda de onde veio (observação interna)', str_contains((string)$val('SELECT observacoes_internas FROM livros WHERE id = ?', [$obraPag]), 'Pré-cadastro nº 1'));
+confere('G18. a obra guarda de onde veio (observação interna)', str_contains((string)$val('SELECT observacoes_internas FROM livros WHERE id = ?', [$obraPag]), 'PRÉ-CADASTRO Nº 1'));
 [$s] = (new TesteNavegador($base))->ir('admin/coleta.php?lote=' . $lote2);
 confere('G19. revisão exige login', $s === 302);
 

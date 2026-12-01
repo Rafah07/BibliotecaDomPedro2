@@ -208,7 +208,7 @@ confere('3. nome com < > ou aspas recusado', $recusaCat(fn () => $categorias->sa
 confere('3. nome com mais de 80 caracteres recusado', $recusaCat(fn () => $categorias->salvar(['nome' => str_repeat('a', 81)], $bibId)) !== null);
 $catPoesia = $categorias->salvar(['nome' => "  Poesia   e  Cordel ", 'descricao' => " Versos fictícios "], $bibId);
 $c = $categorias->buscar($catPoesia);
-confere('1. cadastro real no banco, com espaços removidos', $c['nome'] === 'Poesia e Cordel' && $c['descricao'] === 'Versos fictícios' && $c['arquivado_em'] === null);
+confere('1. cadastro real no banco, com espaços removidos', $c['nome'] === 'POESIA E CORDEL' && $c['descricao'] === 'Versos fictícios' && $c['arquivado_em'] === null);
 confere('12. auditoria do cadastro', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'categoria.cadastrar' AND entidade_id = ? AND usuario_id = ?", [$catPoesia, $bibId]) === 1);
 foreach (['POESIA E CORDEL', 'poesia e cordel', 'Poésia e Cordél', 'Poesia-e-Cordel', 'Poesia, e Cordel'] as $variante) {
     $m = $recusaCat(fn () => $categorias->salvar(['nome' => $variante], $bibId));
@@ -223,11 +223,11 @@ confere('4. o banco também recusa duplicidade direta (índice único)', (functi
     }
 })());
 $categorias->salvar(['nome' => 'Literatura Brasileira Contemporânea', 'descricao' => 'Romances e contos fictícios'], $bibId, $catLit);
-confere('2. edição renomeia sem mexer nos livros', $categorias->buscar($catLit)['nome'] === 'Literatura Brasileira Contemporânea' && $num('SELECT COUNT(*) FROM livro_categorias WHERE categoria_id = ?', [$catLit]) === 2);
+confere('2. edição renomeia sem mexer nos livros', $categorias->buscar($catLit)['nome'] === 'LITERATURA BRASILEIRA CONTEMPORÂNEA' && $num('SELECT COUNT(*) FROM livro_categorias WHERE categoria_id = ?', [$catLit]) === 2);
 $det = json_decode((string)db_query("SELECT detalhes FROM acoes_administrativas WHERE acao = 'categoria.editar' AND entidade_id = ?", [$catLit])->fetchColumn(), true);
 confere('12. auditoria da edição com o nome anterior', ($det['nome_anterior'] ?? '') === 'Literatura Brasileira' && $det['campos'] === 'nome');
 confere('4. edição não pode copiar o nome de outra categoria', $recusaCat(fn () => $categorias->salvar(['nome' => 'ciencias ficticias'], $bibId, $catPoesia)) !== null);
-confere('2. corrigir maiúsculas do próprio nome é permitido', $categorias->salvar(['nome' => 'Poesia E Cordel'], $bibId, $catPoesia) === $catPoesia && $categorias->buscar($catPoesia)['nome'] === 'Poesia E Cordel');
+confere('2. corrigir maiúsculas do próprio nome é permitido', $categorias->salvar(['nome' => 'POESIA E CORDEL'], $bibId, $catPoesia) === $catPoesia && $categorias->buscar($catPoesia)['nome'] === 'POESIA E CORDEL');
 $lista = $categorias->listar(['situacao' => 'todas'], 1, 25)['itens'];
 $porId = array_column($lista, null, 'id');
 confere('5. contagem real de livros ativos (o arquivado não conta)', $porId[$catLit]['livros'] === 2 && $porId[$catCie]['livros'] === 0 && $porId[$catPoesia]['livros'] === 0);
@@ -343,7 +343,7 @@ confere('4. página: nome repetido (minúsculas, sem acento) mostra erro e não 
 $catAv = $num("SELECT id FROM categorias WHERE nome = 'Aventura Fictícia'");
 confere('1. página: categoria cadastrada no banco', $s === 303 && $catAv > 0);
 [, $html] = $bib->ir('admin/categorias.php');
-confere('categorias: lista real com contagem, sem o aviso de dados demonstrativos', str_contains($html, 'Aventura Fictícia') && str_contains($html, 'Literatura Brasileira Contemporânea') && !str_contains($html, 'Dados demonstrativos') && str_contains($html, 'Em uso'));
+confere('categorias: lista real com contagem, sem o aviso de dados demonstrativos', str_contains($html, 'AVENTURA FICTÍCIA') && str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA') && !str_contains($html, 'Dados demonstrativos') && str_contains($html, 'Em uso'));
 confere('ajuda contextual na página de categorias', str_contains($html, 'Como usar esta página?'));
 [, $html] = $bib->ir('admin/categorias.php?aba=antigas');
 confere('10. aba das planilhas antigas mostra o texto original', str_contains($html, 'Gênero antigo fictício'));
@@ -353,30 +353,30 @@ confere('7. página: desativar categoria em uso é bloqueado com mensagem clara'
 
 // Integração com o cadastro de livros
 [, $html] = $bib->ir('admin/cadastrar-livro.php');
-confere('8. cadastro de livros: as opções vêm do banco (nova categoria aparece)', str_contains($html, '<option value="' . $catAv . '"') && str_contains($html, 'Literatura Brasileira Contemporânea'));
+confere('8. cadastro de livros: as opções vêm do banco (nova categoria aparece)', str_contains($html, '<option value="' . $catAv . '"') && str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA'));
 [$s, , $loc] = $bib->ir('admin/cadastrar-livro.php', ['csrf' => $tok($bib), 'acao' => 'salvar', 'titulo' => 'Aventura Fictícia na Ilha', 'autores' => ['Autora Fictícia'], 'idioma' => 'Português', 'categoria' => (string)$catAv]);
 $livroAv = preg_match('/detalhes-livro\.php\?id=(\d+)/', $loc, $m) ? (int)$m[1] : 0;
 confere('8. livro cadastrado com a categoria nova', $livroAv > 0 && $num('SELECT COUNT(*) FROM livro_categorias WHERE livro_id = ? AND categoria_id = ? AND principal = 1', [$livroAv, $catAv]) === 1);
 $categorias->definirAtiva($catPoesia, false, $bibId);
 [, $html] = $bib->ir('admin/editar-livro.php?id=' . $livroAv);
-confere('8. edição de livros: categoria desativada some das opções', str_contains($html, 'Aventura Fictícia') && !str_contains($html, '<option value="' . $catPoesia . '"'));
+confere('8. edição de livros: categoria desativada some das opções', str_contains($html, 'AVENTURA FICTÍCIA') && !str_contains($html, '<option value="' . $catPoesia . '"'));
 [$s, $html] = $bib->ir('admin/cadastrar-livro.php', ['csrf' => $tok($bib), 'acao' => 'salvar', 'titulo' => 'Livro com Categoria Desativada', 'autores' => ['Autora Fictícia'], 'idioma' => 'Português', 'categoria' => (string)$catPoesia]);
 confere('8. livro não pode ser gravado com categoria desativada', $num("SELECT COUNT(*) FROM livros WHERE titulo = 'Livro com Categoria Desativada'") === 0);
 [, $html] = $bib->ir('admin/livros.php?categoria=' . $catAv);
-confere('filtro por categoria na lista de livros do painel', str_contains($html, 'Aventura Fictícia na Ilha') && !str_contains($html, 'Romance Fictício do Teste'));
+confere('filtro por categoria na lista de livros do painel', str_contains($html, 'AVENTURA FICTÍCIA NA ILHA') && !str_contains($html, 'Romance Fictício do Teste'));
 
 // Integração com o site público
 $pub = $navs['anonimo'];
 [, $html] = $pub->ir('biblioteca_php/generos.php');
-confere('9. site: página de categorias com o nome editado e a contagem', str_contains($html, 'Literatura Brasileira Contemporânea') && str_contains($html, 'Aventura Fictícia') && !str_contains($html, 'Poesia E Cordel'));
+confere('9. site: página de categorias com o nome editado e a contagem', str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA') && str_contains($html, 'AVENTURA FICTÍCIA') && !str_contains($html, 'POESIA E CORDEL'));
 [, $html] = $pub->ir('biblioteca_php/catalogo.php?categoria=' . $catLit);
-confere('9. site: filtro por categoria mostra só os livros dela', str_contains($html, 'Romance Fictício do Teste') && str_contains($html, 'Contos Fictícios Reunidos') && !str_contains($html, 'Aventura Fictícia na Ilha'));
+confere('9. site: filtro por categoria mostra só os livros dela', str_contains($html, 'Romance Fictício do Teste') && str_contains($html, 'Contos Fictícios Reunidos') && !str_contains($html, 'AVENTURA FICTÍCIA NA ILHA'));
 [, $html] = $pub->ir('biblioteca_php/catalogo.php');
-confere('9. site: categoria editada aparece nos filtros do catálogo', str_contains($html, 'Literatura Brasileira Contemporânea'));
+confere('9. site: categoria editada aparece nos filtros do catálogo', str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA'));
 [, $html] = $pub->ir('biblioteca_php/livro.php?id=' . $livroA);
-confere('9. site: página do livro mostra o nome atual da categoria', str_contains($html, 'Literatura Brasileira Contemporânea'));
+confere('9. site: página do livro mostra o nome atual da categoria', str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA'));
 [, $html] = $pub->ir('biblioteca_php/catalogo.php?q=Aventura');
-confere('9. site: resultado da pesquisa mostra a categoria do livro', str_contains($html, 'Aventura Fictícia na Ilha') && str_contains($html, 'Aventura Fictícia'));
+confere('9. site: resultado da pesquisa mostra a categoria do livro', str_contains($html, 'AVENTURA FICTÍCIA NA ILHA') && str_contains($html, 'AVENTURA FICTÍCIA'));
 foreach (['index.php', 'biblioteca_php/catalogo.php', 'biblioteca_php/generos.php'] as $p) {
     [, $html] = $pub->ir($p);
     if (str_contains($html, 'FIC-101') || str_contains($html, 'joao.ficticio') || str_contains($html, 'alunos.php')) {

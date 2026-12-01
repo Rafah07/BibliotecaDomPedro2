@@ -516,7 +516,7 @@ final class QualidadeAcervoService
     public function padronizarAutores(array $ids, string $nomeFinal, int $administradorId): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
-        $nomeFinal = self::textoLimpo($nomeFinal, 150);
+        $nomeFinal = Texto::maiusculas(self::textoLimpo($nomeFinal, 150));
         if (count($ids) < 1 || $nomeFinal === null) {
             throw new AcervoException('Escolha os autores e o nome padronizado.');
         }
@@ -545,7 +545,7 @@ final class QualidadeAcervoService
     public function padronizarEditoras(array $variantes, string $nomeFinal, int $administradorId): array
     {
         $variantes = array_values(array_unique(array_filter(array_map(fn ($v) => (string)$v, $variantes), fn ($v) => $v !== '')));
-        $nomeFinal = self::textoLimpo($nomeFinal, 150);
+        $nomeFinal = Texto::maiusculas(self::textoLimpo($nomeFinal, 150));
         if (!$variantes || $nomeFinal === null) {
             throw new AcervoException('Escolha as grafias e o nome padronizado da editora.');
         }

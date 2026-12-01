@@ -136,7 +136,7 @@ confere('mudar só a categoria mantém "Dados verificados" (fica no histórico)'
 $res = $cad->atualizarLivro($principe, $cad->dados(['titulo' => 'O Pequeno Príncipe (Fictício)'] + $dadosPrincipe + ['categoria_id' => (string)$cat]), $bibId);
 $hist = $verif->historico($principe);
 confere('mudar o título de uma obra verificada a devolve para "Dados não verificados"', $res['verificacao'] === 'nao_verificado' && $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$principe]) === null
-    && $hist[0]['acao'] === 'verificacao_retirada' && ($hist[0]['alteracoes']['titulo']['antes'] ?? '') === 'O Pequeno Príncipe Fictício' && ($hist[0]['alteracoes']['titulo']['depois'] ?? '') === 'O Pequeno Príncipe (Fictício)');
+    && $hist[0]['acao'] === 'verificacao_retirada' && ($hist[0]['alteracoes']['titulo']['antes'] ?? '') === 'O PEQUENO PRÍNCIPE FICTÍCIO' && ($hist[0]['alteracoes']['titulo']['depois'] ?? '') === 'O PEQUENO PRÍNCIPE (FICTÍCIO)');
 $cad->atualizarLivro($principe, $cad->dados(['titulo' => 'O Pequeno Príncipe (Fictício)'] + $dadosPrincipe + ['categoria_id' => (string)$cat]), $bibId, false, true, $inv);
 confere('nova verificação depois da alteração', $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$principe]) !== null && $verif->historico($principe)[0]['acao'] === 'verificado'
     && str_contains(ObraVerificacaoService::descrever($verif->historico($principe)[0]), 'marcados como verificados'));
@@ -265,7 +265,7 @@ $cons = new TesteNavegador($base);
 confere('contas entram no painel', $bib->entrar('bib@teste.br', $senha) === 200 && $cons->entrar('cons@teste.br', $senha) === 200);
 $tk = $bib->csrf('admin/perfil.php');
 [$s, $html] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv . '&obra=' . $principe);
-confere('ficha da obra: título, "Dados verificados", exemplares com códigos e situações', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'O Pequeno Príncipe (Fictício)')
+confere('ficha da obra: título, "Dados verificados", exemplares com códigos e situações', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'O PEQUENO PRÍNCIPE (FICTÍCIO)')
     && str_contains($html, 'Dados verificados') && str_contains($html, $g1['codigo']) && str_contains($html, 'BDP-000900') && str_contains($html, 'Registrar exemplar') && str_contains($html, 'Histórico ('));
 [$s, $html] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv . '&obra=' . $principe2);
 confere('obra não verificada: botão de registro bloqueado e orientação para verificar', $s === 200 && str_contains($html, 'Dados não verificados') && str_contains($html, 'Dados ainda não verificados')

@@ -159,7 +159,7 @@ $res = $cad->emTransacao(function () use ($cad, $invServ, $l3, $it3, $bibId, $lo
 confere('"Salvar e marcar como encontrado": exemplar com o código do carimbo', $res['codigo'] === 'BDP-000123' && $num("SELECT COUNT(*) FROM exemplares WHERE codigo_individual = 'BDP-000123' AND livro_id = ?", [$l3]) === 1);
 $it = $invRepo->item($it3);
 confere('item fica Encontrado, com local e estado', $it['conferido_em'] !== null && (int)$it['exemplar_id'] === $res['exemplar_id'] && (int)$it['localizacao_encontrada_id'] === $localE01 && $it['estado_encontrado'] === 'regular');
-confere('cadastro corrigido e alerta "sem título" resolvido como corrigido', $val('SELECT titulo FROM livros WHERE id = ?', [$l3]) === 'Crônicas Fictícias'
+confere('cadastro corrigido e alerta "sem título" resolvido como corrigido', $val('SELECT titulo FROM livros WHERE id = ?', [$l3]) === 'CRÔNICAS FICTÍCIAS'
     && !in_array('sem_titulo', $alertas($l3), true) && $num("SELECT COUNT(*) FROM livro_pendencias WHERE livro_id = ? AND codigo = 'sem_titulo' AND resolucao = 'corrigida'", [$l3]) === 1);
 confere('a sequência BDP avança além do código digitado', $num('SELECT ultimo FROM exemplar_codigo_seq') >= 123);
 $dup = null;
@@ -308,10 +308,10 @@ confere('resultado da pesquisa tem "Abrir obra" e o status da obra', $s === 200 
 [$s, , $locCorr] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv2 . '&corrigir=' . $livroPoema);
 confere('endereço antigo "Corrigir dados" abre o painel de verificação da obra', $s === 303 && str_contains((string)$locCorr, 'painel=verificar'));
 [$s] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv2, ['marcar_verificado' => '0', 'titulo' => 'Poemas de Teste Corrigido', 'editora' => 'Editora Fictícia'] + $postVer);
-confere('alterar o título de uma obra verificada grava e volta para "Dados não verificados"', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$livroPoema]) === 'Poemas de Teste Corrigido'
-    && $val('SELECT editora FROM livros WHERE id = ?', [$livroPoema]) === 'Editora Fictícia' && $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$livroPoema]) === null);
+confere('alterar o título de uma obra verificada grava e volta para "Dados não verificados"', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$livroPoema]) === 'POEMAS DE TESTE CORRIGIDO'
+    && $val('SELECT editora FROM livros WHERE id = ?', [$livroPoema]) === 'EDITORA FICTÍCIA' && $val('SELECT dados_verificados_em FROM livros WHERE id = ?', [$livroPoema]) === null);
 [$s, $html] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv2 . '&obra=' . $livroPoema);
-confere('histórico da verificação mostra a alteração (antes e depois)', $s === 200 && str_contains($html, 'Histórico (') && str_contains($html, 'voltou para') && str_contains($html, 'Poemas de Teste Corrigido'));
+confere('histórico da verificação mostra a alteração (antes e depois)', $s === 200 && str_contains($html, 'Histórico (') && str_contains($html, 'voltou para') && str_contains($html, 'POEMAS DE TESTE CORRIGIDO'));
 [$s, $html] = $bib->ir('admin/inventario-conferencia.php?id=' . $inv2 . '&codigo=BDP-000300');
 confere('exemplar já encontrado mostra a obra e o link "Ver obra e exemplares"', $s === 200 && str_contains($html, 'Ver obra e exemplares') && str_contains($html, '&amp;obra=' . $livroPoema));
 [$s, $html] = $bib->ir('admin/inventario-detalhes.php?id=' . $inv2 . '&filtro=encontrados');

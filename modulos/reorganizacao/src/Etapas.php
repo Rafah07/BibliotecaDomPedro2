@@ -15,10 +15,10 @@ use PDO;
  * (a conferência é do Grupo 4). A confirmação vai também para o exemplar permanente
  * (ExemplarService::marcarCarimbado). Os carimbados seguem ao Grupo 4 só quando encaminhados.
  *
- * Grupo 4: digita o código BDP escrito no livro. O sistema confere se existe, se é do lote autorizado,
- * se foi cadastrado e carimbado, se foi encaminhado e se já foi conferido; mostra os dados para a
- * pessoa comparar com o livro em mãos (o código existir não prova que foi escrito no livro certo).
- * Confirma "código conferido", "informações conferidas" e, depois, "organizado na estante".
+ * Grupo 4: a lista mostra os exemplares encaminhados do lote e cada um tem "Colocado na estante"
+ * (colocarNaEstante), que confirma a organização direto, sem digitar o código BDP de novo — os
+ * exemplares já passaram pelas etapas anteriores. A marcação pode ser desfeita (desfazerEstante).
+ * Digitar o código BDP (conferirCodigo/confirmarConferencia) continua disponível, mas é opcional.
  */
 final class Etapas
 {
@@ -229,8 +229,9 @@ final class Etapas
         });
     }
 
-    private function organizarInterno(array $sessao, array $lote, array $x, ?int $localizacaoId): void
+    private function organizarInterno(array $sessao, array $lote, array $x, ?int $localizacaoId, bool $direto = false): void
     {
+        $antes = $this->linha('SELECT localizacao_id, situacao FROM exemplares WHERE id = ?', [(int)$x['exemplar_id']]);
         if ($localizacaoId) {
             $local = $this->linha('SELECT id, estante_id FROM localizacoes WHERE id = ? AND ativa = 1', [$localizacaoId]);
             if (!$local || $local['estante_id'] === null) {
@@ -238,9 +239,106 @@ final class Etapas
             }
             $this->exemplares->transferir((int)$x['exemplar_id'], $localizacaoId, (int)$lote['responsavel_id'], 'organização na reorganização do acervo (' . $sessao['nome'] . ')');
         }
+        $depois = $this->valor('SELECT situacao FROM exemplares WHERE id = ?', [(int)$x['exemplar_id']]);
         $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NOW(), organizado_sessao_id = ?, organizado_nome = ?, localizacao_id = ? WHERE id = ?',
             [$sessao['id'], $sessao['nome'], $localizacaoId ?: null, $x['id']]);
-        $this->historico('organizacao', $x['codigo_individual'] . ' organizado na estante por ' . $sessao['nome'], (int)$x['lote_id'], $sessao, null, ['localizacao_id' => $localizacaoId]);
+        // Os detalhes guardam o que é preciso para o "Desfazer" (prateleira anterior e liberação automática).
+        $this->historico('organizacao', $x['codigo_individual'] . ' colocado na estante por ' . $sessao['nome'], (int)$x['lote_id'], $sessao, null, [
+            'registro_exemplar_id' => (int)$x['id'], 'localizacao_id' => $localizacaoId,
+            'localizacao_anterior' => $antes && $antes['localizacao_id'] !== null ? (int)$antes['localizacao_id'] : null,
+            'liberado' => $antes && $antes['situacao'] !== 'disponivel' && $depois === 'disponivel', 'direto' => $direto,
+        ]);
+    }
+
+    /**
+     * "Colocado na estante": o Grupo 4 confirma a organização direto na lista, sem digitar o código
+     * BDP. Vale para os exemplares do lote já carimbados e encaminhados. Se ainda não havia conferência,
+     * ela é registrada junto (mesma pessoa e mesmo horário). O código BDP do exemplar não muda.
+     */
+    public function colocarNaEstante(array $sessao, int $rexId, ?int $localizacaoId = null): string
+    {
+        return $this->transacao(function () use ($sessao, $rexId, $localizacaoId) {
+            $x = $this->linha('SELECT x.*, e.codigo_individual FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id WHERE x.id = ? FOR UPDATE', [$rexId]);
+            if (!$x || $x['removido_em'] !== null) {
+                throw new AcervoException('Exemplar não encontrado.');
+            }
+            $lote = $this->exigirAcesso($sessao, (int)$x['lote_id'], 'grupo4');
+            if ($x['carimbado_em'] === null || $x['encaminhado_g4_em'] === null) {
+                throw new AcervoException('Este exemplar ainda não foi liberado para a organização.');
+            }
+            if ($x['organizado_em'] !== null) {
+                throw new AcervoException($x['codigo_individual'] . ' já foi colocado na estante por ' . $x['organizado_nome'] . '.');
+            }
+            if ($x['conferido_em'] === null) {
+                $this->executar('UPDATE reorg_registro_exemplares SET conferido_em = NOW(), conferido_sessao_id = ?, conferido_nome = ?, reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?',
+                    [$sessao['id'], $sessao['nome'], $rexId]);
+                $this->exemplares->movimentacao((int)$x['exemplar_id'], 'inventario', 'Reorganização: colocado na estante por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')', (int)$lote['responsavel_id']);
+            }
+            $this->organizarInterno($sessao, $lote, $x, $localizacaoId, $x['conferido_em'] === null);
+            $this->etapaConcluida($lote, 'grupo4');
+            return $x['codigo_individual'];
+        });
+    }
+
+    /**
+     * Desfaz um "Colocado na estante" marcado por engano: o exemplar volta para a lista do Grupo 4.
+     * Se a marcação foi direta (sem a conferência por código), a conferência feita junto também é
+     * desfeita. Se uma prateleira foi escolhida, o exemplar volta para a localização anterior.
+     * Nada é apagado: o histórico guarda a marcação e o desfazer.
+     */
+    public function desfazerEstante(array $sessao, int $rexId): string
+    {
+        return $this->transacao(function () use ($sessao, $rexId) {
+            $x = $this->linha('SELECT x.*, e.codigo_individual FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id WHERE x.id = ? FOR UPDATE', [$rexId]);
+            if (!$x) {
+                throw new AcervoException('Exemplar não encontrado.');
+            }
+            $lote = $this->exigirAcesso($sessao, (int)$x['lote_id'], 'grupo4');
+            if ($x['organizado_em'] === null) {
+                throw new AcervoException($x['codigo_individual'] . ' não está marcado como colocado na estante.');
+            }
+            $h = $this->linha("SELECT detalhes FROM reorg_historico WHERE acao = 'organizacao' AND lote_id = ? AND JSON_UNQUOTE(JSON_EXTRACT(detalhes, '$.registro_exemplar_id')) = ? ORDER BY id DESC LIMIT 1",
+                [(int)$x['lote_id'], (string)$rexId]);
+            $d = $h ? (json_decode((string)$h['detalhes'], true) ?: []) : [];
+            $exId = (int)$x['exemplar_id'];
+            $resp = (int)$lote['responsavel_id'];
+            if ($x['localizacao_id'] !== null) {
+                $agora = $this->linha('SELECT localizacao_id, situacao FROM exemplares WHERE id = ?', [$exId]);
+                if ($agora && (int)$agora['localizacao_id'] === (int)$x['localizacao_id']) {
+                    $anterior = !empty($d['localizacao_anterior']) ? (int)$d['localizacao_anterior'] : null;
+                    $this->exemplares->transferir($exId, $anterior, $resp, 'desfeito “Colocado na estante” (' . $sessao['nome'] . ')');
+                    if ($anterior === null && !empty($d['liberado']) && $agora['situacao'] === 'disponivel') {
+                        // A marcação tinha liberado o exemplar para empréstimo: volta a aguardar a liberação.
+                        $this->exemplares->voltarAguardandoLiberacao($exId, $resp, 'desfeito “Colocado na estante” (' . $sessao['nome'] . ')');
+                    }
+                }
+            }
+            $direto = !empty($d['direto']) || ($h === null && $x['conferido_em'] === $x['organizado_em']);
+            $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NULL, organizado_sessao_id = NULL, organizado_nome = NULL, localizacao_id = NULL'
+                . ($direto ? ', conferido_em = NULL, conferido_sessao_id = NULL, conferido_nome = NULL' : '') . ' WHERE id = ?', [$rexId]);
+            $this->exemplares->movimentacao($exId, 'inventario', 'Reorganização: desfeito “Colocado na estante” por ' . $sessao['nome'] . ' (' . self::rotuloSessao($sessao['id']) . ')', $resp);
+            $this->historico('organizacao_desfeita', $x['codigo_individual'] . ': “Colocado na estante” desfeito por ' . $sessao['nome'] . ' (marcado antes por ' . $x['organizado_nome'] . ')', (int)$x['lote_id'], $sessao, null,
+                ['registro_exemplar_id' => $rexId, 'organizado_em' => $x['organizado_em'], 'organizado_nome' => $x['organizado_nome']]);
+            return $x['codigo_individual'];
+        });
+    }
+
+    /** Lista do Grupo 4: exemplares encaminhados ainda não colocados na estante. */
+    public function paraGuardar(int $loteId): array
+    {
+        return $this->todas("SELECT x.id, e.codigo_individual, l.titulo, l.editora, l.edicao, x.conferido_nome, x.conferido_em, x.problema_aberto,
+                                    (SELECT GROUP_CONCAT(a.nome ORDER BY la.ordem SEPARATOR '; ') FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id) AS autores
+                             FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id JOIN livros l ON l.id = e.livro_id
+                             WHERE x.lote_id = ? AND x.removido_em IS NULL AND x.encaminhado_g4_em IS NOT NULL AND x.organizado_em IS NULL ORDER BY e.lote_ordem, x.id", [$loteId]);
+    }
+
+    /** Últimos colocados na estante no lote (para conferir e desfazer marcações acidentais). */
+    public function colocadosNaEstante(int $loteId, int $limite = 50): array
+    {
+        return $this->todas("SELECT x.id, e.codigo_individual, l.titulo, x.organizado_nome, x.organizado_em, CONCAT_WS(' · ', lc.setor, lc.estante, lc.prateleira) AS local_rotulo
+                             FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id JOIN livros l ON l.id = e.livro_id
+                             LEFT JOIN localizacoes lc ON lc.id = x.localizacao_id
+                             WHERE x.lote_id = ? AND x.removido_em IS NULL AND x.organizado_em IS NOT NULL ORDER BY x.organizado_em DESC, x.id DESC LIMIT " . max(1, $limite), [$loteId]);
     }
 
     /** Conferidos e ainda não organizados (lista do Grupo 4). */

@@ -74,7 +74,7 @@ confere('nada muda na classificação', $s === 303 && $num('SELECT COUNT(*) FROM
 
 echo "\n3. Bibliotecária corrige a CDD junto com o título\n";
 [$s] = $bib->ir($pg, ['titulo' => 'Romance Fictício Certo', 'cdd' => '869.3', 'cdd_exibida' => '', 'cdd_fonte' => 'Ficha catalográfica'] + $dadosLivro);
-confere('título corrigido', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$livro]) === 'Romance Fictício Certo');
+confere('título corrigido', $s === 303 && $val('SELECT titulo FROM livros WHERE id = ?', [$livro]) === 'ROMANCE FICTÍCIO CERTO');
 $c = db_query('SELECT * FROM classificacoes_cdd WHERE livro_id = ?', [$livro])->fetch();
 confere('CDD aprovada, com a fonte informada', $c && $c['cdd_aprovada'] === '869.3' && $c['status'] === 'aprovada' && $c['aprovada_fonte'] === 'Ficha catalográfica', json_encode($c));
 confere('a CDD antiga da planilha é preservada', $c && $c['cdd_original'] === 'LIT. BRAS.');
@@ -86,7 +86,7 @@ confere('salvar de novo sem mudar a CDD não cria histórico', $num('SELECT COUN
 
 echo "\n4. CDD inválida\n";
 [$s, $html] = $bib->ir($pg, ['titulo' => 'Título Que Não Deve Gravar', 'cdd' => '869,3', 'cdd_exibida' => '869.3'] + $dadosLivro);
-confere('erro mostrado e nada gravado', $s === 200 && str_contains($html, 'Use ponto para separar os decimais') && $val('SELECT titulo FROM livros WHERE id = ?', [$livro]) === 'Romance Fictício Certo'
+confere('erro mostrado e nada gravado', $s === 200 && str_contains($html, 'Use ponto para separar os decimais') && $val('SELECT titulo FROM livros WHERE id = ?', [$livro]) === 'ROMANCE FICTÍCIO CERTO'
     && $val('SELECT cdd_aprovada FROM classificacoes_cdd WHERE livro_id = ?', [$livro]) === '869.3');
 confere('o formulário volta aberto com o valor digitado', preg_match('/name="cdd" [^>]*value="869,3"/', $html) === 1);
 

@@ -1315,6 +1315,9 @@ final class ImportacaoRepository
             in_array('inconsistencia', $tipos, true) || in_array('duplicidade', $tipos, true) || !empty($item['pendencia_extra']) => 'com_divergencia',
             default => 'aguardando_conferencia',
         };
+        // Dados bibliográficos da planilha gravados em maiúsculas (ISBN, ano e idioma ficam como vieram).
+        $n = Texto::maiusculasCampos($n, ['titulo', 'subtitulo', 'editora', 'edicao', 'assunto_original']);
+        $n['autores'] = array_map(fn ($a) => Texto::maiusculas((string)$a), $n['autores'] ?? []);
         $titulo = $this->corte($n['titulo'], 255);
         $this->pdo->prepare(
             "INSERT INTO livros (titulo, subtitulo, isbn, isbn_original, editora, ano_publicacao, edicao, idioma, assunto, observacoes_internas,

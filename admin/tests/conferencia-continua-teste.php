@@ -398,7 +398,7 @@ confere('progresso usa só exemplares deste inventário (linhas da planilha à p
     && $ind['linhas_total'] === $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND exemplar_id IS NULL', [$inv2]));
 $pg2 = 'admin/inventario-conferencia.php?id=' . $inv2;
 [$s, $html] = $bib->ir($pg2 . '&q=' . rawurlencode('Fictícios'));
-confere('pesquisa por título mostra obras com status e botões, sem erro', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'Obras para') && str_contains($html, 'Contos Fictícios Sem ISBN') && str_contains($html, 'Dados verificados'));
+confere('pesquisa por título mostra obras com status e botões, sem erro', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'Obras para') && str_contains($html, 'CONTOS FICTÍCIOS SEM ISBN') && str_contains($html, 'Dados verificados'));
 $pesq = $invRepo->pesquisarLivros($inv2, 'Fictíci', 2, 1);
 $pesq2 = $invRepo->pesquisarLivros($inv2, 'Fictíci', 2, 2);
 confere('pesquisa paginada sem repetir resultados', count($pesq['livros']) === 2 && count($pesq2['livros']) >= 1 && !array_intersect(array_column($pesq['livros'], 'id'), array_column($pesq2['livros'], 'id')), json_encode(array_keys($pesq)));
