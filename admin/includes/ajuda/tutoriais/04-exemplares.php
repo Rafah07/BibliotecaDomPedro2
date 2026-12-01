@@ -40,7 +40,7 @@ return [
         ],
         'passos' => [
             ['titulo' => 'Abra o registro', 'texto' => 'Na ficha da obra, clique em **Registrar vários exemplares** (ou **Registrar exemplar**, para uma cópia). Também é possível começar por **Exemplares** e pesquisar a obra.'],
-            ['titulo' => 'Confira a obra e o lote', 'texto' => 'Ao lado aparecem a obra, a **Verificação bibliográfica**, o **Lote** ativo e as **Vagas restantes**. Para usar outro lote seu, escolha em **Selecionar outro lote aberto**.'],
+            ['titulo' => 'Confira a obra e o lote', 'texto' => 'Ao lado aparecem a obra, a **Verificação bibliográfica**, o **Lote** ativo e as **Vagas restantes**. O lote é opcional: para usar outro lote seu, ou registrar **Fora dos lotes**, escolha em **Lote (opcional)**.'],
             ['titulo' => 'Informe a quantidade e o que é comum', 'texto' => 'Digite a **Quantidade de exemplares**. Escolha a **Situação inicial**, a **Localização comum (estante e prateleira sugeridas)** e, se quiser, **Observações comuns**.'],
             ['titulo' => 'Conservação', 'texto' => 'Só marque **Conferi todas as cópias e o estado de conservação é o mesmo para todas** se olhou cada cópia. Sem essa marca, cada cópia fica com a sua avaliação (ou “Não avaliado”).', 'atencao' => 'O sistema nunca considera uma cópia em bom estado sozinho.'],
             ['titulo' => 'Diferenças de cada cópia', 'texto' => 'Abra **Diferenças de cada cópia (conservação, observações, localização)** e preencha só o que muda: por exemplo, a cópia 3 com “capa rasgada”.'],
@@ -60,7 +60,7 @@ return [
         ],
         'relacionados' => ['codigos-bdp', 'localizacoes', 'operacao-falhou', 'registrar-aquisicao'],
         'confere' => ['cadastrar-exemplar.php' => ['Registrar vários exemplares', 'Quantidade de exemplares', 'Localização comum (estante e prateleira sugeridas)', 'Conferi <strong>todas</strong> as cópias', 'Diferenças de cada cópia (conservação, observações, localização)',
-            'Registrar mais exemplares', 'Próximo livro', 'Consultar planilha do lote', 'Selecionar outro lote aberto', 'Este registro já tinha sido concluído antes.', 'Códigos atribuídos e confirmados pelo banco de dados'],
+            'Registrar mais exemplares', 'Próximo livro', 'Consultar planilha do lote', 'Lote (opcional)', 'Fora dos lotes (sem lote)', 'O livro já tem código BDP no carimbo', 'Este registro já tinha sido concluído antes.', 'Códigos atribuídos e confirmados pelo banco de dados'],
             'detalhes-livro.php' => ['Registrar vários exemplares', 'Registrar exemplar']],
     ],
     [

@@ -308,7 +308,7 @@ admin_page_start('planilha-bdp', 'Planilha de Códigos BDP', 'Exemplares', 'Cód
                     <p><a class="adm-link" href="<?= e(admin_url('lote') . '?id=' . (int)$loteAtivoG['id']) ?>"><strong><?= e(Biblioteca\Repositories\LoteRepository::nome($loteAtivoG)) ?></strong></a> <?= lote_badge($loteAtivoG['status']) ?></p>
                     <?= lote_progresso($loteAtivoG) ?>
                 <?php else: ?>
-                    <p class="adm-field__hint">Você não tem lote ativo. Escolha um em “Meus lotes”, na página de Conferência do inventário.</p>
+                    <p class="adm-field__hint">Você está trabalhando fora dos lotes: os exemplares que registrar ficam sem lote. Para trabalhar num lote, escolha-o em “Meus lotes” (Conferência do inventário) ou no registro de exemplares.</p>
                 <?php endif; ?>
                 <p class="adm-field__hint">Os lotes são abertos por um administrador, com capacidade e usuários responsáveis, e acompanham cada exemplar até a estante definitiva.</p>
                 <p><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('lotes')) ?>"><?= icon('history') ?> Histórico de Lotes</a></p>
@@ -316,7 +316,7 @@ admin_page_start('planilha-bdp', 'Planilha de Códigos BDP', 'Exemplares', 'Cód
                 <p><strong><?= e(PreparoRepository::rotuloLote($loteAberto)) ?></strong> · <?= fisico_numero((int)$loteAberto['exemplares']) ?> exemplar(es)</p>
                 <p class="adm-field__hint">Os exemplares que você registrar entram neste lote, na ordem do registro.</p>
             <?php else: ?>
-                <p class="adm-field__hint">Você ainda não tem lote aberto. O primeiro exemplar que você registrar abre um lote automaticamente, ou abra um agora com o nome da equipe.</p>
+                <p class="adm-field__hint">Você não tem lote aberto: os exemplares que registrar ficam fora dos lotes. Se quiser agrupá-los, abra um lote agora com o nome da equipe.</p>
             <?php endif; ?>
             <?php if ($podeGerenciar && !$lotesEmUso): ?>
                 <form method="post" action="<?= e($base) ?>" class="adm-form-grid" data-enviar-uma-vez>

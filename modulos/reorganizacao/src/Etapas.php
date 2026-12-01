@@ -323,6 +323,56 @@ final class Etapas
         });
     }
 
+    /**
+     * Trabalho do administrador FORA das equipes (painel: Planilha BDP, detalhes do exemplar,
+     * Movimentação em lote, Organização Física, Desfazer...) refletido no andamento do lote. Chamado pelo
+     * gancho "exemplar.alterado" dentro da transação do painel. Só age em exemplares que pertencem a um
+     * lote das equipes e nunca sobrescreve o que a equipe já marcou.
+     *   carimbado        → Grupo 3: carimbado (pelo administrador)
+     *   carimbo_desfeito → volta para o Grupo 3, se ainda não foi encaminhado ao Grupo 4
+     *   localizacao      → com prateleira: Grupo 4 "Colocado na estante" (conferência junto, se faltava);
+     *                      sem prateleira (voltou para a triagem): desfaz o "Colocado na estante"
+     */
+    public function refletirPainel(string $evento, array $dados): void
+    {
+        $exId = (int)($dados['exemplar_id'] ?? 0);
+        $x = $exId ? $this->linha('SELECT * FROM reorg_registro_exemplares WHERE exemplar_id = ? AND removido_em IS NULL FOR UPDATE', [$exId]) : null;
+        if (!$x) {
+            return;
+        }
+        $adminId = (int)($dados['responsavel_id'] ?? 0) ?: null;
+        $nome = mb_substr(($adminId ? (string)$this->valor('SELECT nome FROM administradores WHERE id = ?', [$adminId]) : 'Administrador') . ' (administrador)', 0, 100);
+        $codigo = (string)($dados['codigo'] ?? '');
+        $loteId = (int)$x['lote_id'];
+        $lote = $this->linha('SELECT * FROM reorg_lotes WHERE id = ?', [$loteId]);
+        $det = ['registro_exemplar_id' => (int)$x['id'], 'administrativo' => true];
+        if ($evento === 'carimbado' && $x['carimbado_em'] === null) {
+            $this->executar('UPDATE reorg_registro_exemplares SET carimbado_em = NOW(), carimbado_sessao_id = NULL, carimbado_nome = ?, reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?', [$nome, $x['id']]);
+            $this->historico('carimbacao', $codigo . ' carimbado por ' . $nome . ', fora da equipe', $loteId, null, $adminId, $det);
+            if ($lote) {
+                $this->etapaConcluida($lote, 'grupo3');
+            }
+        } elseif ($evento === 'carimbo_desfeito' && $x['carimbado_em'] !== null && $x['encaminhado_g4_em'] === null) {
+            $this->executar('UPDATE reorg_registro_exemplares SET carimbado_em = NULL, carimbado_sessao_id = NULL, carimbado_nome = NULL WHERE id = ?', [$x['id']]);
+            $this->historico('carimbacao_desfeita', $codigo . ': carimbo voltou para “Aguardando carimbo” (' . $nome . ')', $loteId, null, $adminId, $det);
+        } elseif ($evento === 'localizacao' && !empty($dados['para']) && $x['organizado_em'] === null) {
+            $direto = $x['conferido_em'] === null;
+            $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NOW(), organizado_sessao_id = NULL, organizado_nome = ?, localizacao_id = ?,
+                                    conferido_em = COALESCE(conferido_em, NOW()), conferido_nome = COALESCE(conferido_nome, ?),
+                                    encaminhado_g4_em = IF(carimbado_em IS NULL, encaminhado_g4_em, COALESCE(encaminhado_g4_em, NOW())),
+                                    reservado_sessao_id = NULL, reservado_ate = NULL WHERE id = ?', [$nome, (int)$dados['para'], $nome, $x['id']]);
+            $this->historico('organizacao', $codigo . ' colocado na estante por ' . $nome . ', fora da equipe', $loteId, null, $adminId, $det + [
+                'localizacao_id' => (int)$dados['para'], 'localizacao_anterior' => $dados['de'] ?? null, 'liberado' => false, 'direto' => $direto,
+            ]);
+            if ($lote) {
+                $this->etapaConcluida($lote, 'grupo4');
+            }
+        } elseif ($evento === 'localizacao' && empty($dados['para']) && $x['organizado_em'] !== null) {
+            $this->executar('UPDATE reorg_registro_exemplares SET organizado_em = NULL, organizado_sessao_id = NULL, organizado_nome = NULL, localizacao_id = NULL WHERE id = ?', [$x['id']]);
+            $this->historico('organizacao_desfeita', $codigo . ': voltou para a área de triagem (' . $nome . '); “Colocado na estante” desfeito', $loteId, null, $adminId, $det);
+        }
+    }
+
     /** Lista do Grupo 4: exemplares encaminhados ainda não colocados na estante. */
     public function paraGuardar(int $loteId): array
     {

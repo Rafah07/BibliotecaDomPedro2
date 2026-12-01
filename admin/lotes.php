@@ -55,7 +55,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $lote = lotes_repo()->lote($loteId);
                     admin_flash('sucesso', 'Você está trabalhando no ' . LoteRepository::nome($lote) . '.', 'Cada exemplar que você registrar entra neste lote. Restam ' . max(0, (int)$lote['capacidade'] - (int)$lote['total']) . ' vaga(s).');
                 } else {
-                    admin_flash('aviso', 'Nenhum lote ativo.', 'Escolha um lote antes de registrar exemplares.');
+                    admin_flash('sucesso', 'Você está trabalhando fora dos lotes.', 'Os exemplares que você registrar ficam sem lote, com as mesmas regras do código BDP. Escolha um lote quando o trabalho fizer parte dele.');
                 }
                 admin_redirecionar($voltar);
             default:

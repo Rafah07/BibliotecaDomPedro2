@@ -68,6 +68,11 @@ function exemplares_servico(): ExemplarService
     if ($s === null) {
         $s = new ExemplarService(db());
         $s->definirRegrasPreparo(config_bool('EXEMPLAR_EMPRESTAR_SEM_CARIMBO', false), config_bool('EXEMPLAR_EMPRESTAR_SEM_ORGANIZACAO', false));
+        // Trabalho do administrador fora das equipes (carimbo, estante) chega aos módulos que acompanham
+        // o andamento dos lotes (evento "exemplar.alterado", na mesma transação).
+        $s->aoAlterar(function (string $evento, array $dados): void {
+            modulo_gancho('exemplar.alterado', $evento, $dados);
+        });
     }
     return $s;
 }

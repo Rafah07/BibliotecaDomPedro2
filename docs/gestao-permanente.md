@@ -77,7 +77,7 @@ não apaga dados, não muda códigos BDP, lotes, exemplares, empréstimos nem da
   (conservação, observação/ocorrência, localização). Conservação comum **só** com a marcação
   “Conferi todas as cópias…”; sem ela, cada cópia fica com a própria avaliação ou “Não avaliado”.
 - Lote: `LoteCapacidadeException` (vagas restantes) quando não cabem todas — a página oferece
-  “Registrar só N neste lote”, “Selecionar outro lote aberto” ou cancelar; nunca divide entre
+  “Registrar só N neste lote”, outro lote em “Lote (opcional)”, “Fora dos lotes” ou cancelar; nunca divide entre
   lotes. Ao encher, o lote fecha sozinho (fluxo da migração 160 preservado). Disputa pelas últimas
   vagas: a linha do lote é bloqueada, então a capacidade nunca é ultrapassada.
 

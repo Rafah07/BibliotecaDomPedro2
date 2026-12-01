@@ -658,12 +658,19 @@ $voltarConf = $base . ($obra ? '&obra=' . (int)$obra['id'] : '');
             <p><a class="adm-link" href="<?= e(admin_url('lote') . '?id=' . (int)$loteAtivo['id']) ?>"><strong><?= e(\Biblioteca\Repositories\LoteRepository::nome($loteAtivo)) ?></strong></a> <?= lote_badge($loteAtivo['status']) ?></p>
             <?php if ($loteAtivo['descricao']): ?><p class="adm-table__muted"><?= e($loteAtivo['descricao']) ?></p><?php endif; ?>
             <?= lote_progresso($loteAtivo) ?>
-            <?php if ($loteAtivo['status'] !== 'aberto'): ?><?= admin_aviso('aviso', 'Este lote não recebe novos exemplares.', 'Escolha outro lote abaixo para continuar registrando.') ?>
+            <?php if ($loteAtivo['status'] !== 'aberto'): ?><?= admin_aviso('aviso', 'Este lote não recebe novos exemplares.', 'Escolha outro lote abaixo ou trabalhe fora dos lotes para continuar registrando.') ?>
             <?php else: ?><p class="adm-field__hint">Cada exemplar que você registrar entra neste lote, com o seu nome.</p><?php endif; ?>
             <button type="button" class="adm-button adm-button--ghost adm-button--sm adm-lote-ativo__ver" data-abrir-lote="lote-janela-<?= (int)$loteAtivo['id'] ?>"><?= icon('eye') ?> Ver detalhes do lote</button>
+            <form method="post" action="<?= e(admin_url('lotes')) ?>" class="adm-form-inline">
+                <?= csrf_campo() ?><input type="hidden" name="acao" value="ativo"><input type="hidden" name="lote_id" value=""><input type="hidden" name="voltar" value="<?= e($voltarConf) ?>">
+                <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('log-out') ?> Trabalhar fora dos lotes</button>
+            </form>
         </div>
-    <?php elseif ($lotesEmUso): ?>
-        <?= admin_aviso('aviso', 'Escolha o lote em que vai trabalhar.', $meusLotes ? 'Os exemplares só podem ser registrados num lote ativo.' : 'Você não participa de nenhum lote em cadastro. Peça a um administrador para incluí-lo.') ?>
+    <?php else: ?>
+        <div class="adm-lote-ativo">
+            <p class="adm-lote-ativo__rotulo">Fora dos lotes</p>
+            <p class="adm-field__hint">Os exemplares que você registrar ficam sem lote, com as mesmas regras do código BDP. O lote é opcional<?= $meusLotes ? ': escolha um abaixo se este trabalho fizer parte dele' : '' ?>.</p>
+        </div>
     <?php endif; ?>
     <?php if ($meusLotes): ?>
         <ul class="adm-meus-lotes__lista">
@@ -688,7 +695,7 @@ $voltarConf = $base . ($obra ? '&obra=' . (int)$obra['id'] : '');
             <?= lote_janela_html($ml, $loteAtivo && (int)$loteAtivo['id'] === (int)$ml['id'], $voltarConf) ?>
         <?php endforeach; ?>
     <?php elseif (!$lotesEmUso): ?>
-        <p class="adm-field__hint">Ainda não há lotes gerenciados. Enquanto nenhum lote for aberto, cada pessoa registra no seu lote automático, como antes.</p>
+        <p class="adm-field__hint">Ainda não há lotes gerenciados. O inventário e o registro de exemplares funcionam sem lotes.</p>
     <?php endif; ?>
     <?php if ($lotesGerais): ?>
         <details class="adm-acao adm-meus-lotes__geral">
@@ -711,7 +718,7 @@ $htmlLotes = ob_get_clean();
 
 // ---------- Faixa do lote ativo (celular e tablet: aparece logo acima da pesquisa) ----------
 ob_start();
-if ($loteAtivo || $lotesEmUso):
+if ($loteAtivo):
     $faixaCap = $loteAtivo && $loteAtivo['capacidade'] !== null ? (int)$loteAtivo['capacidade'] : null;
     $faixaTotal = $loteAtivo ? (int)($loteAtivo['total'] ?? 0) : 0;
     $faixaPct = $faixaCap ? min(100, (int)round($faixaTotal * 100 / max(1, $faixaCap))) : 0;
@@ -729,11 +736,6 @@ if ($loteAtivo || $lotesEmUso):
             <?php endif; ?>
         </div>
         <a class="adm-button adm-button--ghost adm-button--sm" href="#meus-lotes"><?= $loteAtivo['status'] === 'aberto' ? 'Trocar' : 'Escolher' ?></a>
-    <?php else: ?>
-        <span class="adm-lote-faixa__icone" aria-hidden="true"><?= icon('triangle-alert') ?></span>
-        <div class="adm-lote-faixa__corpo"><p><strong>Escolha o lote em que vai trabalhar</strong></p>
-            <span class="adm-lote-mini"><span>Sem lote ativo, os exemplares não podem ser registrados.</span></span></div>
-        <a class="adm-button adm-button--primary adm-button--sm" href="#meus-lotes">Escolher</a>
     <?php endif; ?>
 </div>
 <?php

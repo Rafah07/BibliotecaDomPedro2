@@ -182,12 +182,17 @@ final class LoteService
         });
     }
 
-    /** "Trabalhar neste lote" (Meus lotes). null = nenhum lote ativo. */
+    /** "Trabalhar neste lote" (Meus lotes). null = trabalhar fora dos lotes. */
     public function escolherAtivo(?int $loteId, int $administradorId): void
     {
         $this->transacao(function () use ($loteId, $administradorId) {
             if ($loteId === null) {
+                // "Fora dos lotes": o lote é opcional para o administrador (nenhum lote é criado para isso).
+                $anterior = $this->valor('SELECT lote_ativo_id FROM administradores WHERE id = ?', [$administradorId]);
                 $this->executar('UPDATE administradores SET lote_ativo_id = NULL WHERE id = ?', [$administradorId]);
+                if ($anterior) {
+                    $this->registrarAcao($administradorId, 'lote.fora', 'lote', (int)$anterior, []);
+                }
                 return;
             }
             $lote = $this->bloquearLote($loteId);

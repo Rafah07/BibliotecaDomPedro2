@@ -319,3 +319,8 @@ modulo_gancho_registrar('lote.painel', function (array $lote): string {
     require_once __DIR__ . '/lote-abas.php';
     return reorg_css_uma_vez() . reorg_abas_lote_html($rl, 'relatorio');
 });
+
+// Trabalho do administrador fora das equipes (carimbo, estante, desfazer) reflete no andamento do lote.
+modulo_gancho_registrar('exemplar.alterado', function (string $evento, array $dados): void {
+    reorg()->etapas()->refletirPainel($evento, $dados);
+});

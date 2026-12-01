@@ -72,9 +72,13 @@ $novo = fn (int $livroId, int $quem, int $qtd = 1, array $extra = []) => $ex->ca
 
 // ---------------------------------------------------------------
 echo "\n1. Lotes automáticos (migração 150) continuam funcionando e preservados\n";
+$semLote = $novo($livro3, $bib)[0];
+confere('1. sem lote aberto, o registro é feito fora dos lotes (nenhum lote criado)', $semLote['lote_id'] === null && $semLote['lote_ordem'] === null
+    && $num('SELECT COUNT(*) FROM cadastro_lotes') === 0 && $val('SELECT lote_id FROM exemplares WHERE id = ?', [$semLote['id']]) === null);
+$lotes->abrirNovo($bib, 'Equipe fictícia');
 $antigo = $novo($livro3, $bib)[0];
 $loteAntigo = (int)$antigo['lote_id'];
-confere('1. sem lote gerenciado, o registro usa o lote automático como antes', $loteAntigo > 0 && $val('SELECT modo FROM cadastro_lotes WHERE id = ?', [$loteAntigo]) === 'automatico'
+confere('1. lote pessoal aberto pela pessoa ("Abrir lote") continua recebendo os registros', $loteAntigo > 0 && $val('SELECT modo FROM cadastro_lotes WHERE id = ?', [$loteAntigo]) === 'automatico'
     && $val('SELECT capacidade FROM cadastro_lotes WHERE id = ?', [$loteAntigo]) === null);
 confere('1. lote automático tem histórico e participante', $num('SELECT COUNT(*) FROM lote_eventos WHERE lote_id = ?', [$loteAntigo]) >= 2 && $lotes->participa($loteAntigo, $bib));
 confere('1. lotes não podem ser apagados', $recusa(fn () => $pdo->exec("DELETE FROM cadastro_lotes WHERE id = $loteAntigo")) !== null);
@@ -98,7 +102,10 @@ confere('2. o número do lote não pode ser alterado', $recusa(fn () => $pdo->ex
 
 // ---------------------------------------------------------------
 echo "\n3. Lote ativo e usuários não autorizados\n";
-confere('3. depois do primeiro lote gerenciado, sem lote ativo o registro é recusado', ($m = $recusa(fn () => $novo($livro, $c1))) !== null && str_contains($m, 'Meus lotes'));
+$fora = $novo($livro, $c1)[0];
+confere('3. sem lote ativo, o administrador registra fora dos lotes (mesmo com lotes gerenciados)', $fora['lote_id'] === null
+    && $num("SELECT COUNT(*) FROM cadastro_lotes WHERE modo = 'gerenciado'") === 2 && $num('SELECT COUNT(*) FROM cadastro_lotes WHERE responsavel_id = ?', [$c1]) === 0
+    && str_contains((string)$val("SELECT detalhes FROM acoes_administrativas WHERE acao = 'exemplar.cadastrar' AND usuario_id = ? ORDER BY id DESC LIMIT 1", [$c1]), '"fora_dos_lotes":true'));
 confere('3. quem não participa não escolhe o lote', $recusa(fn () => $lotes->escolherAtivo($l1, $c3)) !== null);
 $lotes->escolherAtivo($l1, $c1);
 $lotes->escolherAtivo($l1, $c2);

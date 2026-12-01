@@ -7,8 +7,12 @@
  * - Cada cópia física vira um exemplar INDIVIDUAL com o próprio código BDP, gerado e confirmado pelo
  *   servidor (sequência global bloqueada; nenhum código se repete ou é reaproveitado).
  * - Uma única transação: ou todas as cópias são gravadas, ou nenhuma.
- * - O lote ativo é respeitado: sem vagas para todas, nada é gravado e a página oferece reduzir a
- *   quantidade, escolher outro lote aberto ou cancelar (nunca divide entre lotes sozinha).
+ * - O lote é OPCIONAL: com lote ativo, as vagas são respeitadas (sem vagas para todas, nada é gravado e
+ *   a página oferece reduzir a quantidade, escolher outro lote aberto, registrar fora dos lotes ou cancelar;
+ *   nunca divide entre lotes sozinha). Sem lote ativo, o registro é feito FORA DOS LOTES (exemplar sem lote),
+ *   com as mesmas regras de código BDP e duplicidade. Nenhum lote é criado para isso.
+ * - "O livro já tem código BDP no carimbo" (registro de uma cópia): o código digitado é conferido pelo
+ *   servidor (formato, código de outro exemplar, reserva de outra pessoa) e o exemplar já nasce carimbado.
  * - Chave única da operação (requisicoes_idempotentes, migração 190): reenviar o mesmo formulário
  *   (clique duplo, conexão perdida, página recarregada) não cria cópias novas: mostra os códigos já
  *   atribuídos. O formulário também fica guardado no navegador até a confirmação do servidor.
@@ -51,9 +55,11 @@ try {
         $copiasPost = array_values(array_filter((array)($_POST['copias'] ?? []), 'is_array'));
         try {
             if (admin_param($_POST, 'acao') === 'trocar_lote') {
-                // "Selecionar outro lote aberto": troca o lote ativo e mantém o formulário preenchido.
-                lotes_servico()->escolherAtivo((int)admin_param($_POST, 'lote_id') ?: null, (int)$usuario['id']);
-                admin_flash('sucesso', 'Lote ativo alterado.', 'Confira as vagas e confirme o registro. Os dados digitados foram recuperados do navegador.');
+                // "Selecionar outro lote aberto" ou "Fora dos lotes": troca o lote ativo e mantém o formulário preenchido.
+                $novoLote = (int)admin_param($_POST, 'lote_id') ?: null;
+                lotes_servico()->escolherAtivo($novoLote, (int)$usuario['id']);
+                admin_flash('sucesso', $novoLote ? 'Lote ativo alterado.' : 'Você está registrando fora dos lotes.',
+                    ($novoLote ? 'Confira as vagas e confirme o registro.' : 'Os exemplares não entram em nenhum lote; as regras do código BDP são as mesmas.') . ' Os dados digitados foram recuperados do navegador.');
                 admin_redirecionar($base . '?livro=' . $livroId . '&modo=varios' . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '') . '#form-exemplares');
             }
             if (admin_param($_POST, 'confirmar') !== '1') {
@@ -71,6 +77,26 @@ try {
                 // A mesma avaliação para todas só quando a pessoa conferiu todas as cópias.
                 'estado_conservacao' => $fx['estado_todos'] === '1' ? $fx['estado_conservacao'] : '',
             ];
+            if ($quantidade > 1 && admin_param($_POST, 'codigo_modo') === 'carimbo') {
+                throw new AcervoException('O código do carimbo vale para um exemplar por vez. Registre só 1 cópia ou escolha “Gerar agora”.');
+            }
+            if ($quantidade === 1 && admin_param($_POST, 'codigo_modo') === 'carimbo') {
+                // O livro já tem o código BDP no carimbo: o servidor confere o código e o exemplar nasce carimbado.
+                $c0 = $copiasPost[0] ?? [];
+                $local0 = (string)($c0['localizacao_id'] ?? '') !== '' ? (int)$c0['localizacao_id'] : $comuns['localizacao_id'];
+                $obs0 = trim(implode(' · ', array_filter([(string)$comuns['observacoes'], mb_substr((string)($c0['observacoes'] ?? ''), 0, 300)], fn ($t) => trim($t) !== '')));
+                $criado = exemplares_servico()->cadastrarComCodigo($livroId, admin_param($_POST, 'codigo'), [
+                    'estado_conservacao' => $comuns['estado_conservacao'] ?: mb_substr((string)($c0['estado_conservacao'] ?? ''), 0, 20),
+                    'situacao' => $comuns['situacao'], 'localizacao_id' => $local0, 'observacoes' => $obs0, 'carimbo' => 'carimbado',
+                ], (int)$usuario['id']);
+                try {
+                    rascunhos_servico()->descartar($usuario['id'], 'cadastrar_exemplar', 'livro' . $livroId);
+                } catch (Throwable) {
+                }
+                admin_flash('sucesso', 'Exemplar registrado com o código do carimbo: ' . $criado['codigo'] . '.',
+                    ($criado['lote_id'] ? 'Entrou no lote ativo.' : 'Registrado fora dos lotes.') . ' O código foi conferido pelo banco de dados e não pertence a nenhum outro exemplar.');
+                admin_redirecionar(admin_url('detalhes-exemplar') . '?id=' . (int)$criado['id']);
+            }
             $copias = [];
             for ($i = 0; $i < $quantidade; $i++) {
                 $c = $copiasPost[$i] ?? [];
@@ -267,7 +293,7 @@ admin_page_start('exemplares', $modoVarios ? 'Registrar vários exemplares' : 'R
                             <?php endif; ?>
                             <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$livroId) ?>">Cancelar</a>
                         </div>
-                        <p class="adm-field__hint">Ou selecione outro lote aberto no quadro “Lote” ao lado.</p>
+                        <p class="adm-field__hint">Ou selecione outro lote aberto (ou “Fora dos lotes”) no quadro “Lote” ao lado.</p>
                     </div>
                 </section>
             <?php endif; ?>
@@ -295,10 +321,22 @@ admin_page_start('exemplares', $modoVarios ? 'Registrar vários exemplares' : 'R
                         <?= fisico_select_situacao('situacao', $fx['situacao'] ?? 'disponivel') ?>
                         <span class="adm-field__hint">Exemplar novo fica “Aguardando liberação” até ser carimbado e organizado na estante.</span>
                     </label>
+                    <?php if (!$modoVarios): $codigoModo = admin_param($_POST, 'codigo_modo') === 'carimbo' ? 'carimbo' : 'gerar'; ?>
+                    <fieldset class="adm-field">
+                        <legend class="adm-field__label">Código BDP</legend>
+                        <label class="adm-check-confirm"><input type="radio" name="codigo_modo" value="gerar"<?= $codigoModo === 'gerar' ? ' checked' : '' ?>>
+                            <span>Gerar agora <small>(Aguardando carimbo: escreva o código no carimbo do livro)</small></span></label>
+                        <label class="adm-check-confirm"><input type="radio" name="codigo_modo" value="carimbo"<?= $codigoModo === 'carimbo' ? ' checked' : '' ?>>
+                            <span>O livro já tem código BDP no carimbo</span></label>
+                        <input class="adm-input adm-mono" name="codigo" maxlength="20" placeholder="BDP-000000" value="<?= e(admin_param($_POST, 'codigo')) ?>" autocomplete="off" aria-label="Código BDP do carimbo">
+                        <span class="adm-field__hint">O servidor confere o código: um código que já pertence a outro exemplar é recusado.</span>
+                    </fieldset>
+                    <?php else: ?>
                     <div class="adm-field">
                         <span class="adm-field__label">Carimbagem</span>
                         <p class="adm-gestao-fixo"><?= icon('stamp') ?> Aguardando carimbo <small>(o código é gerado agora; escreva-o no carimbo de cada livro)</small></p>
                     </div>
+                    <?php endif; ?>
                     <label class="adm-field">
                         <span class="adm-field__label">Data de entrada no acervo <span class="adm-optional">opcional</span></span>
                         <input class="adm-input" type="date" name="data_entrada" max="<?= date('Y-m-d') ?>" value="<?= e($fx['data_entrada'] ?? ($aquisicao['data_recebimento'] ?? '')) ?>">
@@ -376,23 +414,23 @@ admin_page_start('exemplares', $modoVarios ? 'Registrar vários exemplares' : 'R
                 <?php if ($loteAtivo): ?>
                     <p><strong><?= e(LoteRepository::nome($loteAtivo)) ?></strong> <?= lote_badge($loteAtivo['status']) ?></p>
                     <?= lote_progresso($loteAtivo) ?>
-                <?php elseif ($lotesEmUso): ?>
-                    <p class="adm-field__hint">Você não tem lote ativo. Os exemplares só podem ser registrados num lote aberto.</p>
                 <?php else: ?>
-                    <p class="adm-field__hint">O primeiro exemplar registrado abre automaticamente o seu lote de cadastramento.</p>
+                    <p><span class="adm-status adm-tone--blue">Fora dos lotes</span></p>
+                    <p class="adm-field__hint">Os exemplares são registrados sem lote, com as mesmas regras do código BDP. O lote é opcional: escolha um abaixo se este trabalho fizer parte de um lote.</p>
                 <?php endif; ?>
-                <?php if ($meusLotes && (count($meusLotes) > 1 || !$loteAtivo || (int)$loteAtivo['id'] !== (int)$meusLotes[0]['id'] || $semVagas)): ?>
+                <?php if ($meusLotes || $loteAtivo): ?>
                     <form method="post" class="adm-form-inline" data-loading-form>
                         <?= csrf_campo() ?>
                         <input type="hidden" name="livro_id" value="<?= (int)$livroId ?>">
                         <input type="hidden" name="acao" value="trocar_lote">
-                        <label class="adm-field"><span class="adm-field__sublabel">Selecionar outro lote aberto</span>
+                        <label class="adm-field"><span class="adm-field__sublabel">Lote (opcional)</span>
                             <select class="adm-select" name="lote_id">
+                                <option value=""<?= $loteAtivo ? '' : ' selected' ?>>Fora dos lotes (sem lote)</option>
                                 <?php foreach ($meusLotes as $ml): ?>
                                     <option value="<?= (int)$ml['id'] ?>"<?= $loteAtivo && (int)$loteAtivo['id'] === (int)$ml['id'] ? ' selected' : '' ?>><?= e(LoteRepository::nome($ml)) ?><?= $ml['capacidade'] !== null ? ' — ' . max(0, (int)$ml['capacidade'] - (int)$ml['total']) . ' vaga(s)' : '' ?></option>
                                 <?php endforeach; ?>
                             </select></label>
-                        <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('layers') ?> Usar este lote</button>
+                        <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('layers') ?> Usar esta opção</button>
                         <p class="adm-field__hint">O formulário ao lado continua guardado no navegador.</p>
                     </form>
                 <?php endif; ?>
