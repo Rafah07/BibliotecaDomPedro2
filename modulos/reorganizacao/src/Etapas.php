@@ -101,6 +101,34 @@ final class Etapas
         });
     }
 
+    /**
+     * Vários exemplares carimbados de uma vez (Grupo 3): cada um fica registrado como no botão
+     * individual; os que não puderem (já carimbado, com outra pessoa) voltam em "erros".
+     * @return array{codigos: list<string>, erros: list<array{id: int, erro: string}>}
+     */
+    public function marcarVariosCarimbados(array $sessao, array $rexIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $rexIds), fn ($i) => $i > 0)));
+        if (!$ids) {
+            throw new AcervoException('Selecione pelo menos um livro.');
+        }
+        if (count($ids) > self::ESTANTE_LOTE_MAXIMO) {
+            throw new AcervoException('Selecione no máximo ' . self::ESTANTE_LOTE_MAXIMO . ' livros de cada vez.');
+        }
+        $codigos = [];
+        $erros = [];
+        foreach ($ids as $id) {
+            try {
+                $codigos[] = $this->marcarCarimbado($sessao, $id);
+            } catch (SessaoEncerradaException $e) {
+                throw $e;
+            } catch (AcervoException $e) {
+                $erros[] = ['id' => $id, 'erro' => $e->getMessage()];
+            }
+        }
+        return ['codigos' => $codigos, 'erros' => $erros];
+    }
+
     public function previaEncaminhamentoG4(int $loteId): array
     {
         $c = $this->reorg->contadores($loteId);

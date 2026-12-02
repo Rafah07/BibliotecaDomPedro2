@@ -358,7 +358,7 @@
   });
   // Vários livros de uma vez: caixinhas na lista, "selecionar todos" (só os que a pesquisa mostra)
   // e uma estante/prateleira para todos. Cada livro fica registrado como no botão individual.
-  var barraLote = document.querySelector('[data-reorg-estante-lote]');
+  var barraLote = document.querySelector('[data-reorg-estante-lote], [data-reorg-carimbo-lote]');
   var selTodos = document.querySelector('[data-reorg-sel-todos]');
   if (barraLote) {
     var caixas = function () { return Array.prototype.slice.call(document.querySelectorAll('[data-reorg-sel]')); };
@@ -384,14 +384,36 @@
       });
     }
     // A pesquisa da lista esconde linhas: o que ficou escondido não entra na seleção.
-    var campoPesq = document.querySelector('[data-pesquisa-local="#para-estante"]');
+    var campoPesq = document.querySelector('[data-pesquisa-local="#para-estante"], [data-pesquisa-local="#planilha-carimbo"]');
     if (campoPesq) { campoPesq.addEventListener('input', function () { setTimeout(atualizarSel, 200); }); }
     document.addEventListener('click', function (ev) { if (ev.target.closest('.pq-limpar, .pq-status__limpar')) { setTimeout(atualizarSel, 50); } });
     barraLote.querySelector('[data-reorg-sel-limpar]').addEventListener('click', function () {
       caixas().forEach(function (cx) { cx.checked = false; }); atualizarSel();
     });
+    // Grupo 3: vários carimbados de uma vez.
+    var btCarimbos = barraLote.querySelector('[data-reorg-carimbar-varios]');
+    if (btCarimbos) {
+      btCarimbos.addEventListener('click', function () {
+        var ids = marcadas().map(function (cx) { return cx.value; });
+        if (!ids.length) { return; }
+        confirmar('Marcar ' + ids.length + ' livro(s) como carimbados? Confira se o código BDP de cada um já foi escrito no livro.', 'Marcar como carimbados').then(function (sim) {
+          if (!sim) { return; }
+          btCarimbos.disabled = true;
+          post({ acao: 'carimbar_lote', ids: ids }).then(function (j) {
+            if (!j.ok) { btCarimbos.disabled = false; toast(j.erro, 'erro'); return; }
+            var feitos = (j.codigos || []).length;
+            var erros = j.erros || [];
+            if (feitos) { toast(feitos + ' livro(s) marcados como carimbados.'); }
+            if (erros.length) {
+              toast(erros.length + ' não foram marcados: ' + erros.slice(0, 3).map(function (e) { return e.erro; }).join(' · ') + (erros.length > 3 ? ' ...' : ''), 'erro');
+            }
+            setTimeout(function () { window.location.reload(); }, erros.length ? 2500 : 700);
+          });
+        });
+      });
+    }
     var btVarios = barraLote.querySelector('[data-reorg-estante-varios]');
-    btVarios.addEventListener('click', function () {
+    if (btVarios) btVarios.addEventListener('click', function () {
       var ids = marcadas().map(function (cx) { return cx.value; });
       if (!ids.length) { return; }
       var selP = barraLote.querySelector('[data-reorg-lote-prateleira]');
