@@ -194,8 +194,18 @@ $lev->cadastrar($adm, $regId, $cddAdm);
 $rex = (int)$val('SELECT id FROM reorg_registro_exemplares WHERE lote_id = ? AND exemplar_id IS NOT NULL', [$lote2]);
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/etapas.php?etapa=grupo3&lote=' . $lote2);
 confere('5. G3: planilha de carimbação com "Carimbado" e sem "Estou com este"', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'data-reorg-carimbar="' . $rex . '"') && !str_contains($html, 'data-reorg-reservar'));
-[$s, $json] = $api('grupo3', ['acao' => 'carimbar', 'id' => (string)$rex]);
-confere('5. API: carimbar', $s === 200 && !empty(json_decode($json, true)['codigo']), $json);
+confere('5. G3: caixinhas, "selecionar todos" e "Marcar selecionados como carimbados"; ações logo depois do código', str_contains($html, 'data-reorg-sel value="' . $rex . '"') && str_contains($html, 'data-reorg-sel-todos')
+    && str_contains($html, 'data-reorg-carimbar-varios') && str_contains($html, 'reorg-planilha--compacta') && strpos($html, '<th>Ações</th>') < strpos($html, '<th>Título</th>'));
+[$s, $json] = $api('grupo3', ['acao' => 'carimbar_lote', 'ids' => [(string)$rex, '999999']]);
+$j = json_decode($json, true);
+confere('5. API: vários carimbados de uma vez (o que não existe volta como erro, o resto é marcado)', $s === 200 && !empty($j['ok']) && count($j['codigos'] ?? []) === 1 && count($j['erros'] ?? []) === 1
+    && $val('SELECT carimbo_status FROM exemplares WHERE id = (SELECT exemplar_id FROM reorg_registro_exemplares WHERE id = ?)', [$rex]) === 'carimbado', $json);
+[$s, $json] = $api('grupo3', ['acao' => 'carimbar_lote', 'ids' => [(string)$rex]]);
+$j = json_decode($json, true);
+confere('5. API: carimbar de novo o mesmo livro não duplica (volta "já foi marcado")', $s === 200 && count($j['codigos'] ?? []) === 0 && str_contains($j['erros'][0]['erro'] ?? '', 'já foi marcado')
+    && $num("SELECT COUNT(*) FROM reorg_historico WHERE acao = 'carimbacao' AND lote_id = ?", [$lote2]) === 1, $json);
+[$s, $json] = $api('grupo3', ['acao' => 'carimbar_lote', 'ids' => []]);
+confere('5. API: sem nada selecionado é recusado', $s === 422, "status $s");
 [$s, $json] = $api('grupo3', ['acao' => 'encaminhar_g4', 'lote' => (string)$lote2]);
 confere('5. API: encaminhar ao Grupo 4', $s === 200 && (json_decode($json, true)['exemplares'] ?? 0) === 1, $json);
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/etapas.php?etapa=grupo4&lote=' . $lote2);

@@ -53,6 +53,8 @@ function reorg_equipe_executar(Reorganizacao $r, array $ator, array $p, string $
             return [];
         case 'carimbar':
             return ['codigo' => $et->marcarCarimbado($ator, $int('id'))];
+        case 'carimbar_lote':
+            return $et->marcarVariosCarimbados($ator, (array)($p['ids'] ?? []));
         case 'previa_g4':
             return $et->previaEncaminhamentoG4(reorg_equipe_lote($r, $ator, $int('lote'), 'grupo3'));
         case 'encaminhar_g4':

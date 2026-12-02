@@ -42,14 +42,30 @@ if ($busca !== '') {
         </nav>
         <?= admin_pesquisa_local('#planilha-carimbo', 'Código BDP, título, autor ou editora...', 'Procurar na planilha', 'reorg-busca') ?>
     </div>
-    <p class="adm-field__hint">Escreva no livro o código BDP mostrado e clique em “Carimbado”. “Estou com este” avisa os colegas que o livro está com você.</p>
-    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista id="planilha-carimbo">
-        <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th><th>Ações</th></tr></thead>
+    <p class="adm-field__hint">Escreva no livro o código BDP mostrado e clique em “Carimbado”. Vários já carimbados? Marque as caixinhas e use “Marcar selecionados como carimbados”.<?= $administrador ? '' : ' “Estou com este” avisa os colegas que o livro está com você.' ?></p>
+    <?php $selecionaveis = array_filter($planilha, fn ($x) => !$x['carimbado_em'] && !($x['reservado_nome'] && (int)$x['reservado_sessao_id'] !== (int)$sessao['id'])); ?>
+    <?php if ($selecionaveis && !$etapaPausada): ?>
+    <div class="reorg-g4-lote" data-reorg-carimbo-lote hidden>
+        <strong><span data-reorg-sel-total>0</span> selecionado(s)</strong>
+        <button type="button" class="adm-button adm-button--sm adm-button--primary" data-reorg-carimbar-varios><?= icon('stamp') ?> Marcar selecionados como carimbados</button>
+        <button type="button" class="adm-button adm-button--sm" data-reorg-sel-limpar>Limpar seleção</button>
+    </div>
+    <?php endif; ?>
+    <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha reorg-planilha--compacta" data-reorg-lista id="planilha-carimbo">
+        <thead><tr><th class="reorg-sel"><?php if ($selecionaveis && !$etapaPausada): ?><input type="checkbox" class="adm-checkbox" data-reorg-sel-todos aria-label="Selecionar todos os livros da lista (respeita a pesquisa)" title="Selecionar todos"><?php endif; ?></th><th>Código BDP</th><th>Ações</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th></tr></thead>
         <tbody>
-        <?php if (!$planilha): ?><tr><td colspan="8" class="adm-table__muted">Nada neste filtro<?= $filtro === 'pendentes' && $busca === '' ? ' — aguardando novos códigos BDP do Grupo 2' : '' ?>.</td></tr><?php endif; ?>
+        <?php if (!$planilha): ?><tr><td colspan="9" class="adm-table__muted">Nada neste filtro<?= $filtro === 'pendentes' && $busca === '' ? ' — aguardando novos códigos BDP do Grupo 2' : '' ?>.</td></tr><?php endif; ?>
         <?php foreach ($planilha as $x): $comOutro = $x['reservado_nome'] && (int)$x['reservado_sessao_id'] !== (int)$sessao['id']; $comigo = $x['reservado_nome'] && !$comOutro; ?>
             <tr data-reorg-item data-id="<?= (int)$x['id'] ?>" class="<?= $comigo ? 'is-ativo' : '' ?>">
+                <td class="reorg-sel"><?php if (!$x['carimbado_em'] && !$comOutro && !$etapaPausada): ?><input type="checkbox" class="adm-checkbox" data-reorg-sel value="<?= (int)$x['id'] ?>" aria-label="Selecionar <?= e($x['codigo_individual']) ?>"><?php endif; ?></td>
                 <td class="reorg-codigo"><?= e($x['codigo_individual']) ?></td>
+                <td class="reorg-acoes">
+                    <?php if (!$x['carimbado_em'] && !$etapaPausada): ?>
+                        <?php if (!$comigo && !$comOutro && !$administrador): ?><button type="button" class="adm-button adm-button--sm" data-reorg-reservar="<?= (int)$x['id'] ?>">Estou com este</button><?php endif; ?>
+                        <?php if (!$comOutro): ?><button type="button" class="adm-button adm-button--sm adm-button--primary" data-reorg-carimbar="<?= (int)$x['id'] ?>" data-codigo="<?= e($x['codigo_individual']) ?>"><?= icon('stamp') ?> Carimbado</button><?php endif; ?>
+                    <?php endif; ?>
+                    <button type="button" class="adm-button adm-button--sm" data-reorg-problema data-exemplar="<?= (int)$x['id'] ?>" title="Informar problema" aria-label="Informar problema com <?= e($x['codigo_individual']) ?>"><?= icon('flag') ?></button>
+                </td>
                 <td><?= e($x['titulo']) ?></td>
                 <td><?= e((string)$x['autores']) ?></td>
                 <td><?= e((string)$x['editora']) ?></td>
@@ -60,13 +76,6 @@ if ($busca !== '') {
                     <?php elseif ($comigo): ?><span class="adm-status adm-tone--blue">Com você</span>
                     <?php else: ?><span class="adm-status adm-tone--muted">Aguardando</span><?php endif; ?>
                     <?= (int)$x['problema_aberto'] ? '<br><span class="adm-status adm-tone--red">com problema</span>' : '' ?></td>
-                <td class="reorg-acoes">
-                    <?php if (!$x['carimbado_em'] && !$etapaPausada): ?>
-                        <?php if (!$comigo && !$comOutro && !$administrador): ?><button type="button" class="adm-button adm-button--sm" data-reorg-reservar="<?= (int)$x['id'] ?>">Estou com este</button><?php endif; ?>
-                        <?php if (!$comOutro): ?><button type="button" class="adm-button adm-button--sm adm-button--primary" data-reorg-carimbar="<?= (int)$x['id'] ?>" data-codigo="<?= e($x['codigo_individual']) ?>"><?= icon('stamp') ?> Carimbado</button><?php endif; ?>
-                    <?php endif; ?>
-                    <button type="button" class="adm-button adm-button--sm" data-reorg-problema data-exemplar="<?= (int)$x['id'] ?>" title="Informar problema" aria-label="Informar problema com <?= e($x['codigo_individual']) ?>"><?= icon('flag') ?></button>
-                </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
