@@ -284,6 +284,10 @@ confere('C13. mesma chave ao mesmo tempo: só um envio cria; o outro recebe os m
 // =====================================================================
 echo "\nD. Central de Qualidade\n";
 $dcPlan = $obra('DOM CASMURRO', ['ASSIS, Machado de'], ['editora' => 'ática', 'ano_publicacao' => '1999']);
+// Hoje o nome já é gravado na ordem natural; simula um autor antigo gravado como "SOBRENOME, Nome".
+$pdo->exec("INSERT INTO autores (nome) VALUES ('ASSIS, MACHADO DE')");
+$autorAntigo = (int)$pdo->lastInsertId();
+$pdo->exec("UPDATE livro_autores SET autor_id = $autorAntigo WHERE livro_id = $dcPlan");
 $pdo->exec("UPDATE livros SET origem_cadastro = 'planilha' WHERE id = $dcPlan");
 $isbn1 = '9788508040186';
 $isbn2 = '9788535914849';

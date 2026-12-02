@@ -32,7 +32,7 @@ $sel = fn (string $a, string $b) => $a === $b ? ' checked' : '';
             <label class="adm-field reorg-campos__inteiro"><span class="adm-field__label">Subtítulo <span class="adm-optional">opcional</span></span>
                 <input class="adm-input" name="subtitulo" maxlength="255" value="<?= e($f['subtitulo'] ?? '') ?>"<?= $ro ?>></label>
             <label class="adm-field" data-campo="autores"><span class="adm-field__label">Autor(es) <span class="adm-required">*</span> <span class="adm-optional">separe com ponto e vírgula (;)</span></span>
-                <input class="adm-input" name="autores" maxlength="1500" value="<?= e($f['autores'] ?? '') ?>" placeholder="SOBRENOME, Nome; SOBRENOME, Nome"<?= $ro ?>><span class="adm-field__error"></span></label>
+                <input class="adm-input" name="autores" maxlength="1500" value="<?= e($f['autores'] ?? '') ?>" placeholder="Nome Sobrenome; Nome Sobrenome (ex.: Cecília Meireles)"<?= $ro ?>><span class="adm-field__error"></span></label>
             <label class="adm-field" data-campo="editora"><span class="adm-field__label">Editora <span class="adm-required">*</span></span>
                 <input class="adm-input" name="editora" maxlength="150" value="<?= e($f['editora'] ?? '') ?>"<?= $ro ?>><span class="adm-field__error"></span></label>
         </div>
