@@ -41,7 +41,7 @@ modulo_gancho_registrar('inventario.abas', function (array $inv): array {
     if (reorg_periodo_inventario($id)) {
         $conectados = (int)db_query("SELECT COUNT(*) FROM reorg_sessoes WHERE status = 'ativa' AND periodo_id = ?", [reorg_periodo_inventario($id)['id']])->fetchColumn();
         $pend = (int)db_query("SELECT COUNT(*) FROM reorg_solicitacoes WHERE status = 'pendente' AND periodo_id = ?", [reorg_periodo_inventario($id)['id']])->fetchColumn()
-            + (int)db_query("SELECT COUNT(*) FROM reorg_pendencias p JOIN reorg_lotes l ON l.id = p.lote_id JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE c.inventario_id = ? AND p.status <> 'resolvida'", [$id])->fetchColumn();
+            + (int)db_query("SELECT COUNT(*) FROM reorg_pendencias p JOIN reorg_lotes l ON l.id = p.lote_id JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE c.inventario_id = ? AND c.status <> 'excluido' AND p.status <> 'resolvida'", [$id])->fetchColumn();
         $abas['equipes'] = ['Equipes e participantes', 'users', reorg_url('admin/participantes.php' . $q), $conectados];
         $abas['pendencias'] = ['Pendências e solicitações', 'inbox', reorg_url('admin/solicitacoes.php' . $q), $pend];
         $abas['historico'] = ['Histórico', 'history', reorg_url('admin/historico.php' . $q)];
@@ -151,7 +151,7 @@ modulo_gancho_registrar('conferencia.painel', function (array $inv): string {
     $id = (int)$inv['id'];
     $regs = db_query("SELECT r.id, r.numero, r.titulo, r.autores, r.quantidade, r.status, l.id AS lote_id, l.nome AS lote_nome, c.numero AS lote_numero
                       FROM reorg_registros r JOIN reorg_lotes l ON l.id = r.lote_id JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id
-                      WHERE c.inventario_id = ? AND r.status IN ('aguardando_revisao', 'aprovado') ORDER BY r.status = 'aprovado' DESC, r.id LIMIT 200", [$id])->fetchAll();
+                      WHERE c.inventario_id = ? AND c.status <> 'excluido' AND r.status IN ('aguardando_revisao', 'aprovado') ORDER BY r.status = 'aprovado' DESC, r.id LIMIT 200", [$id])->fetchAll();
     if (!$regs) {
         return '';
     }
@@ -293,6 +293,20 @@ modulo_gancho_registrar('lote.criado', function (int $loteId, array $post, int $
         $dados[$eq] = array_map('intval', (array)($post[$eq] ?? []));
     }
     return reorg()->ativarEquipesNoLote($loteId, $dados, $adminId);
+});
+
+// Lote permanente apagado pelo administrador (na mesma transação): a extensão das equipes é encerrada, nada é apagado.
+modulo_gancho_registrar('lote.excluido', function (int $loteId, int $adminId, string $motivo = ''): ?array {
+    return reorg()->aoExcluirLotePermanente($loteId, $adminId, $motivo);
+});
+
+modulo_gancho_registrar('lote.previa_exclusao', function (int $loteId): ?string {
+    $rl = reorg()->loteDoCadastro($loteId);
+    if (!$rl) {
+        return null;
+    }
+    $n = (int)db_query("SELECT COUNT(*) FROM reorg_registros WHERE lote_id = ? AND status NOT IN ('cadastrado', 'descartado')", [(int)$rl['id']])->fetchColumn();
+    return 'As equipes deste lote são encerradas e avisadas.' . ($n ? ' ' . $n . ' registro(s) do levantamento que ainda não viraram exemplares (sem código BDP) ficam guardados no histórico das equipes, sem apagar.' : '');
 });
 
 modulo_gancho_registrar('lote.url', function (array $lote): ?string {

@@ -38,7 +38,7 @@ use Biblioteca\Services\ObraVerificacaoService;
 use Biblioteca\Services\OrganizacaoFisicaService;
 use Biblioteca\Services\VinculoObraService;
 
-const FISICO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/inventario.css?v=20261127inv', 'assets/css/organizacao.css?v=20261115mob', 'assets/css/preparo.css?v=20261126'];
+const FISICO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/inventario.css?v=20261127inv', 'assets/css/organizacao.css?v=20261115mob', 'assets/css/preparo.css?v=20261202'];
 const FISICO_JS = ['assets/js/inventario.js?v=20261201pq'];
 
 /** Origem das novas entradas no acervo (Aquisições, migração 190). */
@@ -226,7 +226,7 @@ function rascunhos_servico(): RascunhoService
 }
 
 /** Tom do selo de cada status de lote. */
-const LOTE_TONS = ['aberto' => 'blue', 'fechado' => 'amber', 'em_carimbagem' => 'indigo', 'aguardando_organizacao' => 'teal', 'encerrado' => 'green'];
+const LOTE_TONS = ['aberto' => 'blue', 'fechado' => 'amber', 'em_carimbagem' => 'indigo', 'aguardando_organizacao' => 'teal', 'encerrado' => 'green', 'excluido' => 'red'];
 
 /** Selo do status do lote ("Lote fechado — Aguardando carimbagem"...). */
 function lote_badge(string $status): string

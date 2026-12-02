@@ -450,6 +450,13 @@
     .reorg-g4-lote .adm-button { flex: 1 1 auto; justify-content: center; }
 }
 
+/* Apagar um registro em qualquer etapa (link da lista) e a confirmação na página do registro */
+.reorg-apagar-link { color: #b91c1c; display: inline-flex; align-items: center; padding: 4px; border-radius: 6px; }
+.reorg-apagar-link:hover { background: #fef2f2; }
+.reorg-apagar-link .icon { width: 16px; height: 16px; }
+.reorg-apagar { border-color: #fecaca; }
+.reorg-apagar > summary { color: #b91c1c; cursor: pointer; }
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :where(html[data-tema="escuro"]) .reorg-adm, :where(html[data-tema="escuro"]) .reorg-main { --reorg-borda: var(--adm-border, #313b49); --reorg-suave: #131b23; --reorg-muted: var(--adm-muted, #a6afbb); }
@@ -591,4 +598,8 @@
     :where(html[data-tema="escuro"]) .reorg-cartao__menu, :where(html[data-tema="escuro"]) .reorg-cartao__acoes { border-color: currentcolor; background-color: transparent; background-image: none; }
     :where(html[data-tema="escuro"]) .reorg-planilha tr.is-selecionado td { background-color: #111c2a; background-image: none; }
     :where(html[data-tema="escuro"]) .reorg-g4-lote { border-color: #2d435e; background-color: #111c2a; background-image: none; }
+    :where(html[data-tema="escuro"]) .reorg-apagar-link { color: #ec8383; }
+    :where(html[data-tema="escuro"]) .reorg-apagar-link:hover { background-color: #291111; background-image: none; }
+    :where(html[data-tema="escuro"]) .reorg-apagar { border-color: #582a2a; }
+    :where(html[data-tema="escuro"]) .reorg-apagar > summary { color: #ec8383; }
 }

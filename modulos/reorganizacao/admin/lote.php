@@ -142,10 +142,17 @@ reorg_admin_inicio('lotes', $nomeLote, [[$nomeLote, $aba === 'visao' ? null : $b
             <form method="post" class="adm-inline-form"><?= csrf_campo() ?><input type="hidden" name="aba" value="<?= $aba ?>"><input type="hidden" name="acao" value="retomar"><button class="adm-button adm-button--sm adm-button--primary" type="submit"><?= icon('play') ?> Retomar lote</button></form>
         <?php endif; ?>
         <a class="adm-button adm-button--sm" href="<?= e(reorg_url('admin/historico.php?lote_id=' . $id . '&exportar=csv')) ?>"><?= icon('download') ?> Exportar histórico</a>
+        <?php if (auth_pode('lotes.gerenciar') && !in_array($lote['cadastro_status'], ['encerrado', 'excluido'], true)): ?>
+            <a class="adm-button adm-button--sm adm-button--danger-text" href="<?= e(admin_url('lote') . '?id=' . (int)$lote['cadastro_lote_id'] . '&apagar=1#apagar') ?>"><?= icon('trash-2') ?> Apagar lote</a>
+        <?php endif; ?>
     </div>
 </section>
 
 <?= reorg_abas_lote_html($lote, $aba) ?>
+
+<?php if ($lote['cadastro_status'] === 'excluido'): ?>
+    <?= admin_aviso('erro', 'Este lote foi apagado pela administração', 'Ele não recebe mais trabalho e não aparece nas listas. Os exemplares que já tinham código BDP continuam no acervo, fora dos lotes; os registros abaixo ficam só para consulta.') ?>
+<?php endif; ?>
 
 <?php if (!$souAdminDoLote && in_array($aba, ['g2', 'visao'], true)): ?>
     <?= admin_aviso('aviso', 'Você não é responsável nem autorizado neste lote', 'Pode acompanhar, mas a revisão, a aprovação e o cadastro ficam com o responsável e os administradores autorizados (aba Participantes).') ?>
@@ -357,15 +364,16 @@ elseif ($aba === 'g3'):
     </nav>
     <?= $lista ? admin_pesquisa_local('#lote-lista table', 'Código BDP, título, autor ou editora...', 'Pesquisar exemplares do lote') : '' ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha">
-        <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Conservação</th><th>Situação</th><th><span class="adm-visually-hidden">Apagar</span></th></tr></thead>
         <tbody>
-        <?php if (!$lista): ?><tr><td colspan="7" class="adm-table__muted">Nenhum exemplar neste filtro.</td></tr><?php endif; ?>
+        <?php if (!$lista): ?><tr><td colspan="8" class="adm-table__muted">Nenhum exemplar neste filtro.</td></tr><?php endif; ?>
         <?php foreach ($lista as $x): ?>
             <tr><td class="reorg-codigo"><?= e($x['codigo_individual']) ?></td><td><?= e($x['titulo']) ?></td><td><?= e($x['autores'] ?? '') ?></td><td><?= e($x['editora'] ?? '') ?></td><td><?= e($x['edicao'] ?? '') ?></td>
                 <td><?= reorg_conservacao_badge($x['estado_conservacao']) ?></td>
                 <td><?php if ($x['carimbado_em']): ?><?= reorg_status_badge('Carimbado', 'green') ?> <small><?= e($x['carimbado_nome']) ?></small><?= $x['encaminhado_g4_em'] ? ' ' . reorg_status_badge('No G4', 'blue') : '' ?>
                     <?php elseif ($x['reservado_nome']): ?><?= reorg_status_badge('Com ' . $x['reservado_nome'], 'indigo') ?><?php else: ?><?= reorg_status_badge('Aguardando', 'muted') ?><?php endif; ?>
-                    <?= (int)$x['problema_aberto'] ? reorg_status_badge('Problema', 'red') : '' ?></td></tr>
+                    <?= (int)$x['problema_aberto'] ? reorg_status_badge('Problema', 'red') : '' ?></td>
+                <td><?= reorg_link_apagar_registro((int)$x['registro_id'], $urlAba('g3', $f)) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>
@@ -395,14 +403,15 @@ elseif ($aba === 'g4'):
     </nav>
     <?= $lista ? admin_pesquisa_local('#lote-lista table', 'Código BDP, título, editora ou estante...', 'Pesquisar exemplares do lote') : '' ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha">
-        <thead><tr><th>Código BDP</th><th>Título</th><th>Editora · edição</th><th>Conservação</th><th>Conferência</th><th>Organização</th></tr></thead>
+        <thead><tr><th>Código BDP</th><th>Título</th><th>Editora · edição</th><th>Conservação</th><th>Conferência</th><th>Organização</th><th><span class="adm-visually-hidden">Apagar</span></th></tr></thead>
         <tbody>
-        <?php if (!$lista): ?><tr><td colspan="6" class="adm-table__muted">Nenhum exemplar neste filtro.</td></tr><?php endif; ?>
+        <?php if (!$lista): ?><tr><td colspan="7" class="adm-table__muted">Nenhum exemplar neste filtro.</td></tr><?php endif; ?>
         <?php foreach ($lista as $x): ?>
             <tr><td class="reorg-codigo"><?= e($x['codigo_individual']) ?></td><td><?= e($x['titulo']) ?></td><td><?= e(trim(($x['editora'] ?? '') . ($x['edicao'] ? ' · ' . $x['edicao'] : ''), ' ·')) ?></td>
                 <td><?= reorg_conservacao_badge($x['estado_conservacao']) ?></td>
                 <td><?= $x['conferido_em'] ? reorg_status_badge('Conferido', 'green') . ' <small>' . e($x['conferido_nome']) . '</small>' : reorg_status_badge('Aguardando', 'muted') ?><?= (int)$x['problema_aberto'] ? ' ' . reorg_status_badge('Problema', 'red') : '' ?></td>
-                <td><?= $x['organizado_em'] ? reorg_status_badge('Guardado', 'green') . ' <small>' . e($x['organizado_nome'] . ($x['local_rotulo'] ? ' · ' . $x['local_rotulo'] : '')) . '</small>' : '—' ?></td></tr>
+                <td><?= $x['organizado_em'] ? reorg_status_badge('Guardado', 'green') . ' <small>' . e($x['organizado_nome'] . ($x['local_rotulo'] ? ' · ' . $x['local_rotulo'] : '')) . '</small>' : '—' ?></td>
+                <td><?= reorg_link_apagar_registro((int)$x['registro_id'], $urlAba('g4', $f)) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>

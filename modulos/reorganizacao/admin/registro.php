@@ -3,6 +3,8 @@
  * Revisão de um registro pelo Grupo 2: corrigir (salvamento automático), conferir destaques,
  * vincular a uma obra existente e escolher campo a campo, aprovar e cadastrar, devolver ao Grupo 1,
  * pausar (sair sem decidir) ou descartar. Volta sempre para a mesma aba e o mesmo filtro do lote.
+ * "Apagar registro" (exemplares.baixar): o administrador apaga o registro em QUALQUER etapa (G1 a G4),
+ * mesmo incompleto ou feito por outra pessoa; códigos BDP já gerados recebem baixa (Levantamento::apagarPeloAdministrador).
  */
 require __DIR__ . '/../includes/admin.php';
 
@@ -31,7 +33,7 @@ $aqui = reorg_url('admin/registro.php?id=' . $id . '&volta=' . rawurlencode($vol
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acao = (string)($_POST['acao'] ?? '');
-    $destino = in_array($acao, ['pausar', 'devolver', 'descartar', 'aprovar_cadastrar', 'cadastrar'], true) ? $volta : $aqui;
+    $destino = in_array($acao, ['pausar', 'devolver', 'descartar', 'apagar', 'aprovar_cadastrar', 'cadastrar'], true) ? $volta : $aqui;
     reorg_admin_acao(function () use ($acao, $lev, $id, $adminId, $usuario, $atual) {
         $versao = (int)($_POST['versao'] ?? 0) ?: null;
         $nova = ($_POST['confirmar_nova'] ?? '') === '1';
@@ -55,6 +57,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'devolver':
                 $lev->devolver($adminId, $id, (string)($_POST['motivo'] ?? ''));
                 return 'Registro nº ' . $atual['numero'] . ' devolvido ao Grupo 1 para correção (com notificação).';
+            case 'apagar':
+                if (!auth_pode('exemplares.baixar')) {
+                    throw new AcervoException('Você não tem permissão para apagar registros.');
+                }
+                if (($_POST['confirmo'] ?? '') !== '1') {
+                    throw new AcervoException('Marque a confirmação para apagar o registro.');
+                }
+                $x = $lev->apagarPeloAdministrador($id, $adminId, (string)($_POST['motivo'] ?? ''));
+                return 'Registro nº ' . $x['numero'] . ' apagado (fica guardado em “Descartados” e no histórico).'
+                    . ($x['baixados'] ? ' Baixa dada em ' . implode(', ', $x['baixados']) . ' (os códigos não são reaproveitados).' : '');
             case 'descartar':
                 $lev->descartar($id, null, $adminId, (string)($_POST['motivo'] ?? ''));
                 return 'Registro nº ' . $atual['numero'] . ' descartado (a linha fica guardada no histórico).';
@@ -199,5 +211,29 @@ reorg_admin_inicio('lotes', 'Registro nº ' . $reg['numero'], [[$reg['lote_nome'
         <p class="adm-table__muted"><?= $reg['status'] === 'descartado' ? 'Registro descartado.' : 'Este registro ainda está com o Grupo 1 (' . e($st) . '). A revisão fica disponível depois do encaminhamento.' ?></p>
     <?php endif; ?>
 </section>
+<?php if ($reg['status'] !== 'descartado' && auth_pode('exemplares.baixar')): $previaApagar = $lev->previaApagar($id); ?>
+<details class="adm-card adm-panel reorg-apagar" id="apagar"<?= ($_GET['apagar'] ?? '') === '1' ? ' open' : '' ?>>
+    <summary class="adm-panel__title"><?= icon('trash-2') ?> Apagar este registro</summary>
+    <p>Etapa atual: <strong><?= e($previaApagar['etapa']) ?></strong> · Levantamento feito por <?= e($reg['criado_nome'] ?? '—') ?>. Vale para qualquer etapa, mesmo incompleto ou em edição por outra pessoa.</p>
+    <ul class="adm-lista-simples">
+        <li>O registro deixa de contar no lote e para de travar o avanço. Ele fica guardado no filtro “Descartados” e no histórico, com quem apagou e quando.</li>
+        <?php if ($previaApagar['codigos']): ?>
+            <li><strong>Ele já gerou <?= count($previaApagar['codigos']) ?> exemplar(es) com código BDP:</strong> <span class="adm-mono"><?= e(implode(', ', array_column($previaApagar['codigos'], 'codigo_individual'))) ?></span>.
+                Cada um recebe <strong>baixa do acervo</strong> (sai das listas e do empréstimo; o código não é reaproveitado e o histórico do exemplar fica). Se o livro existe e só os dados estavam errados, corrija o registro em vez de apagar.</li>
+        <?php else: ?>
+            <li>Ainda não gerou nenhum código BDP: nenhum exemplar do acervo é afetado.</li>
+        <?php endif; ?>
+    </ul>
+    <?php if ($previaApagar['emprestados']): ?>
+        <?= admin_aviso('erro', 'Não é possível apagar agora', 'Exemplar emprestado: ' . implode(', ', $previaApagar['emprestados']) . '. Registre a devolução primeiro.') ?>
+    <?php else: ?>
+        <form method="post" class="reorg-form"><?= csrf_campo() ?><input type="hidden" name="acao" value="apagar"><input type="hidden" name="volta" value="<?= e($volta) ?>">
+            <label class="adm-field"><span class="adm-field__label">Motivo (opcional)</span><input class="adm-input" name="motivo" maxlength="300" placeholder="Ex.: registro em branco, duplicado, livro de outro lote"></label>
+            <label class="adm-check"><input type="checkbox" name="confirmo" value="1" required> Confirmo que quero apagar o registro nº <?= (int)$reg['numero'] ?><?= $previaApagar['codigos'] ? ' e dar baixa em ' . count($previaApagar['codigos']) . ' exemplar(es)' : '' ?>.</label>
+            <button class="adm-button adm-button--danger adm-button--sm" type="submit" data-reorg-confirmar="<?= e('Apagar o registro nº ' . $reg['numero'] . '?' . ($previaApagar['codigos'] ? ' Os códigos ' . implode(', ', array_column($previaApagar['codigos'], 'codigo_individual')) . ' recebem baixa.' : '')) ?>"><?= icon('trash-2') ?> Apagar registro</button>
+        </form>
+    <?php endif; ?>
+</details>
+<?php endif; ?>
 <script src="<?= e(reorg_asset('registro.js')) ?>" defer></script>
 <?php reorg_admin_fim();

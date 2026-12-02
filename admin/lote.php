@@ -15,6 +15,9 @@
  *   Equipes por link       → links sem login (coleta/carimbagem), vagas, revisão e pausa por etapa (migração 210)
  *   Sempre                 → planilha BDP (imprimir/Excel), relatório (imprimir/Excel/PDF),
  *                             correção administrativa com justificativa (lotes.gerenciar)
+ *   Antes do encerramento  → "Apagar lote" (lotes.gerenciar, migração 260): confirmação digitando
+ *                             "Lote 003", aviso do que está ligado ao lote; os exemplares ficam no
+ *                             acervo, fora dos lotes, e o histórico guarda quem apagou
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/acervo-fisico.php';
@@ -157,6 +160,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 modulo_gancho('lote.alterado', $id, (int)$usuario['id']);
                 admin_flash('sucesso', 'Dados do lote salvos.', 'A alteração ficou no histórico do lote.');
                 break;
+            case 'excluir':
+                fisico_exigir('lotes.gerenciar');
+                $motivoExclusao = admin_param($_POST, 'motivo');
+                $pdo = db();
+                $pdo->beginTransaction();
+                try {
+                    $previa = lotes_servico()->excluir($id, $usuario['id'], admin_param($_POST, 'confirmacao'), $motivoExclusao);
+                    $modulos = modulo_gancho('lote.excluido', $id, $usuario['id'], (string)$motivoExclusao);
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $e;
+                }
+                $guardados = array_sum(array_map(fn ($m) => (int)($m['registros_guardados'] ?? 0), array_filter($modulos, 'is_array')));
+                admin_flash('sucesso', $nome . ' apagado.', $previa['exemplares'] . ' exemplar(es) continuam no acervo com o mesmo código BDP, carimbo e estante, agora fora dos lotes.'
+                    . ($guardados ? ' ' . $guardados . ' registro(s) do levantamento que ainda não eram exemplares ficaram guardados no histórico das equipes.' : '')
+                    . ' O histórico do lote guarda quem apagou e quando.');
+                admin_redirecionar(!empty($lote['inventario_id']) ? admin_url('inventario-lotes') . '?id=' . (int)$lote['inventario_id'] : admin_url('lotes'));
+                break;
             case 'corrigir':
                 fisico_exigir('lotes.gerenciar');
                 lotes_servico()->corrigir($id, ['justificativa' => admin_param($_POST, 'justificativa'), 'descricao' => admin_param($_POST, 'descricao'), 'capacidade' => admin_param($_POST, 'capacidade')], $usuario['id']);
@@ -221,6 +245,7 @@ if (in_array($exportar, ['xlsx', 'csv', 'pdf'], true)) {
 }
 
 $st = $lote['status'];
+$emAndamento = !in_array($st, ['encerrado', 'excluido'], true); // ainda aceita ações de trabalho
 $pendCarimbo = array_values(array_filter($exemplares, fn ($x) => $x['carimbo_status'] !== 'carimbado'));
 $pendOrganizacao = array_values(array_filter($exemplares, fn ($x) => $x['carimbo_status'] === 'carimbado' && $x['localizacao_id'] === null));
 $sugestao = fisico_sugestao_local($usuario['id']);
@@ -278,6 +303,12 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
 <?= modulo_gancho_html('lote.painel', $lote) ?>
 
 <?= admin_flash_html() ?>
+
+<?php if ($st === 'excluido'): $lote['excluido_por_nome'] = (string)db_query('SELECT nome FROM administradores WHERE id = ?', [(int)$lote['excluido_por']])->fetchColumn(); ?>
+    <div class="adm-notice adm-notice--red" role="status"><?= icon('trash-2') ?><div>
+        <strong>Este lote foi apagado<?= !empty($lote['excluido_em']) ? ' em ' . e(admin_data_hora($lote['excluido_em'])) : '' ?><?= !empty($lote['excluido_por_nome']) ? ' por ' . e($lote['excluido_por_nome']) : '' ?>.</strong>
+        <p>Ele não aparece mais nas listas e não recebe trabalho. Os exemplares que estavam nele continuam no acervo, fora dos lotes. Esta página fica só para consulta do histórico.<?= !empty($lote['exclusao_motivo']) ? ' Motivo: ' . e($lote['exclusao_motivo']) : '' ?></p></div></div>
+<?php endif; ?>
 
 <?php if ($situacaoPlanilha && $situacaoPlanilha['desatualizada']): ?>
     <div class="adm-notice adm-notice--amber adm-notice--compact adm-no-print" role="status"><?= icon('triangle-alert') ?>
@@ -585,7 +616,7 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
     <?php if (!config_bool('COLETA_LINKS_ATIVOS', true)): ?>
         <div class="adm-notice adm-notice--amber"><?= icon('info') ?><div><strong>Links de equipe desativados.</strong>
             <p>Os links existentes não abrem e novos links não são criados (nada foi apagado). Durante a reorganização, as equipes entram pelo botão “Equipe de organização” da tela de login (módulo Reorganização do Acervo). Para religar os links: Configurações → “Aceitar os links das equipes”.</p></div></div>
-    <?php elseif ($podeGerenciar && $st !== 'encerrado'): ?>
+    <?php elseif ($podeGerenciar && $emAndamento): ?>
         <form method="post" class="adm-form-grid adm-form-grid--3">
             <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="link_criar">
             <label class="adm-field"><span class="adm-field__label">Equipe</span><input class="adm-input" type="text" name="equipe" maxlength="80" required placeholder="Ex.: Equipe 1"></label>
@@ -609,7 +640,7 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
                         <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('play') ?> Retomar trabalho</button></form><?php endif; ?></td>
                 <?php else: ?>
                     <td><span class="adm-status adm-tone--green">Em andamento</span> <small class="adm-table__muted"><?= e(coleta_servico()->ondeParou($id, $etapa)) ?></small></td>
-                    <td><?php if ($podeExemplares && $st !== 'encerrado'): ?><form method="post" class="adm-inline-form"><?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="pausar"><input type="hidden" name="etapa" value="<?= $etapa ?>">
+                    <td><?php if ($podeExemplares && $emAndamento): ?><form method="post" class="adm-inline-form"><?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="pausar"><input type="hidden" name="etapa" value="<?= $etapa ?>">
                         <input class="adm-input adm-input--sm" type="text" name="motivo" maxlength="255" placeholder="Motivo (opcional)" aria-label="Motivo da pausa">
                         <button type="submit" class="adm-button adm-button--ghost adm-button--sm"><?= icon('pause') ?> Pausar trabalho</button></form><?php endif; ?></td>
                 <?php endif; ?>
@@ -633,7 +664,7 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
         <?php foreach ($participantes as $p): ?>
             <li><strong><?= e($p['nome']) ?></strong> <span class="adm-table__muted">· atribuído em <?= e(admin_data_hora($p['atribuido_em'])) ?><?= $p['atribuido_por_nome'] ? ' por ' . e($p['atribuido_por_nome']) : '' ?>
                 <?= $p['removido_em'] ? ' · removido em ' . e(admin_data_hora($p['removido_em'])) . ($p['removido_por_nome'] ? ' por ' . e($p['removido_por_nome']) : '') : '' ?></span>
-                <?php if ($podeGerenciar && $p['removido_em'] === null && $st !== 'encerrado'): ?>
+                <?php if ($podeGerenciar && $p['removido_em'] === null && $emAndamento): ?>
                     <form method="post" action="<?= e($base) ?>" class="adm-inline-form adm-no-print" data-confirm="Remover <?= e($p['nome']) ?> do <?= e($nome) ?>? O que já foi registrado continua no lote.">
                         <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="remover"><input type="hidden" name="usuario_id" value="<?= (int)$p['administrador_id'] ?>">
                         <button class="adm-link-button" type="submit">Remover do lote</button>
@@ -642,7 +673,7 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
         <?php endforeach; ?>
         <?php if (!$participantes): ?><li class="adm-table__muted">Nenhum usuário atribuído.</li><?php endif; ?>
     </ul>
-    <?php if ($podeGerenciar && $st !== 'encerrado'): ?>
+    <?php if ($podeGerenciar && $emAndamento): ?>
         <?php $fora = array_values(array_filter($atribuiveis, fn ($a) => !in_array((int)$a['id'], $participaIds, true))); ?>
         <?php if ($fora): ?>
             <form method="post" action="<?= e($base) ?>" class="adm-no-print" data-enviar-uma-vez>
@@ -670,6 +701,35 @@ admin_page_start($invLote ? 'inventario' : 'lote', $nome, 'Inventário', 'Relat�
         </div>
         <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('save') ?> Registrar correção</button>
     </form>
+</details>
+<?php endif; ?>
+
+<?php // ---------- Apagar lote (migração 260) ---------- ?>
+<?php if ($podeGerenciar && $emAndamento): $previaExclusao = lotes_servico()->exclusaoDisponivel() ? lotes_servico()->previaExclusao($id) : null; ?>
+<details class="adm-card adm-panel adm-no-print adm-zona-perigo" id="apagar"<?= admin_param($_GET, 'apagar') === '1' ? ' open' : '' ?>>
+    <summary class="adm-panel__title"><?= icon('trash-2') ?> Apagar este lote</summary>
+    <?php if ($previaExclusao === null): ?>
+        <p class="adm-field__hint">Para apagar lotes, aplique antes a migração 260 (<code>php database/migrar.php</code>).</p>
+    <?php else: ?>
+        <p>Use quando o lote foi criado por engano ou não vai mais ser usado, mesmo que o trabalho já tenha começado. <strong>Nada do que foi feito nos livros se perde:</strong></p>
+        <ul class="adm-lista-simples">
+            <li><strong><?= fisico_numero($previaExclusao['exemplares']) ?></strong> exemplar(es) com código BDP<?= $previaExclusao['exemplares'] ? ' (' . fisico_numero($previaExclusao['carimbados']) . ' carimbado(s), ' . fisico_numero($previaExclusao['organizados']) . ' com estante)' : '' ?> continuam no acervo exatamente como estão e passam a ficar <strong>fora dos lotes</strong>.</li>
+            <li><?= fisico_numero($previaExclusao['participantes']) ?> participante(s) saem do lote<?= $previaExclusao['trabalhando_agora'] ? ' (' . fisico_numero($previaExclusao['trabalhando_agora']) . ' trabalhando nele agora voltam para “fora dos lotes”)' : '' ?>.</li>
+            <?php if ($previaExclusao['links_ativos']): ?><li><?= fisico_numero($previaExclusao['links_ativos']) ?> link(s) de equipe deste lote são desativados.</li><?php endif; ?>
+            <?php if ($previaExclusao['duvidas_abertas']): ?><li><?= fisico_numero($previaExclusao['duvidas_abertas']) ?> dúvida(s) aberta(s) continuam na lista de dúvidas, ligadas aos exemplares.</li><?php endif; ?>
+            <?php if ($previaExclusao['coleta_pendentes']): ?><li><?= fisico_numero($previaExclusao['coleta_pendentes']) ?> livro(s) coletado(s) pelos links e ainda não aprovados ficam guardados (não viram exemplares).</li><?php endif; ?>
+            <?php if ($previaExclusao['planilhas']): ?><li><?= fisico_numero($previaExclusao['planilhas']) ?> versão(ões) emitida(s) da Planilha BDP ficam guardadas.</li><?php endif; ?>
+            <?= implode('', array_map(fn ($t) => '<li>' . e($t) . '</li>', array_filter(modulo_gancho('lote.previa_exclusao', $id), 'is_string'))) ?>
+            <li>O lote some das listas, mas o histórico (<?= fisico_numero($previaExclusao['eventos']) ?> registro(s)) fica guardado com quem apagou e quando.</li>
+        </ul>
+        <form method="post" action="<?= e($base) ?>" class="adm-form-grid" data-enviar-uma-vez data-confirm="Apagar o <?= e($nome) ?>? Esta ação não pode ser desfeita (os exemplares continuam no acervo, fora dos lotes).">
+            <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="excluir">
+            <label class="adm-field"><span class="adm-field__sublabel">Para confirmar, digite <strong><?= e($nome) ?></strong></span>
+                <input class="adm-input" name="confirmacao" required autocomplete="off" placeholder="<?= e($nome) ?>"></label>
+            <label class="adm-field"><span class="adm-field__sublabel">Motivo (opcional)</span><input class="adm-input" name="motivo" maxlength="500" placeholder="Ex.: lote criado por engano"></label>
+            <div class="adm-field--full"><button class="adm-button adm-button--danger adm-button--sm" type="submit"><?= icon('trash-2') ?> Apagar lote</button></div>
+        </form>
+    <?php endif; ?>
 </details>
 <?php endif; ?>
 

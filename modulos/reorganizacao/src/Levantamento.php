@@ -478,6 +478,82 @@ final class Levantamento
         });
     }
 
+    /**
+     * O que acontece ao apagar o registro (aviso antes da confirmação): etapa atual e os exemplares
+     * com código BDP que ele já gerou (com carimbo/estante/empréstimo).
+     * @return array{registro: array, etapa: string, codigos: list<array>, emprestados: list<string>}
+     */
+    public function previaApagar(int $id): array
+    {
+        $r = $this->linha('SELECT * FROM reorg_registros WHERE id = ?', [$id]);
+        if (!$r) {
+            throw new AcervoException('Registro não encontrado.');
+        }
+        $codigos = $this->todas("SELECT e.id, e.codigo_individual, e.situacao, e.carimbo_status, e.localizacao_id, x.carimbado_em, x.conferido_em, x.organizado_em
+                                 FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id
+                                 WHERE x.registro_id = ? AND x.removido_em IS NULL ORDER BY x.ordem", [$id]);
+        $emprestados = array_column(array_filter($codigos, fn ($c) => $c['situacao'] === 'emprestado'), 'codigo_individual');
+        $etapa = match (true) {
+            $r['status'] === 'descartado' => 'apagado',
+            $r['status'] !== 'cadastrado' => [
+                'rascunho' => 'Grupo 1 (em levantamento)', 'correcao' => 'Grupo 1 (devolvido para correção)',
+                'aguardando_revisao' => 'Grupo 2 (aguardando revisão)', 'aprovado' => 'Grupo 2 (aprovado, ainda sem código BDP)',
+            ][$r['status']] ?? $r['status'],
+            (bool)array_filter($codigos, fn ($c) => $c['organizado_em'] !== null) => 'Grupo 4 (já guardado na estante)',
+            (bool)array_filter($codigos, fn ($c) => $c['carimbado_em'] !== null) => 'Grupo 3/4 (carimbado)',
+            default => 'Grupo 3 (cadastrado, aguardando carimbo)',
+        };
+        return ['registro' => $r, 'etapa' => $etapa, 'codigos' => $codigos, 'emprestados' => $emprestados];
+    }
+
+    /**
+     * O administrador apaga um registro do levantamento em QUALQUER etapa (G1 a G4), mesmo incompleto,
+     * reservado ou feito por outra pessoa. Nada é apagado de fato:
+     *   * o registro vira "Descartado" (fica guardado e aparece no filtro "Descartados"), deixa de contar
+     *     no lote e não trava mais o avanço;
+     *   * se ele já tinha gerado exemplares (códigos BDP), cada um recebe BAIXA do acervo com o motivo
+     *     "Registro nº N apagado do levantamento" (o código não é reaproveitado e o histórico do exemplar
+     *     fica); um exemplar emprestado impede apagar até a devolução;
+     *   * pendências abertas do registro são resolvidas com a mesma justificativa;
+     *   * o histórico das equipes guarda quem apagou, quando, em que etapa estava e os códigos baixados.
+     * @return array{numero: int, baixados: list<string>}
+     */
+    public function apagarPeloAdministrador(int $id, int $adminId, string $motivo = ''): array
+    {
+        $motivo = self::textoLimpo($motivo, 300) ?? '';
+        return $this->transacao(function () use ($id, $adminId, $motivo) {
+            $r = $this->linha('SELECT * FROM reorg_registros WHERE id = ? FOR UPDATE', [$id]);
+            if (!$r) {
+                throw new AcervoException('Registro não encontrado.');
+            }
+            if ($r['status'] === 'descartado') {
+                throw new AcervoException('O registro nº ' . $r['numero'] . ' já foi apagado.');
+            }
+            $previa = $this->previaApagar($id);
+            if ($previa['emprestados']) {
+                throw new AcervoException('O registro nº ' . $r['numero'] . ' tem exemplar emprestado (' . implode(', ', $previa['emprestados']) . '). Registre a devolução antes de apagar.');
+            }
+            $texto = 'Registro nº ' . $r['numero'] . ' apagado do levantamento pelo administrador' . ($motivo !== '' ? ' · ' . $motivo : '');
+            $baixados = [];
+            foreach ($previa['codigos'] as $c) {
+                if ($c['situacao'] !== 'baixado') {
+                    $this->exemplares->baixar((int)$c['id'], $adminId, mb_substr($texto, 0, 255), 'outro', 'Etapa em que estava: ' . $previa['etapa']);
+                    $baixados[] = $c['codigo_individual'];
+                }
+            }
+            $this->executar("UPDATE reorg_registros SET status = 'descartado', editando_sessao_id = NULL, editando_admin_id = NULL, editando_ate = NULL,
+                                    correcao_motivo = ?, atualizado_admin_id = ?, versao = versao + 1 WHERE id = ?", [$motivo !== '' ? $motivo : 'Apagado pelo administrador', $adminId, $id]);
+            // As cópias saem das listas do Grupo 3 e do Grupo 4 (a linha fica, com o código BDP baixado).
+            $this->executar('UPDATE reorg_registro_exemplares SET reservado_sessao_id = NULL, reservado_ate = NULL, removido_em = COALESCE(removido_em, NOW()) WHERE registro_id = ?', [$id]);
+            $this->executar("UPDATE reorg_pendencias SET status = 'resolvida', resolucao = ?, resolvida_por = ?, resolvida_em = NOW() WHERE registro_id = ? AND status <> 'resolvida'",
+                ['Registro apagado pelo administrador' . ($motivo !== '' ? ' · ' . $motivo : ''), $adminId, $id]);
+            $this->historico('registro_apagado', $texto . ' · estava em: ' . $previa['etapa'] . ($baixados ? ' · baixa de ' . implode(', ', $baixados) : ''), (int)$r['lote_id'], null, $adminId,
+                ['registro_id' => $id, 'status_anterior' => $r['status'], 'titulo' => $r['titulo'], 'criado_nome' => $r['criado_nome'], 'baixados' => $baixados, 'motivo' => $motivo]);
+            $this->registrarAcao($adminId, 'reorganizacao.registro_apagar', 'reorg_registro', $id, ['numero' => (int)$r['numero'], 'status_anterior' => $r['status'], 'baixados' => $baixados]);
+            return ['numero' => (int)$r['numero'], 'baixados' => $baixados];
+        });
+    }
+
     /** Quantos seriam encaminhados agora (confirmação antes de encaminhar). */
     public function previaEncaminhamento(int $loteId): array
     {

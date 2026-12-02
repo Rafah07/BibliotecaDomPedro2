@@ -20,6 +20,9 @@
  *   conferencia.painel    ($inv)                         → HTML extra na Conferência
  *   lote.form             ($inventarioId, $post)         → HTML extra no formulário único de lote
  *   lote.criado           ($loteId, $post, $adminId)     → na MESMA transação da criação do lote
+ *   lote.excluido         ($loteId, $adminId, $motivo)   → na MESMA transação em que o administrador apaga o lote (migração 260);
+ *                                                          devolve o que o módulo guardou (ex.: registros ainda não cadastrados)
+ *   lote.previa_exclusao  ($loteId)                      → frase extra no aviso "Apagar este lote" (string)
  *   lote.url              ($lote)                        → endereço da área de trabalho do lote (string)
  *   lote.painel           ($lote)                        → HTML extra no topo da página do lote
  *   lote.linha            ($lote)                        → HTML extra na linha do lote (lista do inventário)

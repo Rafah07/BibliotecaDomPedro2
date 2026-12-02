@@ -55,7 +55,7 @@ final class LoteRepository
     {
         return $this->todas('SELECT lt.*, ' . self::CONTAGENS . ' FROM cadastro_lotes lt
                              JOIN cadastro_lote_usuarios u ON u.lote_id = lt.id AND u.administrador_id = ? AND u.removido_em IS NULL
-                             WHERE lt.status <> \'encerrado\' ORDER BY lt.status = \'aberto\' DESC, lt.numero', [$administradorId]);
+                             WHERE lt.status NOT IN (\'encerrado\', \'excluido\') ORDER BY lt.status = \'aberto\' DESC, lt.numero', [$administradorId]);
     }
 
     public function loteAtivo(int $administradorId): ?array
@@ -67,7 +67,7 @@ final class LoteRepository
     /** Visão geral para administradores: lotes que ainda não foram encerrados. */
     public function lotesEmAndamento(int $limite = 50): array
     {
-        return $this->todas('SELECT lt.*, ' . self::CONTAGENS . " FROM cadastro_lotes lt WHERE lt.status <> 'encerrado' ORDER BY lt.numero DESC LIMIT " . max(1, min(200, $limite)));
+        return $this->todas('SELECT lt.*, ' . self::CONTAGENS . " FROM cadastro_lotes lt WHERE lt.status NOT IN ('encerrado', 'excluido') ORDER BY lt.numero DESC LIMIT " . max(1, min(200, $limite)));
     }
 
     public function emUso(): bool
@@ -115,6 +115,8 @@ final class LoteRepository
         if (isset(ExemplarService::STATUS_LOTE[(string)($f['status'] ?? '')])) {
             $where[] = 'lt.status = ?';
             $params[] = (string)$f['status'];
+        } else {
+            $where[] = "lt.status <> 'excluido'"; // lotes apagados só aparecem pelo filtro "Lote apagado"
         }
         if ((int)($f['inventario'] ?? 0) > 0) {
             $where[] = 'lt.inventario_id = ?'; // migração 240
@@ -130,7 +132,7 @@ final class LoteRepository
     public function doInventario(int $inventarioId): array
     {
         return $this->todas('SELECT lt.*, a.nome AS responsavel_nome, ' . self::CONTAGENS . ' FROM cadastro_lotes lt LEFT JOIN administradores a ON a.id = lt.responsavel_id
-                             WHERE lt.inventario_id = ? ORDER BY lt.numero DESC', [$inventarioId]);
+                             WHERE lt.inventario_id = ? AND lt.status <> \'excluido\' ORDER BY lt.numero DESC', [$inventarioId]);
     }
 
     /**
@@ -142,7 +144,7 @@ final class LoteRepository
     public function totaisInventario(int $inventarioId): array
     {
         $l = $this->linha("SELECT COUNT(*) AS lotes, COALESCE(SUM(status = 'encerrado'), 0) AS encerrados, COALESCE(SUM(capacidade), 0) AS previstos
-                           FROM cadastro_lotes WHERE inventario_id = ?", [$inventarioId]);
+                           FROM cadastro_lotes WHERE inventario_id = ? AND status <> 'excluido'", [$inventarioId]);
         $e = $this->linha("SELECT COUNT(*) AS cadastrados, COALESCE(SUM(e.carimbo_status = 'carimbado'), 0) AS carimbados, COALESCE(SUM(e.localizacao_id IS NOT NULL), 0) AS organizados
                            FROM exemplares e JOIN cadastro_lotes lt ON lt.id = e.lote_id WHERE lt.inventario_id = ? AND e.situacao <> 'baixado'", [$inventarioId]);
         $t = ['lotes' => (int)$l['lotes'], 'encerrados' => (int)$l['encerrados'], 'em_andamento' => (int)$l['lotes'] - (int)$l['encerrados'],
