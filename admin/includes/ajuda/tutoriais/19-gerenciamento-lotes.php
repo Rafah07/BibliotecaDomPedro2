@@ -111,7 +111,7 @@ return [
             ['titulo' => 'Abra a aba', 'texto' => 'No **Inventário**, clique na aba **Trabalhar nas etapas**.'],
             ['titulo' => 'Escolha a etapa', 'texto' => 'Clique em **G1 Levantamento**, **G2 Revisão e cadastro**, **G3 Carimbação** ou **G4 Organização nas estantes**. O número ao lado mostra quantos exemplares esperam nessa etapa. Troque de etapa quando quiser.'],
             ['titulo' => 'Escolha o lote', 'texto' => 'Clique no lote (qualquer lote das equipes ainda não concluído, mesmo sem estar atribuído) ou em **Fora dos lotes**.'],
-            ['titulo' => 'Trabalhe como a equipe', 'texto' => 'A tela é a mesma dos participantes: **Novo registro** e **Confirmar e avançar** (G1), **Carimbado** (G3), **Colocado na estante** e **Desfazer** (G4). Na G2, **Abrir a revisão do lote** leva à revisão de sempre. Fora dos lotes, os cartões levam às páginas do painel (Cadastrar livro, Planilha de Códigos BDP, Movimentação em lote).'],
+            ['titulo' => 'Trabalhe como a equipe', 'texto' => 'A tela é a mesma dos participantes: **Novo registro** e **Confirmar e avançar** (G1), **Carimbado** (G3), **Colocado na estante** e **Desfazer** (G4; para vários livros de uma vez, marque as caixinhas, escolha a estante/prateleira e clique em **Colocar selecionados na estante**). Na G2, **Abrir a revisão do lote** leva à revisão de sempre. Fora dos lotes, os cartões levam às páginas do painel (Cadastrar livro, Planilha de Códigos BDP, Movimentação em lote).'],
             ['titulo' => 'Conclua', 'texto' => 'Use **Pendências do lote** para resolver problemas e **Visão geral do lote (concluir)** para confirmar a conclusão.'],
         ],
         'exemplo' => 'O Grupo 3 do Lote 004 ficou sem ninguém. A bibliotecária fictícia abre **Trabalhar nas etapas → G3 Carimbação → Lote 004**, escreve os códigos nos livros e clica em **Carimbado** em cada um.',
@@ -121,7 +121,7 @@ return [
         'relacionados' => ['lote-ativo', 'cadastrar-no-lote'],
         'confere' => ['../modulos/reorganizacao/admin/etapas.php' => ['Trabalhar nas etapas', 'Fora dos lotes', 'Abrir a revisão do lote', 'Visão geral do lote (concluir)', 'Pendências do lote', 'Revisão e cadastro', 'Organização nas estantes'],
             '../modulos/reorganizacao/includes/equipe-grupo1.php' => ['Novo registro', 'Confirmar e avançar'], '../modulos/reorganizacao/includes/equipe-grupo3.php' => ['Carimbado'],
-            '../modulos/reorganizacao/includes/equipe-grupo4.php' => ['Colocado na estante', 'Desfazer']],
+            '../modulos/reorganizacao/includes/equipe-grupo4.php' => ['Colocado na estante', 'Desfazer', 'Colocar selecionados na estante']],
     ],
     [
         'id' => 'cadastrar-no-lote',

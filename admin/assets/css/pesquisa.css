@@ -78,3 +78,19 @@
 @media print {
     .pq-limpar, .pq-status__limpar, .pq-local { display: none !important; }
 }
+
+/* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
+@media screen {
+    :where(html[data-tema="escuro"]) .adm-field-search { border-color: #313b49; background-color: #1e2631; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-field-search:focus-within { border-color: #2f6bd8; box-shadow: 0 0 0 3px rgba(47, 107, 216, .18); }
+    :where(html[data-tema="escuro"]) .adm-field-search .icon { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .adm-field-search input { border-color: currentcolor; outline-color: currentcolor; background-color: transparent; background-image: none; color: inherit; }
+    :where(html[data-tema="escuro"]) .adm-field-search input:focus, :where(html[data-tema="escuro"]) .adm-field-search input:focus-visible { outline-color: currentcolor; box-shadow: none; }
+    :where(html[data-tema="escuro"]) .adm-field-search input::placeholder { color: #94a3b8; }
+    :where(html[data-tema="escuro"]) .pq-limpar { border-color: currentcolor; background-color: transparent; background-image: none; color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .pq-limpar:hover, :where(html[data-tema="escuro"]) .pq-limpar:focus-visible { background-color: #161c24; background-image: none; color: #cad4e7; }
+    :where(html[data-tema="escuro"]) .pq-status { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .pq-status.is-vazio { color: #eeb285; }
+    :where(html[data-tema="escuro"]) .pq-status__limpar { border-color: currentcolor; background-color: transparent; background-image: none; color: #87a9e8; }
+    :where(html[data-tema="escuro"]) .pq-vazio td, :where(html[data-tema="escuro"]) div.pq-vazio, :where(html[data-tema="escuro"]) li.pq-vazio { color: #a6afbb; }
+}

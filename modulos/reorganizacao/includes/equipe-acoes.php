@@ -69,6 +69,8 @@ function reorg_equipe_executar(Reorganizacao $r, array $ator, array $p, string $
             return ['codigo' => $et->organizar($ator, $int('id'), $int('localizacao_id') ?: null)];
         case 'estante':
             return ['codigo' => $et->colocarNaEstante($ator, $int('id'), $int('localizacao_id') ?: null)];
+        case 'estante_lote':
+            return $et->colocarVariosNaEstante($ator, (array)($p['ids'] ?? []), $int('localizacao_id') ?: null);
         case 'desfazer_estante':
             return ['codigo' => $et->desfazerEstante($ator, $int('id'))];
         case 'problema':
