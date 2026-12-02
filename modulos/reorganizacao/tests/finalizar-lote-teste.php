@@ -147,6 +147,12 @@ confere('4. depois a página abre e mostra a mensagem', $s === 200 && teste_sem_
 $cad3 = (int)$val('SELECT cadastro_lote_id FROM reorg_lotes WHERE id = ?', [$l3]);
 confere('4. lista de lotes do inventário tem atalhos "Finalizar lote" e "Apagar lote" ao lado do nome', $s === 200 && teste_sem_erro_tecnico($html)
     && str_contains($html, e(reorg_url('admin/lote.php?id=' . $l3) . '&aba=visao#finalizar')) && str_contains($html, e(admin_url('lote') . '?id=' . $cad3 . '&apagar=1#apagar')));
+$principal = explode('id="lotes-concluidos"', $html)[0];
+$grupo = explode('id="lotes-concluidos"', $html)[1] ?? '';
+$nomeL1 = e('Estante Fictícia 1');
+$nomeL3 = e('Estante Fictícia 3');
+confere('4. lote concluído sai da lista principal e fica em "Lotes concluídos"', str_contains($html, 'Lotes concluídos (')
+    && !str_contains($principal, $nomeL1) && str_contains($grupo, $nomeL1) && str_contains($principal, $nomeL3) && !str_contains($grupo, $nomeL3));
 confere('4. lote concluído não mostra os atalhos', !str_contains($html, e(reorg_url('admin/lote.php?id=' . $l1) . '&aba=visao#finalizar')));
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/lote.php?id=' . $l3);
 confere('4. topo do lote tem "Finalizar lote" e "Apagar lote"; quadro com âncora #finalizar', $s === 200 && str_contains($html, '#finalizar') && str_contains($html, 'id="finalizar"') && str_contains($html, 'Apagar lote')

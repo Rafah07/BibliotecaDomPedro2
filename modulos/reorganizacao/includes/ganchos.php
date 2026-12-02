@@ -328,6 +328,12 @@ modulo_gancho_registrar('lote.linha', function (array $lote): string {
         . ' · G1 ' . $c['registrados'] . '/' . $c['prevista'] . ' · G4 ' . $c['organizados'] . '</small>';
 });
 
+// Lista de lotes do inventário: lote das equipes concluído sai da lista principal (vai para "Lotes concluídos").
+modulo_gancho_registrar('lote.concluido', function (array $lote): bool {
+    $rl = reorg()->loteDoCadastro((int)$lote['id']);
+    return $rl !== null && $rl['status'] === 'concluido';
+});
+
 // Lista de lotes do inventário: atalho direto para "Finalizar o lote agora" (antes da quantidade prevista).
 modulo_gancho_registrar('lote.atalhos', function (array $lote): string {
     if (!auth_pode('lotes.gerenciar')) {

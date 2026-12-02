@@ -287,6 +287,12 @@ a.adm-stat--action:hover, a.adm-stat--action:focus-visible { border-color: var(-
 .lote-atalho svg { width: 14px; height: 14px; }
 .lote-atalho--perigo { color: var(--adm-red); }
 
+/* Lista de lotes do inventário: concluídos num grupo separado, fechado por padrão. */
+.lote-concluidos { margin-top: 18px; border-top: 1px solid var(--adm-border); padding-top: 12px; }
+.lote-concluidos > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--adm-muted); padding: 4px 0; }
+.lote-concluidos > summary svg { width: 16px; height: 16px; color: var(--adm-green, #15803d); }
+.lote-concluidos[open] > summary { margin-bottom: 10px; color: inherit; }
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :where(html[data-tema="escuro"]) a.adm-stat--action { color: inherit; }
@@ -375,4 +381,8 @@ a.adm-stat--action:hover, a.adm-stat--action:focus-visible { border-color: var(-
     :where(html[data-tema="escuro"]) .adm-zona-perigo { border-color: #582a2a; }
     :where(html[data-tema="escuro"]) .adm-zona-perigo > summary { color: #ec8383; }
     :where(html[data-tema="escuro"]) .lote-atalho--perigo { color: #eb8484; }
+    :where(html[data-tema="escuro"]) .lote-concluidos { border-top-color: #313b49; }
+    :where(html[data-tema="escuro"]) .lote-concluidos > summary { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .lote-concluidos > summary svg { color: #9aeeba; }
+    :where(html[data-tema="escuro"]) .lote-concluidos[open] > summary { color: inherit; }
 }
