@@ -37,7 +37,7 @@ final class Etapas
             'problemas' => 'x.problema_aberto = 1',
             default => '1 = 1',
         };
-        return $this->todas("SELECT x.id, x.ordem, x.estado_conservacao, x.carimbado_em, x.carimbado_nome, x.encaminhado_g4_em, x.problema_aberto, x.reservado_sessao_id, x.reservado_ate,
+        return $this->todas("SELECT x.id, x.registro_id, x.ordem, x.estado_conservacao, x.carimbado_em, x.carimbado_nome, x.encaminhado_g4_em, x.problema_aberto, x.reservado_sessao_id, x.reservado_ate,
                                     e.codigo_individual, e.lote_ordem, l.titulo, l.editora, l.edicao, r.numero AS registro_numero, s.nome AS reservado_nome,
                                     (SELECT GROUP_CONCAT(a.nome ORDER BY la.ordem SEPARATOR '; ') FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id) AS autores
                              FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id JOIN livros l ON l.id = e.livro_id
@@ -448,7 +448,7 @@ final class Etapas
             'organizados' => 'x.organizado_em IS NOT NULL',
             default => '1 = 1',
         };
-        return $this->todas("SELECT x.id, x.estado_conservacao, x.encaminhado_g4_em, x.conferido_em, x.conferido_nome, x.organizado_em, x.organizado_nome, x.problema_aberto,
+        return $this->todas("SELECT x.id, x.registro_id, x.estado_conservacao, x.encaminhado_g4_em, x.conferido_em, x.conferido_nome, x.organizado_em, x.organizado_nome, x.problema_aberto,
                                     e.codigo_individual, l.titulo, l.editora, l.edicao, CONCAT_WS(' · ', lc.setor, lc.estante, lc.prateleira) AS local_rotulo
                              FROM reorg_registro_exemplares x JOIN exemplares e ON e.id = x.exemplar_id JOIN livros l ON l.id = e.livro_id
                              LEFT JOIN localizacoes lc ON lc.id = x.localizacao_id

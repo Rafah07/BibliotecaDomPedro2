@@ -196,9 +196,9 @@ function reorg_tabela_registros(array $regs, string $volta, bool $selecao): stri
 {
     ob_start(); ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table adm-table--compact reorg-tabela-registros">
-        <thead><tr><?php if ($selecao): ?><th><input type="checkbox" data-reorg-todos aria-label="Marcar todos"></th><?php endif; ?><th>Nº</th><th>Título / autor</th><th>Editora · edição</th><th>ISBN</th><th>CDD</th><th class="reorg-num">Qtd.</th><th>Conservação</th><th>Situação</th><th>Por</th></tr></thead>
+        <thead><tr><?php if ($selecao): ?><th><input type="checkbox" data-reorg-todos aria-label="Marcar todos"></th><?php endif; ?><th>Nº</th><th>Título / autor</th><th>Editora · edição</th><th>ISBN</th><th>CDD</th><th class="reorg-num">Qtd.</th><th>Conservação</th><th>Situação</th><th>Por</th><th><span class="adm-visually-hidden">Apagar</span></th></tr></thead>
         <tbody>
-        <?php if (!$regs): ?><tr><td colspan="<?= $selecao ? 10 : 9 ?>" class="adm-table__muted">Nenhum registro neste filtro.</td></tr><?php endif; ?>
+        <?php if (!$regs): ?><tr><td colspan="<?= $selecao ? 11 : 10 ?>" class="adm-table__muted">Nenhum registro neste filtro.</td></tr><?php endif; ?>
         <?php foreach ($regs as $g): [$st, $tom] = Biblioteca\Reorganizacao\Levantamento::STATUS[$g['status']]; $url = reorg_url('admin/registro.php?id=' . $g['id'] . '&volta=' . rawurlencode($volta)); ?>
             <tr>
                 <?php if ($selecao): ?><td><input type="checkbox" name="ids[]" value="<?= (int)$g['id'] ?>" aria-label="Marcar registro <?= (int)$g['numero'] ?>"></td><?php endif; ?>
@@ -211,11 +211,22 @@ function reorg_tabela_registros(array $regs, string $volta, bool $selecao): stri
                 <td><small><?= e(implode(', ', array_map(fn ($v) => explode(' — ', Reorganizacao::CONSERVACAO[$v] ?? '?')[0], array_filter(explode(',', (string)$g['estados']))))) ?></small></td>
                 <td><?= reorg_status_badge($st, $tom) ?><?= $g['editando_ate'] && strtotime($g['editando_ate']) > time() ? '<br><small>Em edição: ' . e($g['editando_nome'] ?? $g['editando_admin_nome'] ?? '') . '</small>' : '' ?></td>
                 <td><small><?= e($g['criado_nome'] ?? '—') ?></small></td>
+                <td><?= $g['status'] !== 'descartado' ? reorg_link_apagar_registro((int)$g['id'], $volta) : '' ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>
     <?php return (string)ob_get_clean();
+}
+
+/** Link "Apagar" de um registro (abre a confirmação na página do registro, com o que acontece). */
+function reorg_link_apagar_registro(int $registroId, string $volta): string
+{
+    if (!auth_pode('exemplares.baixar')) {
+        return '';
+    }
+    return '<a class="adm-link reorg-apagar-link" href="' . e(reorg_url('admin/registro.php?id=' . $registroId . '&volta=' . rawurlencode($volta) . '&apagar=1') . '#apagar') . '" title="Apagar este registro (em qualquer etapa)">'
+        . icon('trash-2') . '<span class="adm-visually-hidden"> Apagar</span></a>';
 }
 
 /** Tabela de pendências com resolução no próprio lugar. $campos: campos ocultos do formulário (aba, filtros). */

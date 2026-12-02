@@ -153,8 +153,8 @@ final class LoteService
         }
         return $this->transacao(function () use ($loteId, $usuarios, $administradorId) {
             $lote = $this->bloquearLote($loteId);
-            if ($lote['status'] === 'encerrado') {
-                throw new AcervoException('Este lote está encerrado. Não é possível incluir participantes.');
+            if (in_array($lote['status'], ['encerrado', 'excluido'], true)) {
+                throw new AcervoException('Este lote está ' . ($lote['status'] === 'encerrado' ? 'encerrado' : 'apagado') . '. Não é possível incluir participantes.');
             }
             $this->conferirUsuarios($usuarios);
             $n = 0;
@@ -407,6 +407,132 @@ final class LoteService
             $this->exemplares->eventoLote($loteId, null, 'correcao', $texto, $administradorId, ['justificativa' => $justificativa, 'mudancas' => $mudancas]);
             $this->registrarAcao($administradorId, 'lote.correcao', 'lote', $loteId, ['justificativa' => $justificativa, 'mudancas' => $mudancas]);
         });
+    }
+
+    // =================================================================
+    // Apagar um lote já iniciado (migração 260)
+    // =================================================================
+
+    /** A migração 260 (status 'excluido' e colunas de quem apagou) já foi aplicada? */
+    public function exclusaoDisponivel(): bool
+    {
+        return (bool)$this->valor("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cadastro_lotes' AND COLUMN_NAME = 'excluido_em'");
+    }
+
+    /**
+     * O que está ligado ao lote (aviso antes de apagar): exemplares com código BDP, carimbados, com
+     * estante, participantes, dúvidas abertas, versões da Planilha BDP e links de equipe ativos.
+     * @return array<string, int>
+     */
+    public function previaExclusao(int $loteId): array
+    {
+        $e = $this->linha("SELECT COUNT(*) AS exemplares, COALESCE(SUM(carimbo_status = 'carimbado'), 0) AS carimbados, COALESCE(SUM(localizacao_id IS NOT NULL), 0) AS organizados,
+                                  COALESCE(SUM(situacao = 'baixado'), 0) AS baixados
+                           FROM exemplares WHERE lote_id = ?", [$loteId]) ?: [];
+        $p = [
+            'exemplares' => (int)($e['exemplares'] ?? 0),
+            'carimbados' => (int)($e['carimbados'] ?? 0),
+            'organizados' => (int)($e['organizados'] ?? 0),
+            'baixados' => (int)($e['baixados'] ?? 0),
+            'participantes' => (int)$this->valor('SELECT COUNT(*) FROM cadastro_lote_usuarios WHERE lote_id = ? AND removido_em IS NULL', [$loteId]),
+            'trabalhando_agora' => (int)$this->valor('SELECT COUNT(*) FROM administradores WHERE lote_ativo_id = ?', [$loteId]),
+            'duvidas_abertas' => (int)$this->valor("SELECT COUNT(*) FROM conferencia_duvidas WHERE lote_id = ? AND status = 'aberta'", [$loteId]),
+            'eventos' => (int)$this->valor('SELECT COUNT(*) FROM lote_eventos WHERE lote_id = ?', [$loteId]),
+        ];
+        try {
+            $p['planilhas'] = (int)$this->valor('SELECT COUNT(*) FROM planilha_bdp_versoes WHERE lote_id = ?', [$loteId]);
+        } catch (\PDOException) {
+            $p['planilhas'] = 0; // migração 190 ausente
+        }
+        try {
+            $p['links_ativos'] = (int)$this->valor('SELECT COUNT(*) FROM coleta_links WHERE lote_id = ? AND revogado_em IS NULL AND expira_em > NOW()', [$loteId]);
+            $p['coleta_pendentes'] = (int)$this->valor("SELECT COUNT(*) FROM coleta_itens WHERE lote_id = ? AND status = 'pendente'", [$loteId]);
+        } catch (\PDOException) {
+            $p['links_ativos'] = $p['coleta_pendentes'] = 0; // migração 210 ausente
+        }
+        return $p;
+    }
+
+    /**
+     * Apaga um lote que já começou (qualquer etapa antes do encerramento). Exige digitar a identificação
+     * do lote ("Lote 003") como confirmação. Nada do trabalho se perde:
+     *   * cada exemplar do lote continua no acervo como está (código BDP, carimbo, estante, obra,
+     *     situação) e passa a ficar fora dos lotes; o histórico do lote guarda de onde ele saiu;
+     *   * quem estava trabalhando no lote volta a "fora dos lotes"; os participantes ficam como removidos;
+     *   * links de equipe do lote são desativados;
+     *   * o lote fica guardado com status 'excluido' (quem apagou, quando e por quê) e some das listas.
+     * O que os módulos guardam do lote (ex.: registros das equipes) é tratado pelo gancho lote.excluido,
+     * chamado pela página na mesma transação.
+     * @return array<string, int> a prévia (o que estava ligado ao lote)
+     */
+    public function excluir(int $loteId, int $administradorId, string $confirmacao, string $motivo = ''): array
+    {
+        if (!$this->exclusaoDisponivel()) {
+            throw new AcervoException('Para apagar lotes, aplique antes a migração 260 (php database/migrar.php).');
+        }
+        $motivo = self::textoLimpo($motivo, 500);
+        return $this->transacao(function () use ($loteId, $administradorId, $confirmacao, $motivo) {
+            $this->valor('SELECT ultimo FROM exemplar_codigo_seq WHERE id = 1 FOR UPDATE'); // espera cadastros em andamento
+            $lote = $this->bloquearLote($loteId);
+            if ($lote['status'] === 'excluido') {
+                throw new AcervoException(self::nome($lote) . ' já foi apagado.');
+            }
+            if ($lote['status'] === 'encerrado') {
+                throw new AcervoException(self::nome($lote) . ' já foi encerrado e fica preservado. Use uma correção administrativa, se for o caso.');
+            }
+            if (!self::confirmacaoConfere($confirmacao, $lote)) {
+                throw new AcervoException('Para apagar, digite exatamente “' . self::nome($lote) . '” no campo de confirmação.');
+            }
+            $previa = $this->previaExclusao($loteId);
+            $nome = self::nome($lote);
+
+            // Exemplares: ficam no acervo, fora dos lotes. O histórico do lote guarda a ordem de cada um.
+            $exemplares = $this->todas('SELECT id, codigo_individual, lote_ordem, liberacao_pendente FROM exemplares WHERE lote_id = ? ORDER BY lote_ordem, id FOR UPDATE', [$loteId]);
+            foreach ($exemplares as $x) {
+                $this->exemplares->eventoLote($loteId, (int)$x['id'], 'exemplar_fora_do_lote', $x['codigo_individual'] . ' (ordem ' . (int)$x['lote_ordem'] . ') ficou fora dos lotes: ' . $nome . ' apagado',
+                    $administradorId, ['lote_ordem' => $x['lote_ordem'] !== null ? (int)$x['lote_ordem'] : null]);
+            }
+            if ($exemplares) {
+                $this->pdo->exec('SET @bdp_excluir_lote = ' . (int)$loteId);
+                try {
+                    $this->executar('UPDATE exemplares SET lote_id = NULL, lote_ordem = NULL WHERE lote_id = ?', [$loteId]);
+                } finally {
+                    $this->pdo->exec('SET @bdp_excluir_lote = NULL');
+                }
+                // Fora dos lotes valem as regras gerais de liberação: quem já cumpre o preparo é liberado agora.
+                foreach ($exemplares as $x) {
+                    if ((int)$x['liberacao_pendente']) {
+                        $this->exemplares->concluirPreparo((int)$x['id'], $administradorId, null);
+                    }
+                }
+            }
+
+            $this->executar('UPDATE administradores SET lote_ativo_id = NULL WHERE lote_ativo_id = ?', [$loteId]);
+            $this->executar('UPDATE cadastro_lote_usuarios SET removido_em = NOW(), removido_por = ? WHERE lote_id = ? AND removido_em IS NULL', [$administradorId, $loteId]);
+            if ($previa['links_ativos'] > 0) {
+                $this->executar('UPDATE coleta_links SET revogado_em = NOW(), revogado_por = ? WHERE lote_id = ? AND revogado_em IS NULL', [$administradorId, $loteId]);
+            }
+            $this->executar("UPDATE cadastro_lotes SET status = 'excluido', excluido_em = NOW(), excluido_por = ?, exclusao_motivo = ? WHERE id = ?", [$administradorId, $motivo, $loteId]);
+
+            $quem = (string)$this->valor('SELECT nome FROM administradores WHERE id = ?', [$administradorId]);
+            $this->exemplares->eventoLote($loteId, null, 'lote_excluido', $nome . ' apagado' . ($quem !== '' ? ' por ' . $quem : '') . ' (estava em: ' . ExemplarService::rotuloStatusLote($lote['status']) . ')'
+                . ' · ' . count($exemplares) . ' exemplar(es) continuam no acervo, fora dos lotes' . ($motivo ? ' · ' . $motivo : ''),
+                $administradorId, ['status_anterior' => $lote['status'], 'motivo' => $motivo, 'previa' => $previa]);
+            $this->registrarAcao($administradorId, 'lote.excluir', 'lote', $loteId, ['numero' => (int)$lote['numero'], 'nome' => $lote['nome'] ?? null,
+                'status_anterior' => $lote['status'], 'motivo' => $motivo, 'exemplares' => array_column($exemplares, 'codigo_individual')]);
+            return $previa;
+        });
+    }
+
+    /** O texto digitado confere com "Lote 003" (sem diferenciar maiúsculas; "Lote 3" também vale)? */
+    public static function confirmacaoConfere(string $digitado, array $lote): bool
+    {
+        $d = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $digitado)));
+        if ($d === '') {
+            return false;
+        }
+        $n = (int)$lote['numero'];
+        return in_array($d, [mb_strtolower(self::nome($lote)), 'lote ' . $n], true);
     }
 
     // =================================================================

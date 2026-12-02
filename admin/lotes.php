@@ -144,7 +144,7 @@ admin_page_start('lotes', 'Histórico de Lotes', 'Inventário', 'Lotes de cadast
 <section class="adm-stats adm-stats--lotes" aria-label="Lotes por status">
     <?= fisico_stat('Total de lotes', $contagem['total'], 'Criados até hoje', 'layers', 'blue', $base) ?>
     <?php foreach (ExemplarService::STATUS_LOTE as $st => $rot): ?>
-        <?= fisico_stat($rot, $contagem[$st] ?? 0, $st === 'encerrado' ? 'Concluídos e preservados' : 'Lotes nesta etapa', ['aberto' => 'square-check', 'fechado' => 'lock', 'em_carimbagem' => 'stamp', 'aguardando_organizacao' => 'map-pin', 'encerrado' => 'archive'][$st], LOTE_TONS[$st], admin_url_filtros($base, ['status' => $st])) ?>
+        <?= fisico_stat($rot, $contagem[$st] ?? 0, $st === 'encerrado' ? 'Concluídos e preservados' : ($st === 'excluido' ? 'O trabalho ficou fora dos lotes' : 'Lotes nesta etapa'), ['aberto' => 'square-check', 'fechado' => 'lock', 'em_carimbagem' => 'stamp', 'aguardando_organizacao' => 'map-pin', 'encerrado' => 'archive', 'excluido' => 'trash-2'][$st], LOTE_TONS[$st], admin_url_filtros($base, ['status' => $st])) ?>
     <?php endforeach; ?>
 </section>
 

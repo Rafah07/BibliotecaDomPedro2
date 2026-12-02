@@ -865,6 +865,7 @@ final class ExemplarService
         'em_carimbagem' => 'Em carimbagem',
         'aguardando_organizacao' => 'Aguardando organização nas estantes',
         'encerrado' => 'Lote encerrado',
+        'excluido' => 'Lote apagado', // migração 260: some das listas; o trabalho fica fora dos lotes
     ];
 
     public static function rotuloStatusLote(string $status): string

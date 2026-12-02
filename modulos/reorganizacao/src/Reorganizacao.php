@@ -775,8 +775,9 @@ final class Reorganizacao
             $w[] = 'l.responsavel_id = ?';
             $p[] = $responsavel;
         }
+        $w[] = "c.status <> 'excluido'"; // lote apagado pelo administrador (migração 260): some das listas
         $lotes = $this->todas('SELECT l.*, a.nome AS responsavel_nome, c.numero AS cadastro_numero FROM reorg_lotes l JOIN administradores a ON a.id = l.responsavel_id
-                               JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY l.id DESC', $p);
+                               JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE ' . implode(' AND ', $w) . ' ORDER BY l.id DESC', $p);
         $saida = [];
         foreach ($lotes as $l) {
             $l['contadores'] = $this->contadores((int)$l['id']);
@@ -814,7 +815,7 @@ final class Reorganizacao
         if (!$periodo) {
             return $t;
         }
-        foreach ($this->todas('SELECT id FROM reorg_lotes WHERE periodo_id = ?', [$periodo['id']]) as $l) {
+        foreach ($this->todas("SELECT l.id FROM reorg_lotes l JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE l.periodo_id = ? AND c.status <> 'excluido'", [$periodo['id']]) as $l) {
             $c = $this->contadores((int)$l['id']);
             $t['previstos'] += $c['prevista'];
             foreach (['registrados', 'revisados', 'codigos', 'carimbados', 'conferidos', 'organizados', 'com_problema'] as $k) {
@@ -827,7 +828,7 @@ final class Reorganizacao
     /** Extensões de equipes dos lotes de um inventário (ids em reorg_lotes). @return list<int> */
     public function lotesDoInventario(int $inventarioId): array
     {
-        return array_map('intval', array_column($this->todas('SELECT l.id FROM reorg_lotes l JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE c.inventario_id = ? ORDER BY l.id', [$inventarioId]), 'id'));
+        return array_map('intval', array_column($this->todas("SELECT l.id FROM reorg_lotes l JOIN cadastro_lotes c ON c.id = l.cadastro_lote_id WHERE c.inventario_id = ? AND c.status <> 'excluido' ORDER BY l.id", [$inventarioId]), 'id'));
     }
 
     /**
@@ -1095,6 +1096,9 @@ final class Reorganizacao
             if ($lote['status'] !== 'concluido') {
                 throw new AcervoException('Só um lote concluído pode ser reaberto.');
             }
+            if ($this->valor('SELECT status FROM cadastro_lotes WHERE id = ?', [(int)$lote['cadastro_lote_id']]) === 'excluido') {
+                throw new AcervoException('Este lote foi apagado pelo administrador e não pode ser reaberto. Crie um lote novo.');
+            }
             $this->executar("UPDATE reorg_lotes SET status = 'em_andamento' WHERE id = ?", [$loteId]);
             $this->historico('lote_reaberto', self::nomeLote($lote) . ' reaberto · ' . $motivo, $loteId, null, $adminId);
         });
@@ -1126,6 +1130,9 @@ final class Reorganizacao
             $total = (int)$cad['total'];
             if ($cad['status'] === 'encerrado') {
                 throw new AcervoException('O lote permanente ligado a este lote já foi encerrado. Crie outro lote para os exemplares que faltam.');
+            }
+            if ($cad['status'] === 'excluido') {
+                throw new AcervoException('Este lote foi apagado pelo administrador.');
             }
             $status = $cad['status'];
             if ($total < $nova && in_array($status, ['fechado', 'em_carimbagem', 'aguardando_organizacao'], true)) {
@@ -1293,6 +1300,34 @@ final class Reorganizacao
      * todos têm estante, encerrado). Avisos do lote permanente não impedem a conclusão.
      * @return array{resumo: array, avisos: list<string>}
      */
+    /**
+     * O lote permanente foi apagado pelo administrador (LoteService::excluir, gancho lote.excluido, na
+     * mesma transação). A extensão das equipes é encerrada sem apagar nada: os registros do Grupo 1 que
+     * ainda não viraram exemplares continuam guardados como estavam (consulta e histórico), as
+     * atribuições terminam, os participantes são avisados e o histórico guarda quem apagou.
+     * Devolve quantos registros ainda não cadastrados ficaram guardados (ou null se o lote não tem equipes).
+     */
+    public function aoExcluirLotePermanente(int $cadastroLoteId, int $adminId, string $motivo = ''): ?array
+    {
+        $id = $this->valor('SELECT id FROM reorg_lotes WHERE cadastro_lote_id = ? FOR UPDATE', [$cadastroLoteId]);
+        if (!$id) {
+            return null;
+        }
+        $loteId = (int)$id;
+        $lote = $this->bloquearLote($loteId);
+        $guardados = (int)$this->valor("SELECT COUNT(*) FROM reorg_registros WHERE lote_id = ? AND status NOT IN ('cadastrado', 'descartado')", [$loteId]);
+        $this->executar('UPDATE reorg_registros SET editando_sessao_id = NULL, editando_admin_id = NULL, editando_ate = NULL WHERE lote_id = ?', [$loteId]);
+        $this->executar('UPDATE reorg_registro_exemplares SET reservado_sessao_id = NULL, reservado_ate = NULL WHERE lote_id = ?', [$loteId]);
+        if ($lote['status'] !== 'concluido') {
+            $this->executar("UPDATE reorg_lotes SET status = 'concluido', concluido_em = NOW(), concluido_por = ? WHERE id = ?", [$adminId, $loteId]);
+        }
+        $this->notificarParticipantesLote($loteId, 'lote_concluido', self::nomeLote($lote) . ' foi apagado pela administração. Aguarde um novo lote.');
+        $this->executar("UPDATE reorg_atribuicoes SET encerrada_em = NOW(), encerrada_por = ?, motivo_fim = 'lote_concluido' WHERE lote_id = ? AND encerrada_em IS NULL", [$adminId, $loteId]);
+        $this->historico('lote_apagado', self::nomeLote($lote) . ' apagado pelo administrador' . ($motivo !== '' ? ' · ' . $motivo : '')
+            . ($guardados ? ' · ' . $guardados . ' registro(s) ainda não cadastrado(s) ficaram guardados' : ''), $loteId, null, $adminId, ['registros_guardados' => $guardados]);
+        return ['registros_guardados' => $guardados];
+    }
+
     public function concluirLote(int $loteId, int $adminId): array
     {
         $avisos = [];

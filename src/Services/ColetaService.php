@@ -130,8 +130,8 @@ final class ColetaService
             throw new AcervoException('Este link expirou em ' . date('d/m/Y', strtotime($link['expira_em'])) . '. Peça um novo link à administração da biblioteca.');
         }
         $lote = $this->linha('SELECT * FROM cadastro_lotes WHERE id = ?', [(int)$link['lote_id']]);
-        if (!$lote) {
-            throw new AcervoException('Lote não encontrado.');
+        if (!$lote || $lote['status'] === 'excluido') {
+            throw new AcervoException($lote ? 'Este lote foi apagado pela administração da biblioteca.' : 'Lote não encontrado.');
         }
         $this->executar('UPDATE coleta_links SET ultimo_uso_em = NOW() WHERE id = ?', [(int)$link['id']]);
         $link['id'] = (int)$link['id'];

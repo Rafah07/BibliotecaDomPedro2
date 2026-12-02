@@ -277,6 +277,10 @@ a.adm-stat--action:hover, a.adm-stat--action:focus-visible { border-color: var(-
     .adm-lote-janela__rodape > *, .adm-lote-janela__rodape .adm-button { width: 100%; justify-content: center; }
 }
 
+/* Apagar um lote já iniciado (página do lote) */
+.adm-zona-perigo { border-color: #fecaca; }
+.adm-zona-perigo > summary { color: #b91c1c; }
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :where(html[data-tema="escuro"]) a.adm-stat--action { color: inherit; }
@@ -362,4 +366,6 @@ a.adm-stat--action:hover, a.adm-stat--action:focus-visible { border-color: var(-
     :where(html[data-tema="escuro"]) .adm-lote-janela__bloco { border-color: #313b49; background-color: #161c24; background-image: none; }
     :where(html[data-tema="escuro"]) .adm-lote-janela__bloco h3 { color: #a1c4f0; }
     :where(html[data-tema="escuro"]) .adm-lote-janela .adm-modal__close { border-color: currentcolor; background-color: transparent; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-zona-perigo { border-color: #582a2a; }
+    :where(html[data-tema="escuro"]) .adm-zona-perigo > summary { color: #ec8383; }
 }
