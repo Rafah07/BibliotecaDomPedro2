@@ -5,7 +5,10 @@ administrador pode terminar o lote com os livros que já foram registrados.
 
 ## Onde fica
 
-Reorganização do Acervo → abra o lote → **Visão geral** → quadro **Concluir lote** →
+Atalho: na lista de lotes do inventário (Inventário → Lotes), logo abaixo do nome do lote, clique em
+**Finalizar lote** (ou **Apagar lote**). No topo da página do lote também há o botão **Finalizar lote**.
+
+O botão fica na **Visão geral** do lote, no quadro **Concluir ou finalizar o lote** →
 **Finalizar o lote agora** → botão **Finalizar com N livro(s)** (o motivo é opcional).
 
 O botão aparece enquanto o lote não foi concluído e já tem pelo menos um livro registrado. Um lote

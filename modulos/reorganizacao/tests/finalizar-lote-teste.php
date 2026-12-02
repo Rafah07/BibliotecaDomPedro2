@@ -143,4 +143,13 @@ confere('4. o formulário finaliza o lote', $s === 303 && (int)$val('SELECT quan
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/lote.php?id=' . $l4);
 confere('4. depois a página abre e mostra a mensagem', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'Lote finalizado com 1 livro(s) (eram previstos 6)'));
 
+[$s, $html] = $nav->ir('admin/inventario-lotes.php?id=' . $invId);
+$cad3 = (int)$val('SELECT cadastro_lote_id FROM reorg_lotes WHERE id = ?', [$l3]);
+confere('4. lista de lotes do inventário tem atalhos "Finalizar lote" e "Apagar lote" ao lado do nome', $s === 200 && teste_sem_erro_tecnico($html)
+    && str_contains($html, e(reorg_url('admin/lote.php?id=' . $l3) . '&aba=visao#finalizar')) && str_contains($html, e(admin_url('lote') . '?id=' . $cad3 . '&apagar=1#apagar')));
+confere('4. lote concluído não mostra os atalhos', !str_contains($html, e(reorg_url('admin/lote.php?id=' . $l1) . '&aba=visao#finalizar')));
+[$s, $html] = $nav->ir('modulos/reorganizacao/admin/lote.php?id=' . $l3);
+confere('4. topo do lote tem "Finalizar lote" e "Apagar lote"; quadro com âncora #finalizar', $s === 200 && str_contains($html, '#finalizar') && str_contains($html, 'id="finalizar"') && str_contains($html, 'Apagar lote')
+    && str_contains($html, 'Ainda não há livros registrados'));
+
 teste_resultado();

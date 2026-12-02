@@ -53,7 +53,12 @@ admin_page_start('inventario', 'Lotes: ' . $inv['titulo'], 'Inventário', 'Lotes
                 <tr>
                     <td class="adm-td-title"><a class="adm-link" href="<?= e($url) ?>"><strong><?= e(lote_nome_completo($l)) ?></strong></a>
                         <?php if ($l['prazo']): ?><small class="adm-block-muted">Prazo: <?= e(admin_data_hora($l['prazo'], false)) ?></small><?php endif; ?>
-                        <?= modulo_gancho_html('lote.linha', $l) ?></td>
+                        <?= modulo_gancho_html('lote.linha', $l) ?>
+                        <?php $atalhos = modulo_gancho_html('lote.atalhos', $l);
+                        if (auth_pode('lotes.gerenciar') && !in_array($l['status'], ['encerrado', 'excluido'], true)) {
+                            $atalhos .= '<a class="adm-link lote-atalho lote-atalho--perigo" href="' . e(admin_url('lote') . '?id=' . (int)$l['id'] . '&apagar=1#apagar') . '">' . icon('trash-2') . ' Apagar lote</a>';
+                        } ?>
+                        <?= $atalhos !== '' ? '<span class="lote-atalhos">' . $atalhos . '</span>' : '' ?></td>
                     <td data-label="Responsável" class="adm-td-sec"><?= e($l['responsavel_nome'] ?? '—') ?><?= $l['participantes'] ? '<small class="adm-block-muted">' . e($l['participantes']) . '</small>' : '' ?></td>
                     <td data-label="Previstos"><?= $l['capacidade'] !== null ? fisico_numero((int)$l['capacidade']) : '—' ?></td>
                     <td data-label="Cadastrados"><?= fisico_numero((int)$l['exemplares']) ?></td>
