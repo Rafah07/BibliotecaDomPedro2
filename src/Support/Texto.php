@@ -87,7 +87,10 @@ final class Texto
     /** Palavras que indicam entidade (não pessoa): "BRASIL, MINISTÉRIO DA EDUCAÇÃO" não é invertido. */
     private const AUTOR_ENTIDADE = ['ministerio', 'secretaria', 'governo', 'instituto', 'universidade', 'editora', 'fundacao', 'associacao', 'conselho',
         'departamento', 'escola', 'colegio', 'faculdade', 'biblioteca', 'museu', 'centro', 'sociedade', 'comissao', 'congresso', 'prefeitura', 'estado',
-        'brasil', 'ltda', 'companhia', 'cia', 'org', 'orgs', 'coord', 'ed', 'eds', 'trad', 'ilustr', 'et', 'al'];
+        'brasil', 'ltda', 'companhia', 'cia', 'org', 'orgs', 'coord', 'ed', 'eds', 'trad', 'ilustr', 'et', 'al', 'pe', 'padre', 'frei', 'sir', 'dom', 'scj'];
+    /** Fim de sobrenome composto ("MELO NETO, JOÃO CABRAL DE") e partículas no início ("DEL PRIORE, MARY"). */
+    private const AUTOR_SUFIXO = ['neto', 'filho', 'junior', 'jr', 'sobrinho'];
+    private const AUTOR_PARTICULA = ['de', 'del', 'della', 'da', 'di', 'do', 'dos', 'das', 'van', 'von', 'le', 'la'];
 
     /**
      * Nome do autor na ordem natural: "CUNHA, CECÍLIA" → "CECÍLIA CUNHA" (e em maiúsculas).
@@ -114,7 +117,17 @@ final class Texto
             $palavras = fn (string $x) => preg_split('/[\s.]+/u', self::semAcento(mb_strtolower($x, 'UTF-8')), -1, PREG_SPLIT_NO_EMPTY);
             $ps = $palavras($sobrenome);
             $pp = $palavras($prenome);
-            if ($ps && $pp && count($ps) <= 4 && count($pp) <= 5 && !array_intersect(array_merge($ps, $pp), self::AUTOR_ENTIDADE)) {
+            // Dois nomes completos separados por vírgula ("JOSÉ LUIS NEIMBERG, CLÁUDIO TOMANINI") são
+            // dois autores, não um nome invertido: só inverte quando o lado de antes é claramente sobrenome.
+            $doisNomes = count($ps) >= 2 && count($pp) >= 2
+                && !((in_array(end($ps), self::AUTOR_SUFIXO, true) && !in_array(end($pp), self::AUTOR_SUFIXO, true)) || in_array($ps[0], self::AUTOR_PARTICULA, true));
+            // "BALDASSARE E CRISTOVÃO" é lista de pessoas; "COSTA E" no fim é parte de "COSTA E SILVA".
+            $doisNomes = $doisNomes || in_array('e', $ps, true) || in_array('e', array_slice($pp, 0, -1), true);
+            if ($ps && $pp && count($ps) <= 4 && count($pp) <= 5 && !$doisNomes && !preg_match('/\s[-–:]\s/u', $nome) && !array_intersect(array_merge($ps, $pp), self::AUTOR_ENTIDADE)) {
+                // "FERREIRA, FÁBIO." → "FÁBIO FERREIRA" (o ponto final só fica quando é abreviação: "J.")
+                if (preg_match('/\p{L}{3,}\.$/u', $prenome)) {
+                    $prenome = rtrim($prenome, '.');
+                }
                 $nome = $prenome . ' ' . $sobrenome;
             }
         }
