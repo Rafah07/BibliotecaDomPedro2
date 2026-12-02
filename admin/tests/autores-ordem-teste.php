@@ -25,7 +25,10 @@ $val = fn (string $sql, array $p = []) => db_query($sql, $p)->fetchColumn();
 echo "\n1. Texto::nomeAutor\n";
 $casos = ['Cunha, Cecilia' => 'CECILIA CUNHA', 'MEIRELES, Cecília' => 'CECÍLIA MEIRELES', 'Cecília Meireles' => 'CECÍLIA MEIRELES', 'Assis, Machado de' => 'MACHADO DE ASSIS',
     'ANDRADE, Carlos Drummond de' => 'CARLOS DRUMMOND DE ANDRADE', 'SOUZA, Maria (org.)' => 'MARIA SOUZA (ORG.)', 'CUNHA,CECILIA' => 'CECILIA CUNHA',
-    'BRASIL, Ministério da Educação' => 'BRASIL, MINISTÉRIO DA EDUCAÇÃO', 'A, B, C' => 'A, B, C', 'Lobato, Monteiro 1920' => 'LOBATO, MONTEIRO 1920'];
+    'BRASIL, Ministério da Educação' => 'BRASIL, MINISTÉRIO DA EDUCAÇÃO', 'MELO NETO, João Cabral de' => 'JOÃO CABRAL DE MELO NETO', 'DEL PRIORE, Mary' => 'MARY DEL PRIORE',
+    'SILVA, Paulo Pitaluga Costa e' => 'PAULO PITALUGA COSTA E SILVA', 'FERREIRA, Fábio.' => 'FÁBIO FERREIRA', 'BRAGA, Antonio C.' => 'ANTONIO C. BRAGA',
+    'José Luis Neimberg, Cláudio Tomanini' => 'JOSÉ LUIS NEIMBERG, CLÁUDIO TOMANINI', 'A.L. MACHADO NETO, ZAHILÉ MACHADO NETO' => 'A.L. MACHADO NETO, ZAHILÉ MACHADO NETO',
+    'Moacyr Scliar, Rubem Fonseca e Ana Miranda' => 'MOACYR SCLIAR, RUBEM FONSECA E ANA MIRANDA', 'PE. LÉO, SCJ' => 'PE. LÉO, SCJ', 'A, B, C' => 'A, B, C', 'Lobato, Monteiro 1920' => 'LOBATO, MONTEIRO 1920'];
 foreach ($casos as $de => $para) {
     confere("1. “{$de}” → “{$para}”", Texto::nomeAutor($de) === $para, (string)Texto::nomeAutor($de));
 }
