@@ -19,6 +19,12 @@ if ($busca !== '') {
     $b = Texto::semAcento(mb_strtolower($busca, 'UTF-8'));
     $paraGuardar = array_values(array_filter($paraGuardar, fn ($x) => str_contains(Texto::semAcento(mb_strtolower($x['codigo_individual'] . ' ' . $x['titulo'] . ' ' . ($x['autores'] ?? '') . ' ' . ($x['editora'] ?? ''), 'UTF-8')), $b)));
 }
+// Prateleiras agrupadas por estante, para a escolha da marcação em lote.
+$opcoesPorEstante = '';
+foreach (array_reduce($prateleiras, function ($g, $p) { $g[$p['grupo']][] = $p; return $g; }, []) as $estante => $lista) {
+    $opcoesPorEstante .= '<optgroup label="' . e((string)$estante) . '">' . reorg_opcoes($lista, null, 'id', 'prateleira') . '</optgroup>';
+}
+$colunas = 7 + ($prateleiras ? 1 : 0);
 ?>
 <section class="adm-card reorg-g1-topo">
     <div class="reorg-g1-topo__lote">
@@ -36,13 +42,25 @@ if ($busca !== '') {
         <h2>Livros para colocar na estante <span class="adm-tabs__count"><?= count($paraGuardar) ?></span></h2>
         <?= admin_pesquisa_local('#para-estante', 'Código BDP, título, autor ou editora...', 'Procurar na lista', 'reorg-busca') ?>
     </div>
-    <p class="adm-field__hint">Guarde o livro na estante e clique em “Colocado na estante”. Não é preciso digitar o código BDP. Marcou o livro errado? Use “Desfazer” na lista de colocados.</p>
+    <p class="adm-field__hint">Guarde o livro na estante e clique em “Colocado na estante”. Não é preciso digitar o código BDP. Vários livros na mesma estante? Marque as caixinhas e use “Colocar selecionados na estante”. Marcou o livro errado? Use “Desfazer” na lista de colocados.</p>
+    <?php if ($paraGuardar): ?>
+    <div class="reorg-g4-lote" data-reorg-estante-lote hidden>
+        <strong><span data-reorg-sel-total>0</span> selecionado(s)</strong>
+        <?php if ($prateleiras): ?>
+        <label class="adm-field reorg-g4-lote__campo"><span class="adm-field__label">Estante / prateleira</span>
+            <select class="adm-select adm-select--sm" data-reorg-lote-prateleira><option value="">— sem prateleira —</option><?= $opcoesPorEstante ?></select></label>
+        <?php endif; ?>
+        <button type="button" class="adm-button adm-button--sm adm-button--primary" data-reorg-estante-varios <?= $etapaPausada ? 'disabled' : '' ?>><?= icon('check') ?> Colocar selecionados na estante</button>
+        <button type="button" class="adm-button adm-button--sm" data-reorg-sel-limpar>Limpar seleção</button>
+    </div>
+    <?php endif; ?>
     <div class="adm-table-wrap adm-table-wrap--flush"><table class="adm-table reorg-planilha" data-reorg-lista id="para-estante">
-        <thead><tr><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><?php if ($prateleiras): ?><th>Prateleira (opcional)</th><?php endif; ?><th>Ações</th></tr></thead>
+        <thead><tr><th class="reorg-sel"><?php if ($paraGuardar): ?><input type="checkbox" class="adm-checkbox" data-reorg-sel-todos aria-label="Selecionar todos os livros da lista (respeita a pesquisa)" title="Selecionar todos"><?php endif; ?></th><th>Código BDP</th><th>Título</th><th>Autor</th><th>Editora</th><th>Edição</th><?php if ($prateleiras): ?><th>Prateleira (opcional)</th><?php endif; ?><th>Ações</th></tr></thead>
         <tbody>
-        <?php if (!$paraGuardar): ?><tr><td colspan="<?= $prateleiras ? 7 : 6 ?>" class="adm-table__muted"><?= $busca !== '' ? 'Nada encontrado nesta pesquisa.' : 'Nenhum livro aguardando a estante — aguardando novos exemplares do Grupo 3.' ?></td></tr><?php endif; ?>
+        <?php if (!$paraGuardar): ?><tr><td colspan="<?= $colunas ?>" class="adm-table__muted"><?= $busca !== '' ? 'Nada encontrado nesta pesquisa.' : 'Nenhum livro aguardando a estante — aguardando novos exemplares do Grupo 3.' ?></td></tr><?php endif; ?>
         <?php foreach ($paraGuardar as $x): ?>
             <tr data-reorg-item data-id="<?= (int)$x['id'] ?>">
+                <td class="reorg-sel"><input type="checkbox" class="adm-checkbox" data-reorg-sel value="<?= (int)$x['id'] ?>" aria-label="Selecionar <?= e($x['codigo_individual']) ?>"></td>
                 <td class="reorg-codigo"><?= e($x['codigo_individual']) ?></td>
                 <td><?= e($x['titulo']) ?><?= (int)$x['problema_aberto'] ? '<br><span class="adm-status adm-tone--red">com problema</span>' : '' ?></td>
                 <td><?= e((string)$x['autores']) ?></td>

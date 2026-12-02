@@ -129,9 +129,20 @@ $et->colocarNaEstante($S['duda'], (int)$ex[1]['id']);
 $et->desfazerEstante($A4, (int)$ex[1]['id']);
 confere('3. o administrador revisa e desfaz a marcação da participante', $r->contadores($lote)['organizados'] === 1
     && $num("SELECT COUNT(*) FROM reorg_historico WHERE lote_id = ? AND acao = 'organizacao_desfeita' AND administrador_id = ?", [$lote, $aux]) === 1);
-foreach ([1, 2, 3] as $i) {
-    $et->colocarNaEstante($A4, (int)$ex[$i]['id'], $prat[1]);
-}
+// Vários de uma vez (seleção na lista): mesma prateleira para todos; os recusados não travam os outros.
+confere('3. vários: prateleira inexistente recusa a marcação inteira', $recusa(fn () => $et->colocarVariosNaEstante($A4, [(int)$ex[1]['id']], 999999)) !== null && $r->contadores($lote)['organizados'] === 1);
+confere('3. vários: seleção vazia é recusada', $recusa(fn () => $et->colocarVariosNaEstante($A4, [])) !== null);
+$v = $et->colocarVariosNaEstante($A4, [(int)$ex[0]['id'], (int)$ex[1]['id'], (int)$ex[2]['id'], (int)$ex[3]['id'], (int)$ex[3]['id'], 999999], $prat[1]);
+confere('3. vários: 3 colocados, o já colocado e o inexistente voltam como erro', count($v['codigos']) === 3 && count($v['erros']) === 2
+    && str_contains($v['erros'][0]['erro'], 'já foi colocado'), json_encode($v, JSON_UNESCAPED_UNICODE));
+confere('3. vários: todos na prateleira escolhida, com usuário e hora', $num('SELECT COUNT(*) FROM exemplares WHERE localizacao_id = ? AND id IN (?, ?, ?)', [$prat[1], $ex[1]['exemplar_id'], $ex[2]['exemplar_id'], $ex[3]['exemplar_id']]) === 3
+    && $num("SELECT COUNT(*) FROM reorg_registro_exemplares WHERE id IN (?, ?, ?) AND organizado_em IS NOT NULL AND organizado_nome = 'Auxiliar Fictício (administrador)'", [$ex[1]['id'], $ex[2]['id'], $ex[3]['id']]) === 3);
+confere('3. vários: um registro no histórico para cada livro', $num("SELECT COUNT(*) FROM reorg_historico WHERE lote_id = ? AND acao = 'organizacao' AND administrador_id = ?", [$lote, $aux]) >= 4);
+$et->desfazerEstante($A4, (int)$ex[2]['id']);
+confere('3. vários: cada livro continua com o seu Desfazer (volta para a localização anterior)', $r->contadores($lote)['organizados'] === 3
+    && $val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$ex[2]['exemplar_id']]) !== (string)$prat[1]);
+$v = $et->colocarVariosNaEstante($A4, [(int)$ex[2]['id']], $prat[1]);
+confere('3. vários: o desfeito pode ser marcado de novo', count($v['codigos']) === 1 && !$v['erros']);
 $c = $r->contadores($lote);
 confere('3. com o administrador, o lote chega a 100% organizado', $c['organizados'] === 4 && $c['percentual'] === 100, json_encode($c));
 confere('3. "Colocado na estante" com o nome do administrador', $num("SELECT COUNT(*) FROM reorg_registro_exemplares WHERE lote_id = ? AND organizado_nome = 'Auxiliar Fictício (administrador)' AND organizado_sessao_id IS NULL", [$lote]) === 4);
@@ -189,8 +200,15 @@ confere('5. API: carimbar', $s === 200 && !empty(json_decode($json, true)['codig
 confere('5. API: encaminhar ao Grupo 4', $s === 200 && (json_decode($json, true)['exemplares'] ?? 0) === 1, $json);
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/etapas.php?etapa=grupo4&lote=' . $lote2);
 confere('5. G4: lista com "Colocado na estante"', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'data-reorg-estante="' . $rex . '"'));
+confere('5. G4: caixinhas de seleção, "selecionar todos" e escolha de estante/prateleira para vários', str_contains($html, 'data-reorg-sel value="' . $rex . '"') && str_contains($html, 'data-reorg-sel-todos')
+    && str_contains($html, 'data-reorg-estante-varios') && str_contains($html, 'data-reorg-lote-prateleira') && str_contains($html, '<optgroup'));
 [$s, $json] = $api('grupo4', ['acao' => 'estante', 'id' => (string)$rex, 'localizacao_id' => (string)$prat[0]]);
 confere('5. API: colocado na estante, progresso do lote em 100%', $s === 200 && $r->contadores($lote2)['organizados'] === 1, $json);
+[$s, $json] = $api('grupo4', ['acao' => 'desfazer_estante', 'id' => (string)$rex]);
+[$s, $json] = $api('grupo4', ['acao' => 'estante_lote', 'ids' => [(string)$rex], 'localizacao_id' => (string)$prat[1]]);
+$j = json_decode($json, true);
+confere('5. API: "Colocar selecionados na estante" (vários de uma vez)', $s === 200 && !empty($j['ok']) && count($j['codigos'] ?? []) === 1 && $r->contadores($lote2)['organizados'] === 1
+    && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = (SELECT exemplar_id FROM reorg_registro_exemplares WHERE id = ?)', [$rex]) === $prat[1], $json);
 confere('5. histórico das ações pela página com o administrador', $num('SELECT COUNT(*) FROM reorg_historico WHERE lote_id = ? AND administrador_id = ? AND sessao_id IS NULL', [$lote2, $aux]) >= 4);
 [$s, $html] = $nav->ir('modulos/reorganizacao/admin/etapas.php?etapa=grupo2&lote=' . $lote2);
 confere('5. G2: leva à revisão do lote', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'Abrir a revisão do lote'));

@@ -98,7 +98,7 @@
       falhas = 0;
       if (indicador) { indicador.textContent = 'Conectado'; indicador.setAttribute('data-estado', 'salvo'); }
       mostrarNotificacoes(j.notificacoes || []);
-      if (j.assinatura && assinatura && j.assinatura !== assinatura && !formPendente() && modal.hidden) {
+      if (j.assinatura && assinatura && j.assinatura !== assinatura && !formPendente() && modal.hidden && !document.querySelector('[data-reorg-sel]:checked')) {
         window.location.reload(); // lotes atribuídos, retirados, pausados ou troca de equipe: aparecem sozinhos
       }
     }).catch(function () {
@@ -356,6 +356,64 @@
       });
     });
   });
+  // Vários livros de uma vez: caixinhas na lista, "selecionar todos" (só os que a pesquisa mostra)
+  // e uma estante/prateleira para todos. Cada livro fica registrado como no botão individual.
+  var barraLote = document.querySelector('[data-reorg-estante-lote]');
+  var selTodos = document.querySelector('[data-reorg-sel-todos]');
+  if (barraLote) {
+    var caixas = function () { return Array.prototype.slice.call(document.querySelectorAll('[data-reorg-sel]')); };
+    var visivel = function (cx) { var tr = cx.closest('tr'); return !tr || !tr.classList.contains('pq-oculto'); };
+    var marcadas = function () { return caixas().filter(function (cx) { return cx.checked && visivel(cx); }); };
+    var atualizarSel = function () {
+      var vis = caixas().filter(visivel);
+      var n = marcadas().length;
+      caixas().forEach(function (cx) { var tr = cx.closest('tr'); if (tr) { tr.classList.toggle('is-selecionado', cx.checked && visivel(cx)); } });
+      barraLote.hidden = n === 0;
+      barraLote.querySelector('[data-reorg-sel-total]').textContent = n;
+      if (selTodos) {
+        selTodos.checked = vis.length > 0 && n === vis.length;
+        selTodos.indeterminate = n > 0 && n < vis.length;
+      }
+    };
+    document.addEventListener('change', function (ev) { if (ev.target.matches('[data-reorg-sel]')) { atualizarSel(); } });
+    if (selTodos) {
+      selTodos.addEventListener('change', function () {
+        var marcar = selTodos.checked;
+        caixas().forEach(function (cx) { if (visivel(cx)) { cx.checked = marcar; } });
+        atualizarSel();
+      });
+    }
+    // A pesquisa da lista esconde linhas: o que ficou escondido não entra na seleção.
+    var campoPesq = document.querySelector('[data-pesquisa-local="#para-estante"]');
+    if (campoPesq) { campoPesq.addEventListener('input', function () { setTimeout(atualizarSel, 200); }); }
+    document.addEventListener('click', function (ev) { if (ev.target.closest('.pq-limpar, .pq-status__limpar')) { setTimeout(atualizarSel, 50); } });
+    barraLote.querySelector('[data-reorg-sel-limpar]').addEventListener('click', function () {
+      caixas().forEach(function (cx) { cx.checked = false; }); atualizarSel();
+    });
+    var btVarios = barraLote.querySelector('[data-reorg-estante-varios]');
+    btVarios.addEventListener('click', function () {
+      var ids = marcadas().map(function (cx) { return cx.value; });
+      if (!ids.length) { return; }
+      var selP = barraLote.querySelector('[data-reorg-lote-prateleira]');
+      var local = selP && selP.value ? selP.options[selP.selectedIndex] : null;
+      var onde = local ? ' em ' + (local.parentNode.label ? local.parentNode.label + ' · ' : '') + local.textContent : ' (sem prateleira)';
+      confirmar('Marcar ' + ids.length + ' livro(s) como colocados na estante' + onde + '? Cada um poderá ser desfeito depois na lista de colocados.', 'Colocar na estante').then(function (sim) {
+        if (!sim) { return; }
+        btVarios.disabled = true;
+        post({ acao: 'estante_lote', ids: ids, localizacao_id: selP ? selP.value : '' }).then(function (j) {
+          if (!j.ok) { btVarios.disabled = false; toast(j.erro, 'erro'); return; }
+          var feitos = (j.codigos || []).length;
+          var erros = j.erros || [];
+          if (feitos) { toast(feitos + ' livro(s) colocados na estante.'); }
+          if (erros.length) {
+            toast(erros.length + ' não foram marcados: ' + erros.slice(0, 3).map(function (e) { return e.erro; }).join(' · ') + (erros.length > 3 ? ' ...' : ''), 'erro');
+          }
+          setTimeout(function () { window.location.reload(); }, erros.length ? 2500 : 700);
+        });
+      });
+    });
+    atualizarSel();
+  }
   // "Desfazer": pede um segundo clique para confirmar (marcação acidental).
   document.querySelectorAll('[data-reorg-desfazer-estante]').forEach(function (bt) {
     var original = bt.innerHTML;

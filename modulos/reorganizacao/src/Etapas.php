@@ -283,6 +283,44 @@ final class Etapas
         });
     }
 
+    /** Máximo de exemplares numa marcação em lote (uma página de trabalho). */
+    public const ESTANTE_LOTE_MAXIMO = 300;
+
+    /**
+     * "Colocado na estante" para vários exemplares de uma vez (seleção na lista do Grupo 4), todos na
+     * mesma prateleira (ou sem prateleira). Cada exemplar passa pelas mesmas regras e pelo mesmo registro
+     * de colocarNaEstante (usuário, hora, histórico e Desfazer individual). Um exemplar recusado (já
+     * colocado por outra pessoa, de outro lote...) não impede os demais: volta na lista de erros.
+     *
+     * @param int[] $rexIds
+     * @return array{codigos: string[], erros: array<int, array{id: int, erro: string}>}
+     */
+    public function colocarVariosNaEstante(array $sessao, array $rexIds, ?int $localizacaoId = null): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $rexIds), fn ($i) => $i > 0)));
+        if (!$ids) {
+            throw new AcervoException('Selecione pelo menos um livro.');
+        }
+        if (count($ids) > self::ESTANTE_LOTE_MAXIMO) {
+            throw new AcervoException('Selecione no máximo ' . self::ESTANTE_LOTE_MAXIMO . ' livros de cada vez.');
+        }
+        if ($localizacaoId !== null && !$this->linha('SELECT id FROM localizacoes WHERE id = ? AND ativa = 1 AND estante_id IS NOT NULL', [$localizacaoId])) {
+            throw new AcervoException('Prateleira não encontrada.');
+        }
+        $codigos = [];
+        $erros = [];
+        foreach ($ids as $id) {
+            try {
+                $codigos[] = $this->colocarNaEstante($sessao, $id, $localizacaoId);
+            } catch (SessaoEncerradaException $e) {
+                throw $e;
+            } catch (AcervoException $e) {
+                $erros[] = ['id' => $id, 'erro' => $e->getMessage()];
+            }
+        }
+        return ['codigos' => $codigos, 'erros' => $erros];
+    }
+
     /**
      * Desfaz um "Colocado na estante" marcado por engano: o exemplar volta para a lista do Grupo 4.
      * Se a marcação foi direta (sem a conferência por código), a conferência feita junto também é
@@ -420,7 +458,7 @@ final class Etapas
     /** Prateleiras ativas (para o Grupo 4 escolher, quando houver). */
     public function prateleiras(): array
     {
-        return $this->todas("SELECT id, CONCAT_WS(' · ', setor, estante, prateleira) AS rotulo FROM localizacoes WHERE ativa = 1 AND estante_id IS NOT NULL ORDER BY setor, estante, ordem, prateleira LIMIT 2000");
+        return $this->todas("SELECT id, CONCAT_WS(' · ', setor, estante, prateleira) AS rotulo, CONCAT_WS(' · ', NULLIF(setor, ''), estante) AS grupo, prateleira FROM localizacoes WHERE ativa = 1 AND estante_id IS NOT NULL ORDER BY setor, estante, ordem, prateleira LIMIT 2000");
     }
 
     /** Avisa os administradores quando uma etapa não tem mais nada pendente no lote (sem repetir). */
