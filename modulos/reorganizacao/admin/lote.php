@@ -148,6 +148,7 @@ reorg_admin_inicio('lotes', $nomeLote, [[$nomeLote, $aba === 'visao' ? null : $b
         <?php endif; ?>
         <a class="adm-button adm-button--sm" href="<?= e(reorg_url('admin/historico.php?lote_id=' . $id . '&exportar=csv')) ?>"><?= icon('download') ?> Exportar histórico</a>
         <?php if (auth_pode('lotes.gerenciar') && !in_array($lote['cadastro_status'], ['encerrado', 'excluido'], true)): ?>
+            <?php if ($lote['status'] !== 'concluido'): ?><a class="adm-button adm-button--sm" href="<?= e($urlAba('visao')) ?>#finalizar"><?= icon('flag') ?> Finalizar lote</a><?php endif; ?>
             <a class="adm-button adm-button--sm adm-button--danger-text" href="<?= e(admin_url('lote') . '?id=' . (int)$lote['cadastro_lote_id'] . '&apagar=1#apagar') ?>"><?= icon('trash-2') ?> Apagar lote</a>
         <?php endif; ?>
     </div>
@@ -213,8 +214,8 @@ if ($aba === 'visao'):
         <h3>Conservação registrada</h3>
         <p>Excelente <strong><?= $c['excelente'] ?></strong> · Regular <strong><?= $c['regular'] ?></strong> · Ruim <strong><?= $c['ruim'] ?></strong></p>
     </section>
-    <section class="adm-card adm-panel">
-        <div class="adm-panel__header"><h2>Concluir lote</h2></div>
+    <section class="adm-card adm-panel" id="finalizar">
+        <div class="adm-panel__header"><h2>Concluir ou finalizar o lote</h2></div>
         <?php if ($lote['status'] === 'concluido'): ?>
             <p>Lote concluído em <?= e(admin_data_hora($lote['concluido_em'])) ?>.</p>
         <?php elseif ($impedimentos): ?>
@@ -227,6 +228,8 @@ if ($aba === 'visao'):
                 <label class="adm-field"><span class="adm-field__label">Motivo (opcional)</span><input class="adm-input" name="motivo" maxlength="200" placeholder="Ex.: a estante tinha menos livros"></label>
                 <button class="adm-button adm-button--sm adm-button--primary" type="submit" data-reorg-confirmar="<?= e('Finalizar o lote com ' . (int)$c['registrados'] . ' livro(s)? Depois disso não entram mais livros neste lote.') ?>"><?= icon('flag') ?> Finalizar com <?= (int)$c['registrados'] ?> livro(s)</button>
             </form>
+            <?php else: ?>
+            <p class="adm-field__hint">Ainda não há livros registrados. Para desistir deste lote, use “Apagar lote” no topo da página.</p>
             <?php endif; ?>
         <?php else: ?>
             <p>Todas as etapas foram concluídas para os <?= $c['prevista'] ?> exemplares.</p>

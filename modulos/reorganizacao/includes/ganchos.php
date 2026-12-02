@@ -328,6 +328,18 @@ modulo_gancho_registrar('lote.linha', function (array $lote): string {
         . ' · G1 ' . $c['registrados'] . '/' . $c['prevista'] . ' · G4 ' . $c['organizados'] . '</small>';
 });
 
+// Lista de lotes do inventário: atalho direto para "Finalizar o lote agora" (antes da quantidade prevista).
+modulo_gancho_registrar('lote.atalhos', function (array $lote): string {
+    if (!auth_pode('lotes.gerenciar')) {
+        return '';
+    }
+    $rl = reorg()->loteDoCadastro((int)$lote['id']);
+    if (!$rl || $rl['status'] === 'concluido' || in_array($lote['status'], ['encerrado', 'excluido'], true)) {
+        return '';
+    }
+    return '<a class="adm-link lote-atalho" href="' . e(reorg_url('admin/lote.php?id=' . (int)$rl['id']) . '&aba=visao#finalizar') . '">' . icon('flag') . ' Finalizar lote</a>';
+});
+
 // Página permanente do lote: abas das equipes (o relatório e a Planilha BDP continuam aqui).
 modulo_gancho_registrar('lote.painel', function (array $lote): string {
     $rl = reorg()->loteDoCadastro((int)$lote['id']);
