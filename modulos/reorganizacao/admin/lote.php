@@ -86,6 +86,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'concluir':
                 $x = $r->concluirLote($id, $adminId);
                 return 'Lote concluído. ' . implode(' ', $x['avisos']);
+            case 'finalizar_antes':
+                $x = $r->finalizarAntes($id, $adminId, (string)($_POST['motivo'] ?? ''));
+                $txt = 'Lote finalizado com ' . $x['quantidade'] . ' livro(s)' . ($x['de'] !== $x['quantidade'] ? ' (eram previstos ' . $x['de'] . ')' : '') . '. ';
+                return $x['concluido'] ? $txt . 'Todas as etapas já estavam feitas: lote concluído. ' . implode(' ', $x['avisos'])
+                    : $txt . 'Não entram mais livros. Os que já estão no lote seguem nas etapas; quando terminarem, clique em “Concluir lote”. Falta: ' . implode(' ', $x['falta']);
             case 'pendencia':
                 $r->registrarPendencia($id, (string)$_POST['tipo'], (string)($_POST['descricao'] ?? ''), (string)($_POST['grupo'] ?? 'grupo2'), null, $adminId);
                 return 'Pendência registrada.';
@@ -215,6 +220,14 @@ if ($aba === 'visao'):
         <?php elseif ($impedimentos): ?>
             <p>A conclusão fica disponível quando todos os exemplares do lote passarem por todas as etapas. Falta:</p>
             <ul><?php foreach ($impedimentos as $i): ?><li><?= e($i) ?></li><?php endforeach; ?></ul>
+            <?php if ($c['registrados'] > 0): ?>
+            <form method="post" class="reorg-form reorg-finalizar"><?= csrf_campo() ?><input type="hidden" name="aba" value="visao"><input type="hidden" name="acao" value="finalizar_antes">
+                <h3>Finalizar o lote agora</h3>
+                <p>Termina o lote com os <strong><?= (int)$c['registrados'] ?></strong> livro(s) já registrados<?= $c['registrados'] < $c['prevista'] ? ', sem esperar os ' . (int)$c['prevista'] . ' previstos' : '' ?>. Não entram mais livros e nada é apagado. Se todos já passaram por todas as etapas, o lote é concluído na hora.</p>
+                <label class="adm-field"><span class="adm-field__label">Motivo (opcional)</span><input class="adm-input" name="motivo" maxlength="200" placeholder="Ex.: a estante tinha menos livros"></label>
+                <button class="adm-button adm-button--sm adm-button--primary" type="submit" data-reorg-confirmar="<?= e('Finalizar o lote com ' . (int)$c['registrados'] . ' livro(s)? Depois disso não entram mais livros neste lote.') ?>"><?= icon('flag') ?> Finalizar com <?= (int)$c['registrados'] ?> livro(s)</button>
+            </form>
+            <?php endif; ?>
         <?php else: ?>
             <p>Todas as etapas foram concluídas para os <?= $c['prevista'] ?> exemplares.</p>
             <form method="post"><?= csrf_campo() ?><input type="hidden" name="aba" value="visao"><input type="hidden" name="acao" value="concluir"><button class="adm-button adm-button--primary" type="submit"><?= icon('circle-check') ?> Concluir lote</button></form>

@@ -1152,6 +1152,45 @@ final class Reorganizacao
         });
     }
 
+    /**
+     * "Finalizar o lote com os livros que já tem": o administrador encerra o lote sem esperar a
+     * quantidade prevista. A quantidade final passa a ser o que o Grupo 1 já registrou (o lote
+     * permanente acompanha e fecha para novos cadastros quando todos tiverem código), nada é apagado.
+     * Se todos já passaram por todas as etapas, o lote é concluído na hora; senão, os que já estão no
+     * lote continuam nas etapas e a resposta diz o que falta para concluir.
+     * @return array{quantidade: int, de: int, concluido: bool, avisos: list<string>, falta: list<string>}
+     */
+    public function finalizarAntes(int $loteId, int $adminId, string $motivo = ''): array
+    {
+        $motivo = self::textoLimpo($motivo, 200) ?? '';
+        $lote = $this->lote($loteId);
+        if (!$lote) {
+            throw new AcervoException('Lote não encontrado.');
+        }
+        if ($lote['status'] === 'concluido') {
+            throw new AcervoException(self::nomeLote($lote) . ' já está concluído.');
+        }
+        $registrados = $this->exemplaresRegistrados($loteId);
+        if ($registrados < 1) {
+            throw new AcervoException(self::nomeLote($lote) . ' ainda não tem nenhum livro registrado. Para desistir dele, use “Apagar lote”.');
+        }
+        $de = (int)$lote['quantidade_prevista'];
+        if ($registrados !== $de) {
+            $this->ajustarQuantidade($loteId, $registrados, $adminId, 'Lote finalizado antes de atingir o máximo' . ($motivo !== '' ? ' · ' . $motivo : ''));
+        }
+        $this->transacao(function () use ($loteId, $lote, $adminId, $de, $registrados, $motivo) {
+            $this->historico('lote_finalizado_antes', self::nomeLote($lote) . ' finalizado pelo administrador com ' . $registrados . ' de ' . $de . ' livro(s) previstos'
+                . ($motivo !== '' ? ' · ' . $motivo : ''), $loteId, null, $adminId, ['de' => $de, 'para' => $registrados, 'motivo' => $motivo]);
+            $this->registrarAcao($adminId, 'reorganizacao.lote_finalizar_antes', 'reorg_lote', $loteId, ['de' => $de, 'para' => $registrados]);
+        });
+        $falta = $this->impedimentosConclusao($loteId);
+        if ($falta) {
+            return ['quantidade' => $registrados, 'de' => $de, 'concluido' => false, 'avisos' => [], 'falta' => $falta];
+        }
+        $x = $this->concluirLote($loteId, $adminId);
+        return ['quantidade' => $registrados, 'de' => $de, 'concluido' => true, 'avisos' => $x['avisos'], 'falta' => []];
+    }
+
     public function exemplaresRegistrados(int $loteId): int
     {
         return (int)$this->valor("SELECT COUNT(*) FROM reorg_registro_exemplares x JOIN reorg_registros r ON r.id = x.registro_id
@@ -1249,7 +1288,7 @@ final class Reorganizacao
         $c = $this->contadores($loteId);
         $m = [];
         if ($c['registrados'] < $c['prevista']) {
-            $m[] = ($c['prevista'] - $c['registrados']) . ' exemplar(es) previsto(s) ainda sem levantamento (ajuste a quantidade final se o lote tem menos livros).';
+            $m[] = ($c['prevista'] - $c['registrados']) . ' exemplar(es) previsto(s) ainda sem levantamento (se o lote tem menos livros, use “Finalizar o lote agora”).';
         }
         if ($c['em_levantamento'] + $c['aguardando_revisao'] + $c['aprovados_sem_cadastro'] > 0) {
             $m[] = ($c['em_levantamento'] + $c['aguardando_revisao'] + $c['aprovados_sem_cadastro']) . ' exemplar(es) ainda em levantamento, revisão ou aguardando cadastro.';
