@@ -78,7 +78,7 @@ final class Levantamento
         $sim = fn (string $c) => in_array((string)($p[$c] ?? ''), ['1', 'true', 'on'], true) || ($p[$c] ?? null) === true;
         $autores = [];
         foreach (preg_split('/[;\n]+/u', (string)($p['autores'] ?? '')) as $a) {
-            $a = trim(preg_replace('/\s+/u', ' ', $a) ?? '');
+            $a = (string)\Biblioteca\Support\Texto::nomeAutor($a);
             if ($a !== '' && !in_array(mb_strtolower($a), array_map('mb_strtolower', $autores), true)) {
                 $autores[] = mb_substr($a, 0, 150);
             }

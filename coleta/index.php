@@ -295,7 +295,7 @@ if ($etapa === 'coleta'):
             <label class="adm-field adm-field--full<?= $inv('titulo') ?>"><span class="adm-field__label">Título *</span><input class="adm-input" type="text" name="titulo" maxlength="255" required value="<?= $v('titulo') ?>"><?= $err('titulo') ?></label>
             <label class="adm-field adm-field--full"><span class="adm-field__label">Subtítulo</span><input class="adm-input" type="text" name="subtitulo" maxlength="255" value="<?= $v('subtitulo') ?>"></label>
             <div class="adm-field<?= $inv('autor') ?>"><label class="adm-field__label" for="c-autor">Autor *</label>
-                <input class="adm-input" id="c-autor" type="text" name="autor" maxlength="500" value="<?= $v('autor') ?>" placeholder="SOBRENOME, Nome (vários: separe com ;)">
+                <input class="adm-input" id="c-autor" type="text" name="autor" maxlength="500" value="<?= $v('autor') ?>" placeholder="Nome Sobrenome (vários: separe com ;)">
                 <label class="adm-check"><input type="checkbox" name="sem_autor" value="1" data-desliga="c-autor"<?= $marcado('sem_autor', '1') ?>> Sem autor indicado</label><?= $err('autor') ?></div>
             <div class="adm-field<?= $inv('editora') ?>"><label class="adm-field__label" for="c-editora">Editora *</label>
                 <input class="adm-input" id="c-editora" type="text" name="editora" maxlength="150" value="<?= $v('editora') ?>">

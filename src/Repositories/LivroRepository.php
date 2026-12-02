@@ -375,7 +375,7 @@ final class LivroRepository
             }
             $autores = $this->limparAutores($dados['autores'] ?? []);
             // Comparação sem diferenciar maiúsculas: "Machado de Assis" salvo = "MACHADO DE ASSIS" digitado.
-            if (array_map(fn ($n) => Texto::maiusculas((string)$n), $autores) !== array_map(fn ($n) => Texto::maiusculas((string)$n), $antes['autores'])) {
+            if (array_map(fn ($n) => Texto::nomeAutor((string)$n), $autores) !== array_map(fn ($n) => Texto::nomeAutor((string)$n), $antes['autores'])) {
                 $this->pdo->prepare('DELETE FROM livro_autores WHERE livro_id = ?')->execute([$id]);
                 $this->gravarAutores($id, $autores);
                 $alteracoes['autores'] = [implode('; ', $antes['autores']), implode('; ', $autores)];
@@ -480,9 +480,9 @@ final class LivroRepository
     {
         $lista = [];
         foreach ($autores as $nome) {
-            $nome = trim(preg_replace('/\s+/u', ' ', (string)$nome));
+            $nome = (string)Texto::nomeAutor((string)$nome);
             if ($nome !== '' && !in_array(mb_strtolower($nome), array_map('mb_strtolower', $lista), true)) {
-                $lista[] = Texto::maiusculas(mb_substr($nome, 0, 150));
+                $lista[] = mb_substr((string)Texto::nomeAutor($nome), 0, 150);
             }
         }
         return array_slice($lista, 0, 10);

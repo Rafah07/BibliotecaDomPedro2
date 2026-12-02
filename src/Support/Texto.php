@@ -84,6 +84,43 @@ final class Texto
         return mb_strtoupper($texto, 'UTF-8');
     }
 
+    /** Palavras que indicam entidade (não pessoa): "BRASIL, MINISTÉRIO DA EDUCAÇÃO" não é invertido. */
+    private const AUTOR_ENTIDADE = ['ministerio', 'secretaria', 'governo', 'instituto', 'universidade', 'editora', 'fundacao', 'associacao', 'conselho',
+        'departamento', 'escola', 'colegio', 'faculdade', 'biblioteca', 'museu', 'centro', 'sociedade', 'comissao', 'congresso', 'prefeitura', 'estado',
+        'brasil', 'ltda', 'companhia', 'cia', 'org', 'orgs', 'coord', 'ed', 'eds', 'trad', 'ilustr', 'et', 'al'];
+
+    /**
+     * Nome do autor na ordem natural: "CUNHA, CECÍLIA" → "CECÍLIA CUNHA" (e em maiúsculas).
+     * Só inverte o formato "SOBRENOME, Nome" de uma pessoa: exatamente uma vírgula, sem números,
+     * poucas palavras de cada lado e nenhuma palavra de entidade (ministério, editora...). Um
+     * complemento entre parênteses no fim fica no fim: "CUNHA, MARIA (ORG.)" → "MARIA CUNHA (ORG.)".
+     * O resto fica como está. null fica null.
+     */
+    public static function nomeAutor(?string $nome): ?string
+    {
+        if ($nome === null) {
+            return null;
+        }
+        $nome = trim(preg_replace('/\s+/u', ' ', $nome) ?? '');
+        if ($nome === '') {
+            return $nome;
+        }
+        $extra = '';
+        if (preg_match('/^(.*?)\s*(\([^()]*\))$/u', $nome, $m)) {
+            [$nome, $extra] = [$m[1], ' ' . $m[2]];
+        }
+        if (substr_count($nome, ',') === 1 && !preg_match('/\d/u', $nome)) {
+            [$sobrenome, $prenome] = array_map('trim', explode(',', $nome));
+            $palavras = fn (string $x) => preg_split('/[\s.]+/u', self::semAcento(mb_strtolower($x, 'UTF-8')), -1, PREG_SPLIT_NO_EMPTY);
+            $ps = $palavras($sobrenome);
+            $pp = $palavras($prenome);
+            if ($ps && $pp && count($ps) <= 4 && count($pp) <= 5 && !array_intersect(array_merge($ps, $pp), self::AUTOR_ENTIDADE)) {
+                $nome = $prenome . ' ' . $sobrenome;
+            }
+        }
+        return self::maiusculas(trim($nome . $extra));
+    }
+
     /** Aplica maiusculas() aos campos bibliográficos presentes em $dados (os outros ficam como estão). */
     public static function maiusculasCampos(array $dados, array $campos = self::CAMPOS_MAIUSCULOS): array
     {
