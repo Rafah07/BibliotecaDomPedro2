@@ -8,9 +8,10 @@
  *   ocorrências e históricos dos exemplares ficam como estão.
  * - A edição nunca é bloqueada por a obra estar verificada, ter exemplares (carimbados ou não), lotes
  *   encerrados, empréstimos ou linhas da planilha original.
- * - "Salvar e marcar dados como verificados" confirma de novo a verificação. Uma alteração relevante
- *   salva sem essa confirmação devolve a obra para "Dados não verificados" (precisa de nova conferência
- *   dos DADOS, não dos exemplares).
+ * - Editar uma obra conferida mantém a conferência (migração 270). "Salvar e confirmar conferência"
+ *   aparece para obras ainda não conferidas.
+ * - Também serve à página "Conferir obra" (conferir-obra.php define CONFERIR_OBRA): mesmos campos, botão
+ *   único "Confirmar conferência" e, na conferência sequencial, a próxima obra abre sozinha.
  * - Edição simultânea (migração 190): aviso discreto de quem mais está com a obra aberta (sem bloquear)
  *   e controle de versão no servidor: se outra pessoa salvou enquanto o formulário estava aberto, nada
  *   é sobrescrito e a página mostra a comparação, sem descartar o que foi digitado.
@@ -24,7 +25,11 @@ use Biblioteca\Services\ObraEdicaoService;
 
 $usuario = auth_exigir('livros.editar');
 $id = (int)($_GET['id'] ?? 0);
-$modo = 'editar';
+$conferindo = defined('CONFERIR_OBRA');
+$modo = $conferindo ? 'conferir' : 'editar';
+$sequencia = $sequencia ?? null;           // conferir-obra.php: dados da conferência sequencial
+$aposConferir = $aposConferir ?? null;     // conferir-obra.php: endereço depois de confirmar
+$urlCancelar = $conferindo ? ($urlCancelar ?? acervo_voltar_url()) : null;
 $erros = [];
 $simulado = false;
 $falha = null;
@@ -67,7 +72,7 @@ if (livros_persistem()) {
     if ($registro && $registro['arquivado_em'] === null) {
         $contagem = db_query("SELECT COUNT(*) AS total, COALESCE(SUM(situacao = 'disponivel'), 0) AS disponiveis,
                                      COALESCE(SUM(carimbo_status = 'carimbado'), 0) AS carimbados
-                              FROM exemplares WHERE livro_id = ? AND situacao NOT IN ('baixado', 'extraviado')", [$id])->fetch();
+                              FROM exemplares WHERE livro_id = ? AND arquivado_em IS NULL AND situacao NOT IN ('baixado', 'extraviado')", [$id])->fetch();
         $livroForm = [
             'id' => $id,
             'titulo' => $registro['titulo'],
@@ -122,23 +127,18 @@ if ($livroForm && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!livros_persistem()) {
         $simulado = !$erros;
     } elseif (!$erros) {
-        $marcar = admin_param($_POST, 'acao') === 'verificar';
+        $marcar = $conferindo || admin_param($_POST, 'acao') === 'verificar';
         try {
             // ISBN repetido não bloqueia (pode haver mais de um cadastro da mesma obra): só avisa.
             $dup = livros_repo()->duplicidades($dados, $id);
             if ($dup['isbn']) {
                 admin_flash('aviso', 'ISBN também usado em outro livro.', 'O livro "' . ($dup['isbn']['titulo'] ?? 'Sem título') . '" (nº ' . (int)$dup['isbn']['id'] . ') tem o mesmo ISBN. Confira se não é um cadastro repetido (Central de Qualidade → Possíveis duplicidades).');
             }
-            $verificadoAntes = (bool)db_query('SELECT dados_verificados_em IS NOT NULL FROM livros WHERE id = ?', [$id])->fetchColumn();
-            $alteracoes = livros_repo()->atualizar($id, $dados, $versao, (int)($usuario['id'] ?? 0) ?: null, $marcar);
+            $alteracoes = livros_repo()->atualizar($id, $dados, $versao, (int)($usuario['id'] ?? 0) ?: null, $marcar, $conferindo ? 'conferencia' : 'editar_livro');
             if (isset($edicoes)) {
                 $edicoes->sair($id, (int)$usuario['id']);
             }
-            $verificadoDepois = (bool)db_query('SELECT dados_verificados_em IS NOT NULL FROM livros WHERE id = ?', [$id])->fetchColumn();
-            if ($verificadoAntes && !$verificadoDepois) {
-                admin_flash('aviso', 'A obra voltou para "Dados não verificados".', 'Título, autor, ISBN, editora, ano ou edição mudaram. Quando conferir os dados com o livro em mãos, use "Salvar e marcar dados como verificados". Os exemplares não precisam ser conferidos de novo.');
-            }
-            $exTxt = $livroForm['total_exemplares'] > 0 ? ' A correção já aparece nos ' . $livroForm['total_exemplares'] . ' exemplar(es) desta obra; códigos BDP, localizações, lotes e carimbagem não mudaram.' : '';
+            $exTxt = $livroForm['total_exemplares'] > 0 ? ' A correção já aparece nos ' . $livroForm['total_exemplares'] . ' exemplar(es) desta obra; códigos BDP, estados de conservação e históricos não mudaram.' : '';
             if ($alteracoes) {
                 $detalhes = [];
                 foreach ($alteracoes as $campo => [$antes, $depois]) {
@@ -146,11 +146,14 @@ if ($livroForm && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
                 registrar_acao('livro.editar', 'livro', $id, $detalhes);
                 $nomes = array_map(fn ($c) => LIVROS_CAMPOS[$c] ?? $c, array_keys($alteracoes));
-                admin_flash('sucesso', $marcar ? 'Alterações salvas e dados marcados como verificados.' : 'Alterações salvas.', 'Campos alterados: ' . implode(', ', $nomes) . '.' . $exTxt);
+                admin_flash('sucesso', $marcar ? 'Conferência confirmada.' : 'Alterações salvas.', '"' . $livroForm['titulo'] . '": campos corrigidos: ' . implode(', ', $nomes) . '.' . $exTxt);
             } elseif ($marcar) {
-                admin_flash('sucesso', 'Dados marcados como verificados.', 'Nenhum campo foi alterado; a verificação ficou registrada no histórico da obra.');
+                admin_flash('sucesso', 'Conferência confirmada.', '"' . $livroForm['titulo'] . '" está conferida. Nenhum campo precisou de correção.');
             } else {
                 admin_flash('aviso', 'Nenhuma alteração', 'Os dados enviados são iguais aos que já estavam cadastrados.');
+            }
+            if ($conferindo && is_callable($aposConferir)) {
+                admin_redirecionar($aposConferir($id));
             }
             admin_redirecionar(admin_url('detalhes-livro') . '?id=' . $id);
         } catch (ConflitoEdicaoException $e) {
@@ -187,10 +190,11 @@ if ($livroForm && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
-admin_page_start('acervo', 'Editar dados da obra', 'Acervo', 'Livros, exemplares e categorias da biblioteca', ['assets/css/acervo.css?v=20261115mob', 'assets/css/gestao.css?v=20261118']);
+$tituloTela = $conferindo ? 'Conferir obra' : 'Editar obra';
+admin_page_start('acervo', $tituloTela, 'Acervo', 'Obras, exemplares e pendências', array_merge(ACERVO_CSS, ['assets/css/gestao.css?v=20261118']));
 ?>
 
-<?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Editar dados da obra']]) ?>
+<?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', acervo_voltar_url()], [$tituloTela]]) ?>
 
 <?php if (!$livroForm): ?>
     <section class="adm-card adm-wip">
@@ -202,14 +206,38 @@ admin_page_start('acervo', 'Editar dados da obra', 'Acervo', 'Livros, exemplares
         </div>
     </section>
 <?php else: ?>
+    <?php if ($sequencia): ?>
+        <?php $pct = $sequencia['total'] > 0 ? (int)floor(100 * $sequencia['posicao'] / $sequencia['total']) : 0; ?>
+        <section class="ag-sequencia" aria-label="Conferência sequencial">
+            <div class="ag-sequencia__topo">
+                <strong><?= icon('list-checks') ?> Obra <?= (int)$sequencia['posicao'] + 1 ?> de <?= (int)$sequencia['total'] ?></strong>
+                <span class="ag-sequencia__numeros">
+                    <span>Selecionadas: <b><?= (int)$sequencia['total'] ?></b></span>
+                    <span>Conferidas nesta sequência: <b><?= (int)$sequencia['conferidas'] ?></b></span>
+                    <span>Puladas: <b><?= (int)$sequencia['puladas'] ?></b></span>
+                    <span>Restantes: <b><?= (int)$sequencia['total'] - (int)$sequencia['posicao'] ?></b></span>
+                </span>
+                <form method="post" action="<?= e($sequencia['url']) ?>" class="ag-acoes" style="margin-left:auto">
+                    <?= csrf_campo() ?>
+                    <button type="submit" name="sequencia_acao" value="pular" class="adm-button adm-button--ghost adm-button--sm"><?= icon('skip-forward') ?> Pular esta obra</button>
+                    <button type="submit" name="sequencia_acao" value="sair" class="adm-button adm-button--ghost adm-button--sm"><?= icon('log-out') ?> Sair da conferência</button>
+                </form>
+            </div>
+            <div class="adm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $pct ?>" aria-label="Progresso da conferência"><div class="adm-progress__bar adm-progress__bar--ok" style="width: <?= $pct ?>%"></div></div>
+            <p class="ag-ajuda">Cada obra é salva assim que você confirma. Se sair agora, as obras já conferidas continuam conferidas.</p>
+        </section>
+    <?php endif; ?>
+
+    <?= admin_flash_html() ?>
+
     <section class="adm-page-head">
         <div>
-            <h1>Editar dados da obra</h1>
+            <h1><?= $conferindo ? 'Conferir obra' : 'Editar obra' ?></h1>
             <p><?= e($livroForm['titulo']) ?> · <?= e($livroForm['autor_principal']) ?>
-                <?php if (livros_persistem()): ?> · <span class="adm-status adm-tone--<?= $verificadoEm ? 'green' : 'amber' ?>"><?= $verificadoEm ? 'Dados verificados' : 'Dados não verificados' ?></span><?php endif; ?></p>
+                <?php if (livros_persistem()): ?> <?= obra_badges(['dados_verificados_em' => $verificadoEm] + ($registro ?? [])) ?><?php endif; ?></p>
         </div>
         <div class="adm-page-head__actions">
-            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . $livroForm['id']) ?>"><?= icon('eye') ?> Ver detalhes</a>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . $livroForm['id']) ?>"><?= icon('eye') ?> Abrir a obra</a>
         </div>
     </section>
 
@@ -221,7 +249,7 @@ admin_page_start('acervo', 'Editar dados da obra', 'Acervo', 'Livros, exemplares
             <div class="adm-notice adm-notice--blue adm-notice--compact" role="note">
                 <?= icon('book-copy') ?>
                 <p>Esta obra possui <strong><?= (int)$livroForm['total_exemplares'] ?> exemplar<?= $livroForm['total_exemplares'] > 1 ? 'es' : '' ?></strong>. As informações bibliográficas atualizadas serão exibidas automaticamente em <?= $livroForm['total_exemplares'] > 1 ? 'todos eles' : 'ele' ?>.
-                    Códigos BDP, localizações, lotes, carimbagem<?= $livroForm['carimbados'] ? ' (' . (int)$livroForm['carimbados'] . ' já carimbado(s))' : '' ?>, conservação e empréstimos não mudam.
+                    Códigos BDP, localizações, carimbos<?= $livroForm['carimbados'] ? ' (' . (int)$livroForm['carimbados'] . ' já carimbado(s))' : '' ?>, conservação e empréstimos não mudam.
                     Se apenas uma cópia é de outra edição, corrija só ela na ficha do exemplar (“Corrigir a obra deste exemplar”).</p>
             </div>
         <?php endif; ?>
@@ -239,7 +267,7 @@ admin_page_start('acervo', 'Editar dados da obra', 'Acervo', 'Livros, exemplares
         </div>
     <?php endif; ?>
 
-    <p class="adm-form-legend">Campos com <span class="adm-required">*</span> são obrigatórios. Alterações no título, no ISBN ou na situação pedem confirmação.</p>
+    <p class="adm-form-legend">Campos com <span class="adm-required">*</span> são obrigatórios. Os textos são guardados em letras maiúsculas automaticamente.</p>
 
     <div data-edicao-obra="<?= (int)$livroForm['id'] ?>" data-edicao-url="<?= e(admin_base() . 'api/acervo/edicao.php') ?>" data-edicao-intervalo="<?= ObraEdicaoService::RENOVAR_SEGUNDOS ?>">
         <?php include __DIR__ . '/includes/form-livro.php'; ?>
@@ -248,4 +276,4 @@ admin_page_start('acervo', 'Editar dados da obra', 'Acervo', 'Livros, exemplares
 
 <?php
 echo acervo_json_script();
-admin_page_end(['assets/js/acervo.js?v=20261030', 'assets/js/gestao.js?v=20261118']);
+admin_page_end(array_merge(['assets/js/acervo.js?v=20261205', 'assets/js/gestao.js?v=20261118'], ACERVO_JS));

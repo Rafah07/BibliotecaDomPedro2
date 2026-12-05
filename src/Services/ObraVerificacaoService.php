@@ -15,10 +15,8 @@ use PDO;
  *   * O status só vira "Dados verificados" pela ação explícita "Salvar e marcar dados como
  *     verificados". Campos ausentes (ISBN, editora...) podem continuar vazios depois da verificação.
  *   * Uma obra verificada pode ser editada depois. Toda alteração fica no histórico
- *     (livro_verificacoes, com o valor antes e depois). Se mudar uma informação bibliográfica
- *     RELEVANTE (título, subtítulo, autor, ISBN, editora, ano ou edição) sem marcar de novo como
- *     verificada, a obra volta para "Dados não verificados" e pode ser verificada outra vez.
- *     Mudanças só de categoria, assunto ou idioma mantêm a verificação.
+ *     (livro_verificacoes, com o valor antes e depois). Desde a migração 270 a edição mantém a
+ *     situação "Conferida"; só a ação explícita retirar() devolve a obra para "Não conferida".
  *   * A verificação é da obra, nunca do exemplar: o código BDP e a situação no inventário
  *     pertencem a cada exemplar físico.
  */
@@ -43,7 +41,7 @@ final class ObraVerificacaoService
     /** Rótulo do status para a interface. */
     public static function rotulo(?string $verificadoEm): string
     {
-        return $verificadoEm !== null && $verificadoEm !== '' ? 'Dados verificados' : 'Dados não verificados';
+        return $verificadoEm !== null && $verificadoEm !== '' ? 'Conferida' : 'Não conferida';
     }
 
     /**
@@ -59,6 +57,7 @@ final class ObraVerificacaoService
             throw new AcervoException('Obra não encontrada.');
         }
         $antes = $atual['dados_verificados_em'] !== null ? 'verificado' : 'nao_verificado';
+        unset($manterVerificacao); // a edição sempre mantém a conferência (migração 270)
         if ($alteracoes || $marcarVerificado) {
             // Nova versão do registro bibliográfico (migração 190): formulários abertos antes desta
             // gravação recebem o aviso de conflito em vez de sobrescrever. Os exemplares leem os dados
@@ -77,17 +76,31 @@ final class ObraVerificacaoService
         if (!$alteracoes) {
             return $antes;
         }
-        $relevantes = array_values(array_intersect(array_keys($alteracoes), self::CAMPOS_RELEVANTES));
-        // $manterVerificacao: padronização confirmada na Central de Qualidade (mesma informação escrita de
-        // forma padronizada, ex.: "ASSIS, Machado de" → "Machado de Assis"); fica no histórico sem retirar a verificação.
-        if ($antes === 'verificado' && $relevantes && !$manterVerificacao) {
-            $this->executar('UPDATE livros SET dados_verificados_em = NULL, dados_verificados_por = NULL WHERE id = ?', [$livroId]);
-            $this->executar($historico, [$livroId, 'verificacao_retirada', 'verificado', 'nao_verificado', $json, $origem, $inventarioId, $responsavelId]);
-            $this->registrarAcao($responsavelId, 'livro.verificacao_retirada', 'livro', $livroId, ['origem' => $origem, 'campos' => $relevantes]);
-            return 'nao_verificado';
-        }
+        // Gestão definitiva (migração 270): editar uma obra conferida NÃO retira a conferência. Para voltar a
+        // "Não conferida" existe a ação explícita retirar() ("Voltar para não conferida").
         $this->executar($historico, [$livroId, 'alterado', $antes, $antes, $json, $origem, $inventarioId, $responsavelId]);
         return $antes;
+    }
+
+    /**
+     * "Voltar para não conferida" (ação explícita da bibliotecária). Deve ser chamado dentro de uma transação.
+     * @return bool false quando a obra já não estava conferida
+     */
+    public function retirar(int $livroId, ?int $responsavelId, string $motivo = ''): bool
+    {
+        $atual = $this->linha('SELECT dados_verificados_em FROM livros WHERE id = ? FOR UPDATE', [$livroId]);
+        if (!$atual) {
+            throw new AcervoException('Obra não encontrada.');
+        }
+        if ($atual['dados_verificados_em'] === null) {
+            return false;
+        }
+        $this->executar('UPDATE livros SET dados_verificados_em = NULL, dados_verificados_por = NULL WHERE id = ?', [$livroId]);
+        $json = $motivo !== '' ? json_encode(['motivo' => ['antes' => null, 'depois' => mb_substr($motivo, 0, 300)]], JSON_UNESCAPED_UNICODE) : null;
+        $this->executar('INSERT INTO livro_verificacoes (livro_id, acao, status_anterior, status_novo, alteracoes, origem, administrador_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$livroId, 'verificacao_retirada', 'verificado', 'nao_verificado', $json, 'manual', $responsavelId]);
+        $this->registrarAcao($responsavelId, 'livro.conferencia_retirada', 'livro', $livroId, $motivo !== '' ? ['motivo' => mb_substr($motivo, 0, 300)] : []);
+        return true;
     }
 
     /** Soma 1 à versão da obra (ignorado antes da migração 190, quando a coluna ainda não existe). */
@@ -119,8 +132,12 @@ final class ObraVerificacaoService
     {
         $campos = implode(', ', array_map(fn ($c) => self::ROTULOS[$c] ?? $c, array_keys($h['alteracoes'] ?? [])));
         return match ($h['acao']) {
-            'verificado' => $h['status_anterior'] === 'verificado' ? 'Verificada de novo' . ($campos ? ' (alterado: ' . $campos . ')' : '') : 'Dados marcados como verificados' . ($campos ? ' (alterado: ' . $campos . ')' : ''),
-            'verificacao_retirada' => 'Alterada depois da verificação (' . $campos . '): voltou para "Dados não verificados"',
+            'verificado' => $h['status_anterior'] === 'verificado' ? 'Conferida de novo' . ($campos ? ' (alterado: ' . $campos . ')' : '') : 'Conferência confirmada' . ($campos ? ' (alterado: ' . $campos . ')' : ''),
+            'verificacao_retirada' => ($h['origem'] ?? '') === 'manual'
+                ? 'Voltou para "Não conferida"' . (!empty($h['alteracoes']['motivo']['depois']) ? ' · ' . $h['alteracoes']['motivo']['depois'] : '')
+                : 'Alterada depois da conferência (' . $campos . '): voltou para "Não conferida"',
+            'cadastrada' => 'Obra cadastrada (já conferida)',
+            'restaurada' => 'Informações anteriores restauradas' . ($campos ? ': ' . $campos : ''),
             default => 'Alterada' . ($campos ? ': ' . $campos : '') . ($h['status_novo'] === 'verificado' ? ' (continua verificada)' : ''),
         };
     }

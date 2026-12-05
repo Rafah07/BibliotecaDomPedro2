@@ -5,7 +5,9 @@
  * Opcional: $duplicados (livros com o mesmo título, exige confirmação), $versao (atualizado_em na edição).
  * Com o banco configurado o formulário grava de verdade (data-persistir); sem banco, só simula.
  */
-$editando = $modo === 'editar';
+// 'cadastrar' | 'editar' | 'conferir' (Conferir obra, migração 270: mesmos campos, botão "Confirmar conferência").
+$editando = $modo === 'editar' || $modo === 'conferir';
+$conferindo = $modo === 'conferir';
 $persistir = livros_persistem();
 $duplicados = $duplicados ?? [];
 $categoriasForm = livros_categorias_ativas();
@@ -33,7 +35,7 @@ if (($capaLivro['titulo'] ?? '') === '') {
     $capaLivro['titulo'] = 'Título do livro';
 }
 ?>
-<form class="adm-book-form" method="post" novalidate data-livro-form data-modo="<?= $modo ?>"<?= $editando ? ' data-livro-id="' . (int)$livroForm['id'] . '"' : '' ?><?= $persistir ? ' data-persistir="1"' : '' ?>>
+<form class="adm-book-form" method="post" novalidate data-livro-form data-modo="<?= $modo ?>" data-aviso-alteracoes<?= $editando ? ' data-livro-id="' . (int)$livroForm['id'] . '"' : '' ?><?= $persistir ? ' data-persistir="1"' : '' ?>>
     <?= csrf_campo() ?>
     <?php foreach (($camposOcultos ?? []) as $nomeOculto => $valorOculto): ?><input type="hidden" name="<?= e($nomeOculto) ?>" value="<?= e($valorOculto) ?>"><?php endforeach; ?>
     <?php if ($editando): ?>
@@ -46,15 +48,17 @@ if (($capaLivro['titulo'] ?? '') === '') {
         <div class="adm-notice adm-notice--amber" role="alert">
             <?= icon('copy') ?>
             <div class="adm-notice__content">
-                <strong>Já existe<?= count($duplicados) > 1 ? 'm livros' : ' um livro' ?> com este mesmo título ou ISBN.</strong>
-                <p>Confira se não é o mesmo registro antes de salvar. Títulos iguais são permitidos quando se trata de outra edição.</p>
+                <strong>Encontramos <?= count($duplicados) > 1 ? count($duplicados) . ' obras parecidas' : 'uma obra parecida' ?> no acervo.</strong>
+                <p>Confira se não é a mesma obra antes de cadastrar. Edições diferentes de uma mesma obra são permitidas: a decisão é sua.</p>
                 <ul class="adm-dupe-list">
                     <?php foreach ($duplicados as $d): ?>
                         <li><a class="adm-link" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$d['id']) ?>" target="_blank" rel="noopener"><?= e($d['titulo']) ?></a>
-                            <small><?= e(implode(' · ', array_filter([$d['autores'] ? str_replace('; ', ', ', $d['autores']) : 'Autor não informado', $d['editora'], $d['ano_publicacao'], $d['edicao']]))) ?></small></li>
+                            <small><?= e(implode(' · ', array_filter([$d['autores'] ? str_replace('; ', ', ', $d['autores']) : 'Autor não informado', $d['editora'] ?? null, $d['ano_publicacao'] ?? null, $d['edicao'] ?? null, !empty($d['isbn']) ? 'ISBN ' . $d['isbn'] : null]))) ?></small>
+                            <?php if (!empty($d['motivos'])): ?><small class="adm-text-warn"><?= e(ucfirst(implode(', ', $d['motivos']))) ?> · <?= (int)($d['exemplares'] ?? 0) ?> exemplar(es)</small><?php endif; ?>
+                            <?php if (!empty($retornoExemplar)): ?><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . (int)$d['id'] . $retornoExemplar) ?>"><?= icon('book-plus') ?> Usar esta obra</a><?php endif; ?></li>
                     <?php endforeach; ?>
                 </ul>
-                <label class="adm-check-confirm"><input type="checkbox" name="confirmar_duplicidade" value="1"> <span>Conferi os registros acima e confirmo que se trata de outra obra ou edição.</span></label>
+                <label class="adm-check-confirm"><input type="checkbox" name="confirmar_duplicidade" value="1"> <span>Conferi as obras acima: é outra obra ou outra edição. Cadastrar mesmo assim.</span></label>
             </div>
         </div>
     <?php endif; ?>
@@ -88,7 +92,7 @@ if (($capaLivro['titulo'] ?? '') === '') {
                 </div>
                 <div class="adm-form-grid">
                     <label class="adm-field adm-field--full<?= $invalido('titulo') ?>">
-                        <span class="adm-field__label">Título do livro <span class="adm-required" aria-hidden="true">*</span><span class="adm-visually-hidden">(obrigatório)</span></span>
+                        <span class="adm-field__label">Título <span class="adm-required" aria-hidden="true">*</span><span class="adm-visually-hidden">(obrigatório)</span></span>
                         <input class="adm-input" type="text" name="titulo" required maxlength="255" placeholder="Digite o título da obra" value="<?= $v('titulo') ?>" data-cover-title autocomplete="off">
                         <?= $erro('titulo') ?>
                     </label>
@@ -155,7 +159,7 @@ if (($capaLivro['titulo'] ?? '') === '') {
                     </label>
 
                     <label class="adm-field<?= $invalido('categoria') ?>">
-                        <span class="adm-field__label">Categoria <span class="adm-optional">opcional</span></span>
+                        <span class="adm-field__label">Gênero / categoria <span class="adm-optional">opcional</span></span>
                         <select class="adm-select" name="categoria">
                             <option value="">Sem categoria</option>
                             <?php foreach ($categoriasForm as $cid => $cnome): ?>
@@ -250,26 +254,21 @@ if (($capaLivro['titulo'] ?? '') === '') {
             </section>
             <?php endif; ?>
 
+            <input type="hidden" name="status_validacao" value="<?= e($statusAtual) ?>">
             <section class="adm-card adm-panel adm-form-section" aria-labelledby="secao-situacao">
                 <div class="adm-form-section__header">
-                    <span class="adm-step"><?= $persistir ? 3 : 4 ?></span>
                     <div>
-                        <h2 id="secao-situacao"><?= $editando ? 'Situação do cadastro' : 'Situação inicial' ?></h2>
-                        <p>Indica se os dados já foram verificados.</p>
+                        <h2 id="secao-situacao">Conferência</h2>
+                        <?php if ($modo === 'cadastrar'): ?>
+                            <p>A obra será registrada como <strong>Conferida</strong>, em seu nome e com a data de hoje.</p>
+                        <?php elseif ($conferindo): ?>
+                            <p>Confira os campos com o livro em mãos, corrija o que for preciso e clique em <strong>Confirmar conferência</strong>. Se tudo estiver certo, basta confirmar.</p>
+                        <?php else: ?>
+                            <p><?= !empty($livroForm['dados_verificados_em']) ? 'Esta obra está <strong>Conferida</strong>. Corrigir informações não muda essa situação.' : 'Esta obra ainda <strong>não foi conferida</strong>. Você pode salvar e confirmar a conferência de uma vez.' ?></p>
+                        <?php endif; ?>
                     </div>
                 </div>
-                <div class="adm-radio-cards" role="radiogroup" aria-labelledby="secao-situacao">
-                    <?php foreach ($opcoesStatus as $valor => $explicacao): ?>
-                        <label class="adm-radio-card">
-                            <input type="radio" name="status_validacao" value="<?= $valor ?>"<?= $statusAtual === $valor ? ' checked' : '' ?>>
-                            <span>
-                                <?= acervo_badge_status($valor) ?>
-                                <small><?= htmlspecialchars($explicacao) ?></small>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-                <p class="adm-side-note"><?= icon('info') ?> Cadastrar o livro não o torna disponível para empréstimo. A disponibilidade depende dos exemplares físicos cadastrados.</p>
+                <p class="adm-side-note"><?= icon('info') ?> Conferir a obra não significa que os exemplares foram encontrados. A disponibilidade depende dos exemplares cadastrados.</p>
             </section>
 
             <?php if ($editando): ?>
@@ -295,20 +294,16 @@ if (($capaLivro['titulo'] ?? '') === '') {
 
     <div class="adm-form-actions">
         <?php if (!$persistir): ?><p class="adm-form-actions__note"><?= icon('info') ?> Versão demonstrativa: o salvamento é apenas simulado.</p><?php endif; ?>
-        <a class="adm-button adm-button--ghost" href="<?= htmlspecialchars($editando ? admin_url('detalhes-livro') . '?id=' . (int)$livroForm['id'] : admin_url('acervo')) ?>">Cancelar</a>
-        <?php if ($editando): ?>
-            <button type="submit" class="adm-button adm-button--ghost" name="acao" value="salvar" data-submit><?= icon('check') ?> <span data-submit-label>Salvar alterações</span></button>
-            <?php if ($persistir): ?>
-                <button type="submit" class="adm-button adm-button--primary" name="acao" value="verificar" data-submit title="Confirma que os dados foram conferidos com o livro em mãos"><?= icon('check-check') ?> <span data-submit-label>Salvar e marcar dados como verificados</span></button>
+        <a class="adm-button adm-button--ghost" href="<?= htmlspecialchars($urlCancelar ?? ($editando ? admin_url('detalhes-livro') . '?id=' . (int)$livroForm['id'] : admin_url('acervo'))) ?>">Cancelar</a>
+        <?php if ($conferindo): ?>
+            <button type="submit" class="adm-button adm-button--primary" name="acao" value="verificar" data-submit><?= icon('check-check') ?> <span data-submit-label>Confirmar conferência</span></button>
+        <?php elseif ($editando): ?>
+            <button type="submit" class="adm-button <?= empty($livroForm['dados_verificados_em']) ? 'adm-button--ghost' : 'adm-button--primary' ?>" name="acao" value="salvar" data-submit><?= icon('check') ?> <span data-submit-label>Salvar alterações</span></button>
+            <?php if ($persistir && empty($livroForm['dados_verificados_em'])): ?>
+                <button type="submit" class="adm-button adm-button--primary" name="acao" value="verificar" data-submit><?= icon('check-check') ?> <span data-submit-label>Salvar e confirmar conferência</span></button>
             <?php endif; ?>
         <?php else: ?>
-            <?php if ($persistir): ?>
-                <button type="submit" class="adm-button adm-button--ghost" name="acao" value="salvar_novo" data-submit><?= icon('plus') ?> <span data-submit-label>Salvar e cadastrar outro</span></button>
-                <button type="submit" class="adm-button adm-button--primary" name="acao" value="salvar" data-submit><?= icon('check') ?> <span data-submit-label>Salvar livro</span></button>
-            <?php else: ?>
-                <button type="submit" class="adm-button adm-button--ghost" name="acao" value="salvar" data-submit><?= icon('check') ?> <span data-submit-label>Salvar livro</span></button>
-                <button type="submit" class="adm-button adm-button--primary" name="acao" value="salvar_exemplares" data-submit><?= icon('book-copy') ?> <span data-submit-label>Salvar e adicionar exemplares</span></button>
-            <?php endif; ?>
+            <button type="submit" class="adm-button adm-button--primary" name="acao" value="salvar" data-submit><?= icon('check') ?> <span data-submit-label><?= e($rotuloCadastrar ?? 'Cadastrar obra') ?></span></button>
         <?php endif; ?>
     </div>
 </form>

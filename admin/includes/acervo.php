@@ -14,9 +14,9 @@ const ACERVO_STATUS = [
 ];
 
 const ACERVO_ORIGENS = [
-    'manual' => 'Cadastrada manualmente (acervo)',
-    'planilha' => 'Importada da planilha',
-    'inventario' => 'Cadastrada manualmente (conferência)',
+    'manual' => 'Cadastrada no painel',
+    'planilha' => 'Importada das planilhas antigas',
+    'inventario' => 'Cadastrada na reorganização do acervo',
 ];
 
 const ACERVO_SITUACOES = [
@@ -25,7 +25,7 @@ const ACERVO_SITUACOES = [
     'manutencao' => ['label' => 'Em manutenção', 'tom' => 'amber'],
     'extraviado' => ['label' => 'Extraviado', 'tom' => 'red'],
     'baixado' => ['label' => 'Baixado', 'tom' => 'muted'],
-    'aguardando' => ['label' => 'Aguardando liberação', 'tom' => 'teal'],
+    'aguardando' => ['label' => 'Fora de circulação', 'tom' => 'teal'],
     'danificado' => ['label' => 'Danificado', 'tom' => 'red'],
 ];
 
@@ -55,6 +55,9 @@ const ACERVO_MOVIMENTOS = [
     'situacao' => ['label' => 'Situação', 'icone' => 'refresh-cw', 'tom' => 'blue'],
     'carimbo' => ['label' => 'Carimbo', 'icone' => 'stamp', 'tom' => 'indigo'],
     'ocorrencia' => ['label' => 'Ocorrência', 'icone' => 'circle-alert', 'tom' => 'amber'],
+    'obra' => ['label' => 'Obra', 'icone' => 'book-open', 'tom' => 'blue'],
+    'arquivamento' => ['label' => 'Arquivamento', 'icone' => 'archive', 'tom' => 'muted'],
+    'restauracao' => ['label' => 'Restauração', 'icone' => 'archive-restore', 'tom' => 'green'],
 ];
 
 // ---------------------------------------------------------------

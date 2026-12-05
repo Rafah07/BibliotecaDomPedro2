@@ -22,6 +22,12 @@ const LIVROS_ORDENS = [
     'cadastro' => 'Data de cadastro',
 ];
 
+function obras_servico(): \Biblioteca\Services\ObraService
+{
+    static $s = null;
+    return $s ??= new \Biblioteca\Services\ObraService(db());
+}
+
 function livros_repo(): LivroRepository
 {
     static $r = null;
@@ -71,7 +77,10 @@ function livros_filtros(array $get): array
         'cdd' => in_array(admin_param($get, 'cdd'), ['aguardando', ...LivroRepository::STATUS_CDD], true) ? admin_param($get, 'cdd') : '',
         'situacao' => array_key_exists(admin_param($get, 'situacao'), ACERVO_STATUS) ? admin_param($get, 'situacao') : '',
         'origem' => array_key_exists(admin_param($get, 'origem'), ACERVO_ORIGENS) ? admin_param($get, 'origem') : '',
-        'exemplares' => in_array(admin_param($get, 'exemplares'), ['com', 'sem'], true) ? admin_param($get, 'exemplares') : '',
+        'exemplares' => in_array(admin_param($get, 'exemplares'), ['com', 'sem', 'disponiveis'], true) ? admin_param($get, 'exemplares') : '',
+        'conferencia' => in_array(admin_param($get, 'conferencia'), ['conferidas', 'nao_conferidas'], true) ? admin_param($get, 'conferencia') : '',
+        'local' => in_array(admin_param($get, 'local'), ['nao_localizadas', 'localizadas', 'ocultas', 'visiveis'], true) ? admin_param($get, 'local') : '',
+        'pendencia' => in_array(admin_param($get, 'pendencia'), ['sem_autor', 'sem_editora', 'incompletas', 'duplicadas'], true) ? admin_param($get, 'pendencia') : '',
         'arquivados' => admin_param($get, 'arquivados') === '1' ? '1' : '',
         'ordem' => array_key_exists($ordem, LIVROS_ORDENS) ? $ordem : 'titulo',
         'dir' => $dir === 'desc' ? 'desc' : 'asc',
@@ -219,10 +228,10 @@ function livros_validar(array $post, bool $cadastro): array
  * (nunca como aprovada: a aprovação continua na fila da Classificação CDD).
  * @return array{id: int, cdd: ?string} cdd = aviso quando a CDD não pôde ser registrada
  */
-function livros_cadastrar(array $dados, array $usuario): array
+function livros_cadastrar(array $dados, array $usuario, string $origem = 'painel'): array
 {
-    $id = livros_repo()->criar($dados);
-    registrar_acao('livro.cadastrar', 'livro', $id, ['titulo' => $dados['titulo'], 'isbn' => $dados['isbn']]);
+    // Obra cadastrada pelo painel já nasce Conferida, com responsável e data (migração 270).
+    $id = obras_servico()->cadastrar($dados, (int)$usuario['id'], $origem);
     $avisoCdd = null;
     if ($dados['cdd'] !== '') {
         if (!auth_pode('cdd.sugerir')) {
@@ -272,22 +281,114 @@ function livros_cdd_html(array $l): string
 /** Há algum filtro aplicado além da ordenação? */
 function livros_tem_filtros(array $f): bool
 {
-    return $f['q'] !== '' || $f['categoria'] !== '' || $f['cdd'] !== '' || $f['situacao'] !== '' || $f['origem'] !== '';
+    return $f['q'] !== '' || $f['categoria'] !== '' || $f['cdd'] !== '' || $f['situacao'] !== '' || $f['origem'] !== ''
+        || ($f['exemplares'] ?? '') !== '' || ($f['conferencia'] ?? '') !== '' || ($f['local'] ?? '') !== '' || ($f['pendencia'] ?? '') !== '';
 }
 
-/** Números do topo da listagem (consultas diretas, sem carregar o acervo). */
+/**
+ * Números do acervo calculados SÓ com os registros reais (nunca com as quantidades das planilhas antigas).
+ * Obras ativas = não arquivadas. Exemplares = cadastrados, não arquivados, sem baixados e extraviados.
+ */
 function livros_resumo(): array
 {
     if (!livros_persistem()) {
         $r = acervo_resumo();
-        $cdd = count(array_filter(acervo_livros(), fn ($l) => $l['status_cdd'] !== 'aprovada'));
-        return ['titulos' => $r['titulos'], 'exemplares' => $r['exemplares'], 'disponiveis' => $r['disponiveis'], 'aguardando_cdd' => $cdd];
+        return ['titulos' => $r['titulos'], 'exemplares' => $r['exemplares'], 'disponiveis' => $r['disponiveis'], 'emprestados' => 0, 'indisponiveis' => 0,
+            'conferidas' => 0, 'nao_conferidas' => $r['titulos'], 'nao_localizadas' => 0, 'ocultas' => 0, 'sem_exemplares' => 0, 'arquivadas' => 0, 'aguardando_cdd' => 0];
     }
     $l = db_query("SELECT COUNT(*) AS titulos,
+                          COALESCE(SUM(l.dados_verificados_em IS NOT NULL), 0) AS conferidas,
+                          COALESCE(SUM(l.dados_verificados_em IS NULL), 0) AS nao_conferidas,
+                          COALESCE(SUM(l.nao_localizada_em IS NOT NULL), 0) AS nao_localizadas,
+                          COALESCE(SUM(l.oculto_catalogo = 1), 0) AS ocultas,
+                          COALESCE(SUM(NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado'))), 0) AS sem_exemplares,
                           COALESCE(SUM(cc.status IS NULL OR cc.status <> 'aprovada'), 0) AS aguardando_cdd
                    FROM livros l LEFT JOIN classificacoes_cdd cc ON cc.livro_id = l.id WHERE l.arquivado_em IS NULL")->fetch();
-    $e = db_query("SELECT COUNT(*) AS exemplares, COALESCE(SUM(e.situacao = 'disponivel'), 0) AS disponiveis
+    $e = db_query("SELECT COUNT(*) AS exemplares,
+                          COALESCE(SUM(e.situacao = 'disponivel'), 0) AS disponiveis,
+                          COALESCE(SUM(e.situacao = 'emprestado'), 0) AS emprestados,
+                          COALESCE(SUM(e.situacao NOT IN ('disponivel', 'emprestado')), 0) AS indisponiveis
                    FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
-                   WHERE e.situacao NOT IN ('baixado', 'extraviado')")->fetch();
-    return array_map('intval', $l + $e);
+                   WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')")->fetch();
+    $a = db_query('SELECT COUNT(*) FROM livros WHERE arquivado_em IS NOT NULL')->fetchColumn();
+    return array_map('intval', $l + $e + ['arquivadas' => $a]);
+}
+
+// ---------------------------------------------------------------
+// Gestão definitiva (migração 270): situações da obra e atalhos
+// ---------------------------------------------------------------
+
+const ACERVO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261205'];
+const ACERVO_JS = ['assets/js/gestao-acervo.js?v=20261205'];
+
+/** Selos das situações independentes da obra (conferência, localização, visibilidade, arquivamento). */
+function obra_badges(array $l, bool $conferencia = true): string
+{
+    $html = '';
+    if (!empty($l['arquivado_em'])) {
+        $html .= '<span class="ag-badge ag-badge--neutro">' . icon('archive') . ' Arquivada</span>';
+    }
+    if ($conferencia) {
+        $html .= !empty($l['dados_verificados_em'])
+            ? '<span class="ag-badge ag-badge--ok" title="Informações bibliográficas conferidas">' . icon('circle-check') . ' Conferida</span>'
+            : '<span class="ag-badge ag-badge--pendente" title="Informações bibliográficas ainda não conferidas">' . icon('hourglass') . ' Não conferida</span>';
+    }
+    if (!empty($l['nao_localizada_em'])) {
+        $html .= '<span class="ag-badge ag-badge--alerta" title="Não encontrada fisicamente na biblioteca (fora do catálogo público)">' . icon('map-pin-off') . ' Não localizada</span>';
+    }
+    if (!empty($l['oculto_catalogo'])) {
+        $html .= '<span class="ag-badge ag-badge--neutro" title="Não aparece no catálogo público">' . icon('eye') . ' Oculta do catálogo</span>';
+    }
+    return '<span class="ag-situacoes">' . $html . '</span>';
+}
+
+/** Disponibilidade calculada só com os exemplares cadastrados. */
+function obra_disponibilidade(int $exemplares, int $disponiveis, int $emprestados): array
+{
+    return match (true) {
+        $exemplares === 0 => ['rotulo' => 'Sem exemplar cadastrado', 'tom' => 'neutro'],
+        $disponiveis > 0 => ['rotulo' => $disponiveis . ' disponível' . ($disponiveis > 1 ? 'is' : ''), 'tom' => 'ok'],
+        $emprestados === $exemplares => ['rotulo' => 'Todos emprestados', 'tom' => 'info'],
+        default => ['rotulo' => 'Nenhum disponível', 'tom' => 'pendente'],
+    };
+}
+
+/** Endereço para voltar à lista com os mesmos filtros (guardado ao abrir uma obra a partir da lista). */
+function acervo_voltar_url(): string
+{
+    $url = (string)($_SESSION['acervo_voltar'] ?? '');
+    return $url !== '' && str_starts_with($url, admin_url('acervo')) ? $url : admin_url('acervo');
+}
+
+/**
+ * Central de qualidade do acervo (aba Pendências da página Acervo): quantidades calculadas na hora, com o
+ * atalho para a lista filtrada de cada situação. Nada aqui impede o uso do sistema.
+ * @return list<array{chave: string, titulo: string, descricao: string, total: int, url: string, icone: string}>
+ */
+function acervo_qualidade(): array
+{
+    if (!livros_persistem()) {
+        return [];
+    }
+    $base = admin_url('acervo');
+    $conta = fn (array $f) => livros_repo()->listar($f + ['arquivados' => ''], 1, 1)['total'];
+    $exemplaresBase = admin_url('exemplares');
+    $carimbo = (int)db_query("SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
+                              WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado') AND e.carimbo_status = 'aguardando'")->fetchColumn();
+    $inconsistentes = (int)db_query("SELECT COUNT(*) FROM exemplares e WHERE e.situacao <> 'baixado' AND (
+                                        (e.situacao = 'emprestado' AND NOT EXISTS (SELECT 1 FROM emprestimos m WHERE m.exemplar_id = e.id AND m.data_devolucao IS NULL))
+                                     OR (e.situacao <> 'emprestado' AND EXISTS (SELECT 1 FROM emprestimos m WHERE m.exemplar_id = e.id AND m.data_devolucao IS NULL)))")->fetchColumn();
+    $naoLocalizadasComExemplar = (int)db_query("SELECT COUNT(*) FROM livros l WHERE l.arquivado_em IS NULL AND l.nao_localizada_em IS NOT NULL
+                                                AND EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao IN ('disponivel', 'emprestado'))")->fetchColumn();
+    return [
+        ['chave' => 'nao_conferidas', 'titulo' => 'Obras não conferidas', 'descricao' => 'Confira aos poucos, uma ou várias de cada vez.', 'total' => $conta(['conferencia' => 'nao_conferidas']), 'url' => admin_url_filtros($base, ['conferencia' => 'nao_conferidas']), 'icone' => 'hourglass'],
+        ['chave' => 'sem_autor', 'titulo' => 'Obras sem autor', 'descricao' => 'Nenhum autor informado.', 'total' => $conta(['pendencia' => 'sem_autor']), 'url' => admin_url_filtros($base, ['pendencia' => 'sem_autor']), 'icone' => 'user-x'],
+        ['chave' => 'sem_editora', 'titulo' => 'Obras sem editora', 'descricao' => 'Editora não informada.', 'total' => $conta(['pendencia' => 'sem_editora']), 'url' => admin_url_filtros($base, ['pendencia' => 'sem_editora']), 'icone' => 'library'],
+        ['chave' => 'incompletas', 'titulo' => 'Informações incompletas', 'descricao' => 'Falta autor, editora, ano ou categoria.', 'total' => $conta(['pendencia' => 'incompletas']), 'url' => admin_url_filtros($base, ['pendencia' => 'incompletas']), 'icone' => 'file-search'],
+        ['chave' => 'duplicadas', 'titulo' => 'Possíveis duplicidades', 'descricao' => 'Mesmo título, autor e edição em mais de um cadastro.', 'total' => $conta(['pendencia' => 'duplicadas']), 'url' => admin_url_filtros($base, ['pendencia' => 'duplicadas']), 'icone' => 'copy'],
+        ['chave' => 'sem_exemplares', 'titulo' => 'Obras sem exemplares', 'descricao' => 'Nenhum exemplar físico cadastrado ainda.', 'total' => $conta(['exemplares' => 'sem']), 'url' => admin_url_filtros($base, ['exemplares' => 'sem']), 'icone' => 'book-x'],
+        ['chave' => 'carimbo', 'titulo' => 'Exemplares a carimbar', 'descricao' => 'Código BDP gerado, carimbo ainda não marcado.', 'total' => $carimbo, 'url' => admin_url_filtros($exemplaresBase, ['carimbo' => 'aguardando']), 'icone' => 'stamp'],
+        ['chave' => 'inconsistentes', 'titulo' => 'Situação x empréstimos', 'descricao' => 'Exemplar "emprestado" sem empréstimo ativo, ou o contrário.', 'total' => $inconsistentes, 'url' => admin_url_filtros($exemplaresBase, ['inconsistentes' => '1', 'situacao' => 'todas']), 'icone' => 'triangle-alert'],
+        ['chave' => 'nao_localizadas_exemplares', 'titulo' => 'Não localizadas com exemplar em uso', 'descricao' => 'Obra marcada como não localizada, mas com exemplar disponível ou emprestado.', 'total' => $naoLocalizadasComExemplar, 'url' => admin_url_filtros($base, ['local' => 'nao_localizadas', 'exemplares' => 'com']), 'icone' => 'map-pin-off'],
+    ];
 }

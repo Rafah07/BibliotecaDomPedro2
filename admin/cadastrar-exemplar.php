@@ -1,443 +1,405 @@
 <?php
 /**
- * Registrar exemplares físicos de uma obra: um ou vários de uma vez ("Registrar vários exemplares").
- * A partir da página do livro (?livro=ID, &modo=varios) ou pesquisando o livro. Também usado pelas
- * Aquisições (&aquisicao=ID).
+ * CADASTRAR EXEMPLAR (migração 270) — parte da rotina de atendimento, sem inventário, lote ou etapa extra.
  *
- * - Cada cópia física vira um exemplar INDIVIDUAL com o próprio código BDP, gerado e confirmado pelo
- *   servidor (sequência global bloqueada; nenhum código se repete ou é reaproveitado).
- * - Uma única transação: ou todas as cópias são gravadas, ou nenhuma.
- * - O lote é OPCIONAL: com lote ativo, as vagas são respeitadas (sem vagas para todas, nada é gravado e
- *   a página oferece reduzir a quantidade, escolher outro lote aberto, registrar fora dos lotes ou cancelar;
- *   nunca divide entre lotes sozinha). Sem lote ativo, o registro é feito FORA DOS LOTES (exemplar sem lote),
- *   com as mesmas regras de código BDP e duplicidade. Nenhum lote é criado para isso.
- * - "O livro já tem código BDP no carimbo" (registro de uma cópia): o código digitado é conferido pelo
- *   servidor (formato, código de outro exemplar, reserva de outra pessoa) e o exemplar já nasce carimbado.
- * - Chave única da operação (requisicoes_idempotentes, migração 190): reenviar o mesmo formulário
- *   (clique duplo, conexão perdida, página recarregada) não cria cópias novas: mostra os códigos já
- *   atribuídos. O formulário também fica guardado no navegador até a confirmação do servidor.
- * - Conservação: nenhuma cópia é considerada "Bom" automaticamente. A mesma avaliação só vale para
- *   todas quando a pessoa marca que conferiu todas as cópias; senão cada uma tem a sua (ou "Não avaliado").
+ *  1. Pesquisar a obra (título, autor, ISBN). Não encontrou? "Criar obra" e volta direto para cá.
+ *  2. Preencher só o que é do exemplar: quantidade, código (gerar novo ou usar o código BDP que o livro já
+ *     tem), conservação, situação, estante (opcional) e observação. Se a obra ainda não foi conferida, os
+ *     dados principais podem ser corrigidos e a conferência confirmada aqui mesmo (opcional: não impede nada).
+ *  3. Resultado: os códigos gerados em destaque, para escrever no carimbo. Copiar, imprimir, marcar como
+ *     carimbado, guardar na estante (opcional) e "Realizar empréstimo" com o exemplar já escolhido.
+ *
+ * Parâmetros que atravessam o fluxo: livro (obra escolhida), aluno (veio do empréstimo: o aluno continua
+ * escolhido ao voltar), q (pesquisa). Códigos: gerados pela sequência BDP com a linha bloqueada (cadastros
+ * simultâneos nunca repetem) e índice único no banco; código digitado é validado, conferido contra
+ * duplicidade e avança a sequência quando é maior que o último gerado (gatilho exemplares_codigo_novo).
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/acervo-fisico.php';
+require_once __DIR__ . '/includes/livros.php';
 
-use Biblioteca\Repositories\LoteRepository;
 use Biblioteca\Services\AcervoException;
 use Biblioteca\Services\ExemplarService;
-use Biblioteca\Services\LoteCapacidadeException;
-use Biblioteca\Services\ObraEdicaoService;
 use Biblioteca\Services\OperacaoJaConcluidaException;
+use Biblioteca\Support\CodigoBdp;
 
 $usuario = fisico_iniciar('exemplares.gerenciar');
-$livroId = (int)($_POST['livro_id'] ?? $_GET['livro'] ?? 0);
-$q = mb_substr(admin_param($_GET, 'q'), 0, 100);
-$modoVarios = admin_param($_GET, 'modo') === 'varios' || (int)($_POST['quantidade'] ?? 1) > 1;
-$erro = null;
-$falhaIncerta = false;
-$semVagas = null;
-$fx = [];
-$copiasPost = [];
 $base = admin_url('cadastrar-exemplar');
-$aquisicaoId = (int)($_POST['aquisicao_id'] ?? $_GET['aquisicao'] ?? 0) ?: null;
-// Chave única deste formulário: gerada pelo servidor ao abrir a página e reenviada sem mudar.
+$livroId = (int)($_POST['livro_id'] ?? $_GET['livro'] ?? 0);
+$alunoId = (int)($_POST['aluno'] ?? $_GET['aluno'] ?? 0) ?: null;
+$q = mb_substr(trim(admin_param($_GET, 'q')), 0, 100);
+$extra = $alunoId ? ['aluno' => $alunoId] : [];
+$urlCom = fn (array $p) => admin_url_filtros($base, $extra + $p);
+$erro = null;
+$avisoCodigo = null;
+$fx = ['quantidade' => '1', 'modo_codigo' => 'gerar', 'codigo_existente' => '', 'estado_conservacao' => 'nao_avaliado', 'situacao' => 'disponivel', 'localizacao_id' => '', 'observacoes' => '', 'carimbado' => ''];
 $chave = preg_match('/^[a-f0-9]{32}$/', (string)($_POST['chave'] ?? '')) ? (string)$_POST['chave'] : bin2hex(random_bytes(16));
 
-/** Endereço do resultado (os códigos vêm do banco, pela chave da operação). */
-$urlResultado = fn (int $livro, string $ch, bool $repetido = false) => $base . '?livro=' . $livro . '&resultado=' . $ch . ($repetido ? '&repetido=1' : '') . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '');
+$livro = $livroId > 0 ? livros_repo()->buscar($livroId) : null;
+if ($livro && $livro['arquivado_em'] !== null) {
+    $erro = 'Esta obra está arquivada. Restaure a obra antes de cadastrar exemplares.';
+}
 
-try {
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        admin_exigir_csrf();
-        $fx = fisico_dados_exemplar($_POST);
-        $fx['estado_todos'] = admin_param($_POST, 'estado_todos') === '1' ? '1' : '';
-        $fx['data_entrada'] = mb_substr(admin_param($_POST, 'data_entrada'), 0, 10);
-        $copiasPost = array_values(array_filter((array)($_POST['copias'] ?? []), 'is_array'));
-        try {
-            if (admin_param($_POST, 'acao') === 'trocar_lote') {
-                // "Selecionar outro lote aberto" ou "Fora dos lotes": troca o lote ativo e mantém o formulário preenchido.
-                $novoLote = (int)admin_param($_POST, 'lote_id') ?: null;
-                lotes_servico()->escolherAtivo($novoLote, (int)$usuario['id']);
-                admin_flash('sucesso', $novoLote ? 'Lote ativo alterado.' : 'Você está registrando fora dos lotes.',
-                    ($novoLote ? 'Confira as vagas e confirme o registro.' : 'Os exemplares não entram em nenhum lote; as regras do código BDP são as mesmas.') . ' Os dados digitados foram recuperados do navegador.');
-                admin_redirecionar($base . '?livro=' . $livroId . '&modo=varios' . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '') . '#form-exemplares');
-            }
-            if (admin_param($_POST, 'confirmar') !== '1') {
-                throw new AcervoException('Marque a confirmação de que os exemplares estão fisicamente com você.');
-            }
-            $quantidade = max(1, min(ExemplarService::LIMITE_EM_QUANTIDADE, (int)$fx['quantidade']));
-            if (($reduzir = (int)admin_param($_POST, 'reduzir')) > 0) {
-                $quantidade = min($quantidade, $reduzir); // "Reduzir a quantidade" (sem vagas para todas)
-                $fx['quantidade'] = (string)$quantidade;
-            }
-            $comuns = [
-                'situacao' => $fx['situacao'] ?: 'disponivel',
-                'localizacao_id' => fisico_resolver_local($fx, $usuario['id']),
-                'observacoes' => $fx['observacoes'],
-                // A mesma avaliação para todas só quando a pessoa conferiu todas as cópias.
-                'estado_conservacao' => $fx['estado_todos'] === '1' ? $fx['estado_conservacao'] : '',
-            ];
-            if ($quantidade > 1 && admin_param($_POST, 'codigo_modo') === 'carimbo') {
-                throw new AcervoException('O código do carimbo vale para um exemplar por vez. Registre só 1 cópia ou escolha “Gerar agora”.');
-            }
-            if ($quantidade === 1 && admin_param($_POST, 'codigo_modo') === 'carimbo') {
-                // O livro já tem o código BDP no carimbo: o servidor confere o código e o exemplar nasce carimbado.
-                $c0 = $copiasPost[0] ?? [];
-                $local0 = (string)($c0['localizacao_id'] ?? '') !== '' ? (int)$c0['localizacao_id'] : $comuns['localizacao_id'];
-                $obs0 = trim(implode(' · ', array_filter([(string)$comuns['observacoes'], mb_substr((string)($c0['observacoes'] ?? ''), 0, 300)], fn ($t) => trim($t) !== '')));
-                $criado = exemplares_servico()->cadastrarComCodigo($livroId, admin_param($_POST, 'codigo'), [
-                    'estado_conservacao' => $comuns['estado_conservacao'] ?: mb_substr((string)($c0['estado_conservacao'] ?? ''), 0, 20),
-                    'situacao' => $comuns['situacao'], 'localizacao_id' => $local0, 'observacoes' => $obs0, 'carimbo' => 'carimbado',
-                ], (int)$usuario['id']);
-                try {
-                    rascunhos_servico()->descartar($usuario['id'], 'cadastrar_exemplar', 'livro' . $livroId);
-                } catch (Throwable) {
-                }
-                admin_flash('sucesso', 'Exemplar registrado com o código do carimbo: ' . $criado['codigo'] . '.',
-                    ($criado['lote_id'] ? 'Entrou no lote ativo.' : 'Registrado fora dos lotes.') . ' O código foi conferido pelo banco de dados e não pertence a nenhum outro exemplar.');
-                admin_redirecionar(admin_url('detalhes-exemplar') . '?id=' . (int)$criado['id']);
-            }
-            $copias = [];
-            for ($i = 0; $i < $quantidade; $i++) {
-                $c = $copiasPost[$i] ?? [];
-                $copias[] = [
-                    'estado_conservacao' => $fx['estado_todos'] === '1' ? '' : mb_substr((string)($c['estado_conservacao'] ?? ''), 0, 20),
-                    'observacoes' => mb_substr((string)($c['observacoes'] ?? ''), 0, 300),
-                    'localizacao_id' => (string)($c['localizacao_id'] ?? ''),
-                ];
-            }
-            $criados = exemplares_servico()->cadastrarEmQuantidade($livroId, $comuns, $copias, (int)$usuario['id'], $chave,
-                ['aquisicao_id' => $aquisicaoId, 'data_entrada' => $fx['data_entrada'] ?: null]);
-            try {
-                rascunhos_servico()->descartar($usuario['id'], 'cadastrar_exemplar', 'livro' . $livroId);
-            } catch (Throwable) {
-            }
-            admin_flash('sucesso', count($criados) === 1 ? 'Exemplar registrado: ' . $criados[0]['codigo'] . '.' : count($criados) . ' exemplares registrados.',
-                'Os códigos abaixo foram atribuídos e confirmados pelo banco de dados. Eles não se repetem e não serão reaproveitados.');
-            admin_redirecionar($urlResultado($livroId, $chave));
-        } catch (OperacaoJaConcluidaException $e) {
-            admin_flash('aviso', 'Este registro já tinha sido concluído antes.', 'O mesmo formulário foi enviado de novo (clique duplo, página recarregada ou conexão perdida). Nenhuma cópia nova foi criada: os códigos abaixo são os que foram atribuídos na primeira vez.');
-            admin_redirecionar($urlResultado($livroId, $chave, true));
-        } catch (LoteCapacidadeException $e) {
-            $erro = $e->getMessage();
-            $semVagas = ['restam' => $e->restam, 'lote_id' => $e->loteId];
-        } catch (AcervoException $e) {
-            $erro = $e->getMessage();
-        } catch (PDOException $e) {
-            // Conexão perdida durante a gravação: o resultado é incerto. Confere pela chave antes de responder.
-            $falhaIncerta = Biblioteca\Support\Migracoes::conexaoPerdida($e);
-            if ($falhaIncerta) {
-                try {
-                    if (exemplares_servico()->resultadoAnterior($chave) !== null) {
-                        admin_redirecionar($urlResultado($livroId, $chave, true));
-                    }
-                } catch (Throwable) {
+// ---------------------------------------------------------------
+// Gravação
+// ---------------------------------------------------------------
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $livro && $livro['arquivado_em'] === null) {
+    admin_exigir_csrf();
+    foreach (array_keys($fx) as $k) {
+        $fx[$k] = mb_substr(trim(admin_param($_POST, $k)), 0, $k === 'observacoes' ? 500 : 40);
+    }
+    $quantidade = max(1, min(ExemplarService::LIMITE_EM_QUANTIDADE, (int)$fx['quantidade']));
+    $existente = $fx['modo_codigo'] === 'existente';
+    try {
+        // Conferência da obra durante o cadastro (opcional).
+        if (admin_param($_POST, 'conferir_obra') === '1' || admin_param($_POST, 'corrigir_obra') === '1') {
+            $dadosObra = $livro + ['categoria' => $livro['categorias'][0] ?? null];
+            foreach (['titulo', 'editora', 'edicao', 'ano_publicacao', 'isbn'] as $c) {
+                if (array_key_exists('obra_' . $c, $_POST)) {
+                    $dadosObra[$c] = trim((string)$_POST['obra_' . $c]);
                 }
             }
-            $erro = fisico_erro_tecnico($e, 'registro de exemplares (chave ' . $chave . ')', $falhaIncerta);
+            if (array_key_exists('obra_autores', $_POST)) {
+                $dadosObra['autores'] = array_values(array_filter(array_map('trim', explode(';', (string)$_POST['obra_autores']))));
+            }
+            [$dadosValidos, $errosObra] = livros_validar(array_merge($dadosObra, ['categoria' => (string)($dadosObra['categoria'] ?? ''), 'status_validacao' => $livro['status_validacao']]), false);
+            if ($errosObra) {
+                throw new AcervoException('Corrija os dados da obra: ' . implode(' ', $errosObra));
+            }
+            if (admin_param($_POST, 'conferir_obra') === '1') {
+                obras_servico()->conferir($livroId, $dadosValidos, (int)$usuario['id'], null, 'cadastro_exemplar');
+            } else {
+                livros_repo()->atualizar($livroId, $dadosValidos, null, (int)$usuario['id'], false, 'cadastro_exemplar');
+            }
         }
-    }
-
-    $livro = $livroId ? livros_cadastro_resumo($livroId) : null;
-    $busca = !$livro && $q !== '' ? inventario_repo()->pesquisarLivros(0, $q) : null;
-    $locais = localizacoes_servico()->ativas();
-    // Localização sugerida: a última prateleira usada por esta pessoa (nunca a da planilha antiga).
-    $fxSugestao = fisico_sugestao_local((int)$usuario['id']);
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && $fxSugestao['id'] !== null) {
-        $fx['localizacao_id'] = (string)$fxSugestao['id'];
-    }
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-        $fx['quantidade'] = $modoVarios ? (string)max(2, (int)admin_param($_GET, 'quantidade', '2')) : '1';
-    }
-    $resultadoChave = admin_param($_GET, 'resultado');
-    $resultado = $resultadoChave !== '' ? exemplares_servico()->resultadoAnterior($resultadoChave) : null;
-    $criadosDb = $resultado ? exemplares_repo()->paraEtiquetas(array_map(fn ($c) => (int)$c['id'], $resultado)) : [];
-    $loteAtivo = lotes_repo()->loteAtivo((int)$usuario['id']);
-    $loteResultado = $resultado && !empty($resultado[0]['lote_id']) ? lotes_repo()->lote((int)$resultado[0]['lote_id']) : null;
-    $lotesEmUso = lotes_repo()->emUso();
-    $meusLotes = array_values(array_filter(lotes_repo()->meusLotes((int)$usuario['id']), fn ($l) => $l['status'] === 'aberto' && $l['modo'] === 'gerenciado'));
-    $aquisicao = $aquisicaoId ? db_query('SELECT * FROM aquisicoes WHERE id = ?', [$aquisicaoId])->fetch() : null;
-    $editandoObra = [];
-    if ($livro) {
-        try {
-            $editandoObra = (new ObraEdicaoService(db()))->outros($livroId, (int)$usuario['id']);
-        } catch (PDOException) {
+        $comuns = [
+            'estado_conservacao' => in_array($fx['estado_conservacao'], ExemplarService::CONSERVACAO, true) ? $fx['estado_conservacao'] : 'nao_avaliado',
+            'situacao' => in_array($fx['situacao'], ExemplarService::SITUACOES_MANUAIS, true) ? $fx['situacao'] : 'disponivel',
+            'localizacao_id' => (int)$fx['localizacao_id'] ?: null,
+            'observacoes' => $fx['observacoes'],
+        ];
+        if ($existente) {
+            if ($quantidade > 1) {
+                throw new AcervoException('Um código BDP existente vale para um exemplar por vez. Cadastre 1 exemplar ou escolha "Gerar novo código".');
+            }
+            $normal = CodigoBdp::normalizar($fx['codigo_existente']);
+            if ($normal === null) {
+                throw new AcervoException(CodigoBdp::mensagemInvalido($fx['codigo_existente'] !== '' ? $fx['codigo_existente'] : '(vazio)'));
+            }
+            $ja = exemplares_repo()->porCodigo($normal);
+            if ($ja) {
+                $avisoCodigo = $ja;
+                throw new AcervoException('O código ' . $normal . ' já está cadastrado no exemplar de "' . ($ja['titulo'] ?? 'obra sem título') . '". Nenhum código novo foi criado.');
+            }
+            $criado = exemplares_servico()->cadastrarComCodigo($livroId, $normal, $comuns + ['carimbo' => 'carimbado'], (int)$usuario['id']);
+            $ids = [(int)$criado['id']];
+        } else {
+            $copias = array_fill(0, $quantidade, []);
+            $criados = exemplares_servico()->cadastrarEmQuantidade($livroId, $comuns, $copias, (int)$usuario['id'], $chave);
+            $ids = array_map(fn ($c) => (int)$c['id'], $criados);
         }
+        admin_flash('sucesso', count($ids) === 1 ? 'Exemplar cadastrado.' : count($ids) . ' exemplares cadastrados.',
+            $existente ? 'O código existente foi conferido e preservado.' : 'Escreva o código no carimbo do livro. Os códigos não se repetem e não são reaproveitados.');
+        admin_redirecionar($urlCom(['livro' => $livroId, 'criados' => implode(',', $ids)]));
+    } catch (OperacaoJaConcluidaException $e) {
+        // Mesmo formulário enviado de novo (clique duplo, página recarregada): mostra o que já foi criado.
+        $ids = array_map(fn ($c) => (int)$c['id'], $e->resultado ?? []);
+        admin_flash('aviso', 'Este cadastro já tinha sido concluído.', 'Nenhum exemplar novo foi criado: estes são os códigos da primeira vez.');
+        admin_redirecionar($urlCom(['livro' => $livroId, 'criados' => implode(',', $ids)]));
+    } catch (AcervoException | RuntimeException $e) {
+        $erro = $e instanceof PDOException ? fisico_erro_tecnico($e, 'cadastro de exemplar') : $e->getMessage();
+        $livro = livros_repo()->buscar($livroId);
     }
-} catch (PDOException $e) {
-    http_response_code(500);
-    admin_pagina_erro('Não foi possível abrir o registro de exemplares', fisico_erro_tecnico($e, 'registro de exemplares'));
-    exit;
 }
 
-/** Livro com autores, contagens, verificação e dados da planilha (só referência). */
-function livros_cadastro_resumo(int $id): ?array
-{
-    $l = db_query('SELECT l.id, l.titulo, l.subtitulo, l.isbn, l.editora, l.ano_publicacao, l.edicao, l.arquivado_em, l.dados_verificados_em,
-                          (SELECT GROUP_CONCAT(au.nome ORDER BY la.ordem SEPARATOR ", ") FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id) AS autores
-                   FROM livros l WHERE l.id = ?', [$id])->fetch();
-    if (!$l) {
-        return null;
+// ---------------------------------------------------------------
+// Resultado do cadastro
+// ---------------------------------------------------------------
+$criados = [];
+if ($livro && preg_match('/^\d+(,\d+)*$/', admin_param($_GET, 'criados'))) {
+    $idsCriados = array_slice(array_map('intval', explode(',', admin_param($_GET, 'criados'))), 0, 60);
+    $criados = array_values(array_filter(exemplares_repo()->listar(['ids' => $idsCriados, 'livro' => $livroId], 1, 0)['itens'], fn ($e) => (int)$e['livro_id'] === $livroId));
+}
+
+// Pesquisa de obras (passo 1).
+$resultados = null;
+$codigoEncontrado = null;
+if (!$livro && $q !== '') {
+    $codigo = CodigoBdp::normalizar($q);
+    if ($codigo) {
+        $codigoEncontrado = exemplares_repo()->porCodigo($codigo);
     }
-    return $l + exemplares_repo()->contagemLivro($id) + ['planilha' => exemplares_repo()->dadosPlanilha($id)];
+    $resultados = livros_repo()->listar(['q' => $q, 'ordem' => 'titulo', 'dir' => 'asc'], 1, 15);
 }
 
-$restamAtivo = $loteAtivo && $loteAtivo['capacidade'] !== null ? max(0, (int)$loteAtivo['capacidade'] - (int)$loteAtivo['total']) : null;
-$quantidadeForm = max(1, (int)($fx['quantidade'] ?? 1));
-$opcoesLocal = ['' => 'Igual à localização comum'];
-foreach ($locais as $l) {
-    $opcoesLocal[(string)$l['id']] = ExemplarService::localizacaoTexto($l);
-}
-
-admin_page_start('exemplares', $modoVarios ? 'Registrar vários exemplares' : 'Registrar exemplar', 'Exemplares', 'Unidades físicas do acervo', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118']));
+$locais = localizacoes_servico()->ativas();
+$tituloPagina = $criados ? (count($criados) === 1 ? 'Exemplar cadastrado' : 'Exemplares cadastrados') : 'Cadastrar exemplar';
+admin_page_start('cadastrar-exemplar', $tituloPagina, 'Acervo', 'Obras, exemplares e pendências', ACERVO_CSS);
 ?>
 
-<?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Exemplares', admin_url('exemplares')], [$modoVarios ? 'Registrar vários exemplares' : 'Registrar exemplar']]) ?>
+<?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', acervo_voltar_url()], [$tituloPagina]]) ?>
 
 <section class="adm-page-head">
     <div>
-        <h1><?= $modoVarios ? 'Registrar vários exemplares' : 'Registrar exemplar físico' ?></h1>
-        <p><?= $modoVarios ? 'Várias cópias físicas da mesma obra, cada uma com o próprio código BDP, numa única operação.' : 'Registre uma unidade real do livro que está com você. O código BDP é gerado na confirmação.' ?></p>
+        <h1><?= e($tituloPagina) ?></h1>
+        <p><?= $criados ? 'Escreva o código no carimbo do livro. Você pode emprestar agora mesmo.' : 'Cadastre o livro que está em suas mãos. O código BDP é gerado automaticamente.' ?></p>
     </div>
     <div class="adm-page-head__actions">
-        <?php if ($livro): ?>
-            <a class="adm-button adm-button--ghost" href="<?= e($base . '?livro=' . (int)$livro['id'] . ($modoVarios ? '' : '&modo=varios') . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '')) ?>"><?= icon($modoVarios ? 'book-plus' : 'book-copy') ?> <?= $modoVarios ? 'Registrar só um' : 'Registrar vários exemplares' ?></a>
-            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$livro['id']) ?>"><?= icon('arrow-left') ?> Voltar ao livro</a>
+        <?php if ($alunoId): ?>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('novo-emprestimo') . '?aluno=' . $alunoId) ?>"><?= icon('arrow-left') ?> Voltar ao empréstimo</a>
+        <?php elseif ($livro): ?>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . $livroId) ?>"><?= icon('book-open') ?> Abrir a obra</a>
         <?php endif; ?>
     </div>
 </section>
 
 <?= admin_flash_html() ?>
-<?php if ($erro): ?>
-    <?= admin_aviso('erro', $falhaIncerta ? 'Não foi possível confirmar se o cadastro foi concluído.' : 'Os exemplares não foram registrados. Suas informações foram preservadas.', $erro) ?>
+<?php if ($alunoId && !$criados): ?>
+    <div class="adm-notice adm-notice--blue adm-notice--compact" role="note"><?= icon('graduation-cap') ?><p>Você veio do empréstimo: o aluno continua escolhido. Depois de cadastrar, clique em <strong>Realizar empréstimo</strong>.</p></div>
 <?php endif; ?>
-
-<?php if ($aquisicao): ?>
-    <div class="adm-notice adm-notice--blue adm-notice--compact" role="note"><?= icon('inbox') ?>
-        <p>Entrada no acervo: <strong>aquisição nº <?= (int)$aquisicao['id'] ?></strong> — <?= e(AQUISICAO_TIPOS[$aquisicao['tipo']] ?? $aquisicao['tipo']) ?> · <?= e($aquisicao['origem']) ?> · recebida em <?= e(date('d/m/Y', strtotime($aquisicao['data_recebimento']))) ?>.
-            <a class="adm-link" href="<?= e(admin_url('aquisicoes') . '?id=' . (int)$aquisicao['id']) ?>">Ver aquisição</a></p></div>
-<?php endif; ?>
-
-<?php if ($resultado !== null && $livro): ?>
-    <section class="adm-card adm-panel adm-criados" aria-labelledby="titulo-criados" id="resultado" data-protegido-concluido="exemplares-livro<?= (int)$livroId ?>">
-        <div class="adm-panel__header"><div>
-            <h2 id="titulo-criados"><?= count($criadosDb) ?> exemplar<?= count($criadosDb) > 1 ? 'es registrados' : ' registrado' ?><?= admin_param($_GET, 'repetido') === '1' ? ' anteriormente' : '' ?></h2>
-            <p>Códigos atribuídos e confirmados pelo banco de dados<?= $loteResultado ? ' · ' . e(LoteRepository::nome($loteResultado)) : '' ?>. Escreva cada código no carimbo do livro, na ordem do lote.</p>
-        </div></div>
-        <ul class="adm-code-list">
-            <?php foreach ($criadosDb as $c): ?>
-                <li><a class="adm-code" href="<?= e(admin_url('detalhes-exemplar') . '?id=' . (int)$c['id']) ?>"><?= e($c['codigo_individual']) ?></a></li>
-            <?php endforeach; ?>
-        </ul>
-        <?php if ($loteResultado): ?>
-            <div class="adm-gestao-resumo">
-                <p><strong><?= e(LoteRepository::nome($loteResultado)) ?></strong> <?= lote_badge($loteResultado['status']) ?></p>
-                <?= lote_progresso($loteResultado) ?>
-                <?php if ($loteResultado['status'] !== 'aberto'): ?>
-                    <p class="adm-field__hint"><?= icon('info') ?> O lote atingiu a capacidade e foi fechado para novos registros — segue para a carimbagem. Para continuar registrando, escolha outro lote.</p>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
-        <div class="adm-actions-inline">
-            <a class="adm-button adm-button--primary" href="<?= e($base . '?livro=' . (int)$livroId . '&modo=varios' . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '')) ?>"><?= icon('plus') ?> Registrar mais exemplares</a>
-            <a class="adm-button adm-button--ghost" href="<?= e($base . ($aquisicaoId ? '?aquisicao=' . $aquisicaoId : '')) ?>"><?= icon('skip-forward') ?> Próximo livro</a>
-            <?php if ($loteResultado): ?>
-                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('planilha-bdp') . '?aba=todos&lote=' . (int)$loteResultado['id']) ?>"><?= icon('stamp') ?> Consultar planilha do lote</a>
-            <?php endif; ?>
-            <?php if (auth_pode('etiquetas.gerar') && $criadosDb): ?>
-                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('etiquetas') . '?ids=' . implode(',', array_column($criadosDb, 'id'))) ?>"><?= icon('printer') ?> Etiquetas</a>
+<?php if ($erro): ?><?= admin_aviso('erro', 'O exemplar não foi cadastrado.', $erro) ?><?php endif; ?>
+<?php if ($avisoCodigo): ?>
+    <div class="adm-notice adm-notice--amber" role="status"><?= icon('book-copy') ?>
+        <div><strong>Exemplar já cadastrado com este código</strong>
+            <p><span class="adm-mono"><?= e($avisoCodigo['codigo_individual']) ?></span> · <?= e($avisoCodigo['titulo'] ?? '') ?> · <?= e(ExemplarService::rotuloSituacao($avisoCodigo['situacao'])) ?></p>
+            <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('detalhes-exemplar') . '?id=' . (int)$avisoCodigo['id']) ?>"><?= icon('eye') ?> Abrir o exemplar</a>
+            <?php if ($alunoId && $avisoCodigo['situacao'] === 'disponivel'): ?>
+                <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('novo-emprestimo') . '?aluno=' . $alunoId . '&exemplar=' . (int)$avisoCodigo['id']) ?>"><?= icon('book-open-check') ?> Emprestar este exemplar</a>
             <?php endif; ?>
         </div>
-    </section>
-<?php endif; ?>
-
-<?php if (!$livro): ?>
-    <section class="adm-card adm-panel" aria-labelledby="titulo-busca" data-pesquisa-area<?= admin_pesquisa_total($busca === null ? -1 : count($busca['livros'])) ?>>
-        <div class="adm-panel__header"><div><h2 id="titulo-busca">1. Escolha a obra</h2><p>Pesquise pelo título, autor ou ISBN do registro bibliográfico.</p></div></div>
-        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
-            <?php if ($aquisicaoId): ?><input type="hidden" name="aquisicao" value="<?= (int)$aquisicaoId ?>"><?php endif; ?>
-            <?php if ($modoVarios): ?><input type="hidden" name="modo" value="varios"><?php endif; ?>
-            <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar livro</span>
-                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, autor, ISBN, editora ou código BDP..." autofocus autocomplete="off"></label>
-            <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('search') ?> Pesquisar</button>
-        </form>
-        <?php if ($busca !== null): ?>
-            <?php if (!$busca['livros']): ?>
-                <div class="adm-empty adm-empty--left"><?= icon('book-x') ?><strong>Nenhum livro encontrado.</strong><span>Se a obra ainda não tem registro bibliográfico, cadastre-a primeiro.</span>
-                    <?php if (auth_pode('livros.editar')): ?><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('cadastrar-livro')) ?>"><?= icon('book-plus') ?> Adicionar obra</a><?php endif; ?></div>
-            <?php else: ?>
-                <ul class="adm-resultados">
-                    <?php foreach ($busca['livros'] as $l): ?>
-                        <li>
-                            <div><strong><?= e($l['titulo']) ?></strong><small><?= e($l['autores'] ?: 'Autor não informado') ?><?= $l['isbn'] ? ' · ISBN ' . e($l['isbn']) : '' ?> · <?= count($l['exemplares']) ?> exemplar(es) físico(s)</small></div>
-                            <a class="adm-button adm-button--primary adm-button--sm" href="<?= e($base . '?livro=' . (int)$l['id'] . ($modoVarios ? '&modo=varios' : '') . ($aquisicaoId ? '&aquisicao=' . $aquisicaoId : '')) ?>"><?= icon('plus') ?> Escolher</a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-                <?php if ($busca['mais']): ?><p class="adm-field__hint">Há mais resultados. Refine a pesquisa.</p><?php endif; ?>
-            <?php endif; ?>
-        <?php endif; ?>
-    </section>
-<?php elseif ($resultado === null): ?>
-    <div class="adm-form-layout">
-        <div class="adm-form-layout__main">
-            <?php if ($semVagas): ?>
-                <section class="adm-notice adm-notice--amber" role="alert" aria-labelledby="titulo-sem-vagas">
-                    <?= icon('layers') ?>
-                    <div class="adm-notice__content">
-                        <strong id="titulo-sem-vagas"><?= $semVagas['restam'] > 0 ? 'O lote tem só ' . (int)$semVagas['restam'] . ' vaga(s) disponível(is).' : 'O lote atingiu sua capacidade.' ?></strong>
-                        <p>Nada foi gravado. Os exemplares não são divididos entre lotes sem a sua confirmação. Escolha uma opção:</p>
-                        <div class="adm-actions-inline">
-                            <?php if ($semVagas['restam'] > 0): ?>
-                                <button class="adm-button adm-button--primary adm-button--sm" type="submit" form="form-exemplares" name="reduzir" value="<?= (int)$semVagas['restam'] ?>"><?= icon('check') ?> Registrar só <?= (int)$semVagas['restam'] ?> neste lote</button>
-                            <?php endif; ?>
-                            <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$livroId) ?>">Cancelar</a>
-                        </div>
-                        <p class="adm-field__hint">Ou selecione outro lote aberto (ou “Fora dos lotes”) no quadro “Lote” ao lado.</p>
-                    </div>
-                </section>
-            <?php endif; ?>
-
-            <?php if ($livro['arquivado_em'] !== null): ?>
-                <?= admin_aviso('erro', 'Este livro está arquivado.', 'Restaure o cadastro antes de registrar exemplares.') ?>
-            <?php else: ?>
-            <form method="post" id="form-exemplares" class="adm-card adm-panel adm-form-section" data-loading-form data-rascunho="cadastrar_exemplar" data-rascunho-ref="livro<?= (int)$livroId ?>"
-                  data-protegido="exemplares-livro<?= (int)$livroId ?>" data-registro-varios>
-                <?= csrf_campo() ?>
-                <input type="hidden" name="livro_id" value="<?= (int)$livro['id'] ?>">
-                <input type="hidden" name="chave" value="<?= e($chave) ?>">
-                <?php if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'): ?><span hidden data-servidor-preencheu></span><?php endif; ?>
-                <?php if ($aquisicaoId): ?><input type="hidden" name="aquisicao_id" value="<?= (int)$aquisicaoId ?>"><?php endif; ?>
-                <div class="adm-form-section__header"><span class="adm-step">2</span><div><h2>Exemplares em mãos</h2><p>Cada cópia física recebe um código próprio. Informe só as que estão com você.</p></div></div>
-
-                <div class="adm-form-grid">
-                    <label class="adm-field">
-                        <span class="adm-field__label">Quantidade de exemplares <span class="adm-required" aria-hidden="true">*</span></span>
-                        <input class="adm-input" type="number" name="quantidade" min="1" max="<?= ExemplarService::LIMITE_EM_QUANTIDADE ?>" value="<?= (int)$quantidadeForm ?>" inputmode="numeric" required data-quantidade-copias>
-                        <span class="adm-field__hint"><?= $restamAtivo !== null ? 'Vagas no lote ativo: <strong>' . $restamAtivo . '</strong>. ' : '' ?>Máximo de <?= ExemplarService::LIMITE_EM_QUANTIDADE ?> por registro.</span>
-                    </label>
-                    <label class="adm-field">
-                        <span class="adm-field__label">Situação inicial</span>
-                        <?= fisico_select_situacao('situacao', $fx['situacao'] ?? 'disponivel') ?>
-                        <span class="adm-field__hint">Exemplar novo fica “Aguardando liberação” até ser carimbado e organizado na estante.</span>
-                    </label>
-                    <?php if (!$modoVarios): $codigoModo = admin_param($_POST, 'codigo_modo') === 'carimbo' ? 'carimbo' : 'gerar'; ?>
-                    <fieldset class="adm-field">
-                        <legend class="adm-field__label">Código BDP</legend>
-                        <label class="adm-check-confirm"><input type="radio" name="codigo_modo" value="gerar"<?= $codigoModo === 'gerar' ? ' checked' : '' ?>>
-                            <span>Gerar agora <small>(Aguardando carimbo: escreva o código no carimbo do livro)</small></span></label>
-                        <label class="adm-check-confirm"><input type="radio" name="codigo_modo" value="carimbo"<?= $codigoModo === 'carimbo' ? ' checked' : '' ?>>
-                            <span>O livro já tem código BDP no carimbo</span></label>
-                        <input class="adm-input adm-mono" name="codigo" maxlength="20" placeholder="BDP-000000" value="<?= e(admin_param($_POST, 'codigo')) ?>" autocomplete="off" aria-label="Código BDP do carimbo">
-                        <span class="adm-field__hint">O servidor confere o código: um código que já pertence a outro exemplar é recusado.</span>
-                    </fieldset>
-                    <?php else: ?>
-                    <div class="adm-field">
-                        <span class="adm-field__label">Carimbagem</span>
-                        <p class="adm-gestao-fixo"><?= icon('stamp') ?> Aguardando carimbo <small>(o código é gerado agora; escreva-o no carimbo de cada livro)</small></p>
-                    </div>
-                    <?php endif; ?>
-                    <label class="adm-field">
-                        <span class="adm-field__label">Data de entrada no acervo <span class="adm-optional">opcional</span></span>
-                        <input class="adm-input" type="date" name="data_entrada" max="<?= date('Y-m-d') ?>" value="<?= e($fx['data_entrada'] ?? ($aquisicao['data_recebimento'] ?? '')) ?>">
-                        <span class="adm-field__hint">Vazio = data de hoje (data do registro).</span>
-                    </label>
-                    <fieldset class="adm-field adm-field--full">
-                        <legend class="adm-field__label">Localização comum (estante e prateleira sugeridas)</legend>
-                        <?= fisico_campo_local('localizacao_id', (int)($fx['localizacao_id'] ?? 0) ?: null, 'Aguardando organização (área de triagem)', 'fx-local') ?>
-                        <?= fisico_sugestao_html($fxSugestao, (int)($fx['localizacao_id'] ?? 0) ?: null) ?>
-                        <span class="adm-field__hint">Vale para todas as cópias, exceto as que tiverem localização própria abaixo.</span>
-                    </fieldset>
-                    <div class="adm-field adm-field--full adm-gestao-conservacao">
-                        <label class="adm-check-confirm">
-                            <input type="checkbox" name="estado_todos" value="1"<?= ($fx['estado_todos'] ?? '') === '1' ? ' checked' : '' ?> data-estado-todos>
-                            <span>Conferi <strong>todas</strong> as cópias e o estado de conservação é o mesmo para todas</span>
-                        </label>
-                        <label class="adm-field" data-estado-comum<?= ($fx['estado_todos'] ?? '') === '1' ? '' : ' hidden' ?>>
-                            <span class="adm-field__sublabel">Estado de conservação de todas as cópias</span>
-                            <?= fisico_select_conservacao('estado_conservacao', $fx['estado_conservacao'] ?? 'nao_avaliado') ?>
-                        </label>
-                        <span class="adm-field__hint">Sem esta confirmação, cada cópia fica com a sua avaliação abaixo (ou “Não avaliado”). Nenhuma cópia é considerada em bom estado automaticamente.</span>
-                    </div>
-                    <label class="adm-field adm-field--full">
-                        <span class="adm-field__label">Observações comuns <span class="adm-optional">opcional</span></span>
-                        <textarea class="adm-textarea" name="observacoes" rows="2" maxlength="500" placeholder="Ex.: doação recebida em 2026"><?= e($fx['observacoes'] ?? '') ?></textarea>
-                    </label>
-                </div>
-
-                <details class="adm-gestao-copias" <?= $copiasPost || $modoVarios ? 'open' : '' ?>>
-                    <summary><?= icon('list') ?> Diferenças de cada cópia (conservação, observações, localização)</summary>
-                    <p class="adm-field__hint">Preencha só o que for diferente. Se alguma cópia for de outra edição, não a registre aqui: registre-a na obra correspondente.</p>
-                    <div class="adm-gestao-copias__lista" data-copias>
-                        <?php for ($i = 0; $i < max($quantidadeForm, 1); $i++): $c = $copiasPost[$i] ?? []; ?>
-                            <fieldset class="adm-gestao-copia" data-copia>
-                                <legend>Cópia <span data-copia-numero><?= $i + 1 ?></span></legend>
-                                <label class="adm-field"><span class="adm-field__sublabel">Conservação</span><?= fisico_select_conservacao('copias[' . $i . '][estado_conservacao]', (string)($c['estado_conservacao'] ?? 'nao_avaliado')) ?></label>
-                                <label class="adm-field"><span class="adm-field__sublabel">Localização</span>
-                                    <select class="adm-select" name="copias[<?= $i ?>][localizacao_id]">
-                                        <?php foreach ($opcoesLocal as $lv => $lt): ?><option value="<?= e((string)$lv) ?>"<?= (string)($c['localizacao_id'] ?? '') === (string)$lv ? ' selected' : '' ?>><?= e($lt) ?></option><?php endforeach; ?>
-                                    </select></label>
-                                <label class="adm-field adm-gestao-copia__obs"><span class="adm-field__sublabel">Observações / ocorrência</span>
-                                    <input class="adm-input" name="copias[<?= $i ?>][observacoes]" maxlength="300" value="<?= e((string)($c['observacoes'] ?? '')) ?>" placeholder="Ex.: capa rasgada"></label>
-                            </fieldset>
-                        <?php endfor; ?>
-                    </div>
-                </details>
-
-                <label class="adm-check-confirm">
-                    <input type="checkbox" name="confirmar" value="1" required<?= admin_param($_POST, 'confirmar') === '1' ? ' checked' : '' ?>>
-                    <span>Estou com <span data-quantidade-texto><?= (int)$quantidadeForm ?></span> exemplar(es) físico(s) desta obra em mãos e quero gerar os códigos BDP.</span>
-                </label>
-                <p class="adm-field__hint"><?= icon('shield-check') ?> Se a conexão cair, envie de novo: o sistema verifica se o registro já foi concluído e não cria cópias repetidas.</p>
-                <button class="adm-button adm-button--primary" type="submit" name="acao" value="registrar" data-submit><?= icon('check') ?> <span data-submit-label>Registrar <?= (int)$quantidadeForm ?> exemplar(es)</span></button>
-            </form>
-            <?php endif; ?>
-        </div>
-        <aside class="adm-form-layout__side">
-            <section class="adm-card adm-panel adm-form-section">
-                <div class="adm-form-section__header"><span class="adm-step">1</span><div><h2>Obra</h2></div></div>
-                <dl class="adm-meta adm-meta--stack adm-meta--boxed">
-                    <div><dt>Título</dt><dd><a class="adm-link" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$livro['id']) ?>"><?= e($livro['titulo']) ?></a></dd></div>
-                    <div><dt>Autor</dt><dd><?= e($livro['autores'] ?: 'Não informado') ?></dd></div>
-                    <div><dt>Edição</dt><dd><?= e(implode(' · ', array_filter([$livro['editora'], $livro['edicao'], $livro['ano_publicacao']])) ?: '—') ?></dd></div>
-                    <div><dt>ISBN (identifica a edição)</dt><dd class="adm-mono"><?= $livro['isbn'] ? e($livro['isbn']) : '—' ?></dd></div>
-                    <div><dt>Verificação bibliográfica</dt><dd><span class="adm-status adm-tone--<?= $livro['dados_verificados_em'] ? 'green' : 'amber' ?>"><?= $livro['dados_verificados_em'] ? 'Dados verificados' : 'Dados não verificados' ?></span></dd></div>
-                    <div><dt>Exemplares físicos cadastrados</dt><dd><?= (int)$livro['ativos'] ?></dd></div>
-                    <div><dt>Disponíveis para empréstimo</dt><dd><?= (int)$livro['disponiveis'] ?></dd></div>
-                </dl>
-                <?php if (!$livro['dados_verificados_em']): ?><p class="adm-side-note"><?= icon('info') ?> Os dados desta obra ainda não foram verificados. O registro dos exemplares não depende disso.</p><?php endif; ?>
-                <?php if ($editandoObra): ?><p class="adm-side-note"><?= icon('users') ?> <?= e(ObraEdicaoService::aviso($editandoObra, auth_pode('livros.editar'))) ?> O registro de exemplares não é afetado.</p><?php endif; ?>
-                <a class="adm-link" href="<?= e($base . ($modoVarios ? '?modo=varios' : '')) ?>"><?= icon('search') ?> Escolher outra obra</a>
-            </section>
-            <section class="adm-card adm-panel adm-form-section" aria-labelledby="titulo-lote-registro">
-                <div class="adm-form-section__header"><div><h2 id="titulo-lote-registro">Lote</h2></div></div>
-                <?php if ($loteAtivo): ?>
-                    <p><strong><?= e(LoteRepository::nome($loteAtivo)) ?></strong> <?= lote_badge($loteAtivo['status']) ?></p>
-                    <?= lote_progresso($loteAtivo) ?>
-                <?php else: ?>
-                    <p><span class="adm-status adm-tone--blue">Fora dos lotes</span></p>
-                    <p class="adm-field__hint">Os exemplares são registrados sem lote, com as mesmas regras do código BDP. O lote é opcional: escolha um abaixo se este trabalho fizer parte de um lote.</p>
-                <?php endif; ?>
-                <?php if ($meusLotes || $loteAtivo): ?>
-                    <form method="post" class="adm-form-inline" data-loading-form>
-                        <?= csrf_campo() ?>
-                        <input type="hidden" name="livro_id" value="<?= (int)$livroId ?>">
-                        <input type="hidden" name="acao" value="trocar_lote">
-                        <label class="adm-field"><span class="adm-field__sublabel">Lote (opcional)</span>
-                            <select class="adm-select" name="lote_id">
-                                <option value=""<?= $loteAtivo ? '' : ' selected' ?>>Fora dos lotes (sem lote)</option>
-                                <?php foreach ($meusLotes as $ml): ?>
-                                    <option value="<?= (int)$ml['id'] ?>"<?= $loteAtivo && (int)$loteAtivo['id'] === (int)$ml['id'] ? ' selected' : '' ?>><?= e(LoteRepository::nome($ml)) ?><?= $ml['capacidade'] !== null ? ' — ' . max(0, (int)$ml['capacidade'] - (int)$ml['total']) . ' vaga(s)' : '' ?></option>
-                                <?php endforeach; ?>
-                            </select></label>
-                        <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('layers') ?> Usar esta opção</button>
-                        <p class="adm-field__hint">O formulário ao lado continua guardado no navegador.</p>
-                    </form>
-                <?php endif; ?>
-            </section>
-        </aside>
     </div>
 <?php endif; ?>
 
+<?php if ($criados): ?>
+    <?php
+    // ---------------- Resultado ----------------
+    $um = count($criados) === 1 ? $criados[0] : null;
+    $voltarAqui = $_SERVER['REQUEST_URI'] ?? $base;
+    ?>
+    <section class="adm-card adm-panel ag-largura" aria-labelledby="titulo-codigos">
+        <div class="adm-panel__header">
+            <div>
+                <h2 id="titulo-codigos"><?= e($livro['titulo']) ?></h2>
+                <p><?= e(implode(', ', $livro['autores']) ?: 'Autor não informado') ?></p>
+            </div>
+        </div>
+        <?php if ($um): ?>
+            <div class="ag-codigo-destaque">
+                <span class="ag-codigo-destaque__codigo" data-codigo="<?= e($um['codigo_individual']) ?>"><?= e($um['codigo_individual']) ?></span>
+                <button type="button" class="adm-button adm-button--ghost adm-button--sm" data-copiar="<?= e($um['codigo_individual']) ?>"><?= icon('copy') ?> Copiar código</button>
+                <?= fisico_badge_carimbo($um['carimbo_status']) ?>
+                <?= acervo_badge_situacao($um['situacao']) ?>
+            </div>
+        <?php endif; ?>
+
+        <form method="post" action="<?= e(admin_url('exemplares-acao')) ?>" data-selecao-obras data-singular="exemplar selecionado" data-plural="exemplares selecionados" class="ag-form" style="margin-top:16px">
+            <?= csrf_campo() ?>
+            <input type="hidden" name="voltar" value="<?= e($voltarAqui) ?>">
+            <?php if (!$um): ?>
+                <div class="ag-selecao ag-nao-imprimir">
+                    <label><input type="checkbox" data-selecao-todos> Selecionar todos</label>
+                    <span class="ag-selecao__total" data-selecao-total>Nenhum selecionado</span>
+                    <button type="button" class="adm-button adm-button--ghost adm-button--sm" data-copiar-lista="#lista-codigos"><?= icon('copy') ?> Copiar lista</button>
+                    <button type="button" class="adm-button adm-button--ghost adm-button--sm" data-imprimir><?= icon('printer') ?> Imprimir lista</button>
+                </div>
+                <?= admin_pesquisa_local('#lista-codigos', 'Pesquisar código...', 'Pesquisar na lista de códigos', 'ag-nao-imprimir') ?>
+                <ul class="ag-codigos" id="lista-codigos">
+                    <?php foreach ($criados as $ex): ?>
+                        <li class="<?= $ex['carimbo_status'] === 'carimbado' ? 'is-carimbado' : '' ?>">
+                            <input type="checkbox" name="ids[]" value="<?= (int)$ex['id'] ?>" data-selecao-item aria-label="Selecionar <?= e($ex['codigo_individual']) ?>">
+                            <div>
+                                <span class="adm-mono" data-codigo="<?= e($ex['codigo_individual']) ?>"><?= e($ex['codigo_individual']) ?></span>
+                                <small><?= $ex['carimbo_status'] === 'carimbado' ? 'Carimbado' : 'A carimbar' ?><?= $ex['localizacao_id'] ? ' · ' . e(fisico_local($ex)) : '' ?></small>
+                            </div>
+                            <?php if ($alunoId && $ex['situacao'] === 'disponivel'): ?>
+                                <a class="adm-button adm-button--ghost adm-button--sm ag-nao-imprimir" href="<?= e(admin_url('novo-emprestimo') . '?aluno=' . $alunoId . '&exemplar=' . (int)$ex['id']) ?>">Emprestar</a>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <input type="hidden" name="ids[]" value="<?= (int)$um['id'] ?>">
+            <?php endif; ?>
+
+            <div class="ag-form__acoes ag-nao-imprimir">
+                <?php if ($um): ?>
+                    <?php if ($um['carimbo_status'] !== 'carimbado'): ?>
+                        <button type="submit" name="acao" value="carimbar" class="adm-button adm-button--ghost adm-button--sm"><?= icon('stamp') ?> Já carimbei</button>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <button type="submit" name="acao" value="carimbar" class="adm-button adm-button--ghost adm-button--sm" data-selecao-enviar><?= icon('stamp') ?> Marcar selecionados como carimbados</button>
+                    <button type="submit" name="acao" value="carimbar_todos" class="adm-button adm-button--ghost adm-button--sm"><?= icon('check-check') ?> Marcar todos como carimbados</button>
+                    <?php foreach ($criados as $ex): ?><input type="hidden" name="todos[]" value="<?= (int)$ex['id'] ?>"><?php endforeach; ?>
+                <?php endif; ?>
+                <?php if ($locais): ?>
+                    <span class="ag-espaco"></span>
+                    <label class="adm-field" style="margin:0;min-width:220px"><span class="adm-visually-hidden">Estante</span><?= fisico_select_local('localizacao_id', null, 'Guardar na estante... (opcional)', 'estante-resultado', $locais) ?></label>
+                    <button type="submit" name="acao" value="<?= $um ? 'estante_todos' : 'estante' ?>" class="adm-button adm-button--ghost adm-button--sm"<?= $um ? '' : ' data-selecao-enviar' ?>><?= icon('map-pin') ?> <?= $um ? 'Colocado na estante' : 'Colocados na estante' ?></button>
+                <?php endif; ?>
+            </div>
+            <p class="ag-ajuda">O carimbo e a estante são só acompanhamento: o exemplar já pode ser emprestado.</p>
+        </form>
+    </section>
+
+    <section class="adm-card adm-panel ag-largura ag-nao-imprimir" aria-labelledby="titulo-proximos">
+        <div class="adm-panel__header"><div><h2 id="titulo-proximos">O que deseja fazer agora?</h2></div></div>
+        <div class="ag-proximos">
+            <?php if (auth_pode('emprestimos.registrar') && $um && $um['situacao'] === 'disponivel'): ?>
+                <a class="ag-proximo ag-proximo--principal" href="<?= e(admin_url('novo-emprestimo') . '?exemplar=' . (int)$um['id'] . ($alunoId ? '&aluno=' . $alunoId : '')) ?>">
+                    <?= icon('book-open-check') ?><div><strong>Realizar empréstimo</strong><small><?= $alunoId ? 'O aluno e o exemplar já estão escolhidos.' : 'O exemplar já vem escolhido.' ?></small></div></a>
+            <?php elseif (auth_pode('emprestimos.registrar') && !$um): ?>
+                <a class="ag-proximo ag-proximo--principal" href="<?= e(admin_url('novo-emprestimo') . '?exemplar=' . (int)$criados[0]['id'] . ($alunoId ? '&aluno=' . $alunoId : '')) ?>">
+                    <?= icon('book-open-check') ?><div><strong>Realizar empréstimo</strong><small>Com o exemplar <?= e($criados[0]['codigo_individual']) ?>.</small></div></a>
+            <?php endif; ?>
+            <a class="ag-proximo" href="<?= e($urlCom(['livro' => $livroId])) ?>">
+                <?= icon('book-plus') ?><div><strong>Cadastrar outro exemplar</strong><small>Da mesma obra.</small></div></a>
+            <?php if ($um): ?>
+                <button type="button" class="ag-proximo" data-copiar="<?= e($um['codigo_individual']) ?>">
+                    <?= icon('copy') ?><div><strong>Copiar código BDP</strong><small><?= e($um['codigo_individual']) ?></small></div></button>
+            <?php endif; ?>
+            <a class="ag-proximo" href="<?= e(admin_url('detalhes-livro') . '?id=' . $livroId) ?>">
+                <?= icon('check') ?><div><strong>Concluir</strong><small>Abrir a página da obra.</small></div></a>
+        </div>
+    </section>
+
+<?php elseif (!$livro): ?>
+    <?php // ---------------- Passo 1: escolher a obra ---------------- ?>
+    <section class="adm-card adm-panel ag-largura" aria-labelledby="titulo-busca" data-pesquisa-area<?= admin_pesquisa_total($resultados === null ? -1 : $resultados['total']) ?>>
+        <div class="adm-panel__header">
+            <div>
+                <h2 id="titulo-busca">De qual obra é o exemplar?</h2>
+                <p>Pesquise pelo título, autor ou ISBN. Se o livro já tem um código BDP, digite o código para conferir se ele está cadastrado.</p>
+            </div>
+        </div>
+        <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
+            <?php if ($alunoId): ?><input type="hidden" name="aluno" value="<?= (int)$alunoId ?>"><?php endif; ?>
+            <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar obra</span>
+                <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, autor, ISBN ou código BDP..." autocomplete="off" autofocus></label>
+            <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> Pesquisar</button>
+        </form>
+        <?php if ($codigoEncontrado): ?>
+            <div class="adm-notice adm-notice--blue" role="status"><?= icon('book-copy') ?>
+                <div><strong>O código <?= e($codigoEncontrado['codigo_individual']) ?> já está cadastrado.</strong>
+                    <p><?= e($codigoEncontrado['titulo']) ?> · <?= e(ExemplarService::rotuloSituacao($codigoEncontrado['situacao'])) ?>. Não é preciso cadastrar de novo.</p>
+                    <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('detalhes-exemplar') . '?id=' . (int)$codigoEncontrado['id']) ?>"><?= icon('eye') ?> Abrir o exemplar</a>
+                    <?php if ($alunoId && $codigoEncontrado['situacao'] === 'disponivel'): ?>
+                        <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('novo-emprestimo') . '?aluno=' . $alunoId . '&exemplar=' . (int)$codigoEncontrado['id']) ?>"><?= icon('book-open-check') ?> Emprestar</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+        <?php if ($resultados !== null): ?>
+            <?php if ($resultados['itens']): ?>
+                <ul class="adm-resultados">
+                    <?php foreach ($resultados['itens'] as $l): ?>
+                        <li>
+                            <div>
+                                <strong><?= e($l['titulo']) ?></strong>
+                                <small><?= e(str_replace('; ', ', ', (string)$l['autores']) ?: 'Autor não informado') ?><?= $l['editora'] ? ' · ' . e($l['editora']) : '' ?><?= $l['ano_publicacao'] ? ' · ' . (int)$l['ano_publicacao'] : '' ?><?= $l['edicao'] ? ' · ' . e($l['edicao']) : '' ?><?= $l['isbn'] ? ' · ISBN ' . e($l['isbn']) : '' ?></small>
+                                <small><?= (int)$l['exemplares'] ?> exemplar(es) cadastrado(s)</small>
+                                <?= obra_badges($l) ?>
+                            </div>
+                            <a class="adm-button adm-button--primary adm-button--sm" href="<?= e($urlCom(['livro' => $l['id']])) ?>"><?= icon('book-plus') ?> Cadastrar exemplar</a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($resultados['total'] > count($resultados['itens'])): ?><p class="adm-field__hint">Há mais resultados. Refine a pesquisa (inclua o autor, por exemplo).</p><?php endif; ?>
+            <?php else: ?>
+                <div class="adm-notice adm-notice--amber" role="status"><?= icon('book-x') ?>
+                    <div><strong>Nenhuma obra encontrada para "<?= e($q) ?>".</strong><p>Confira a grafia. Se a obra ainda não existe no sistema, crie agora: depois você volta direto para o cadastro do exemplar.</p></div>
+                </div>
+            <?php endif; ?>
+            <?php if (auth_pode('livros.editar')): ?>
+                <p style="margin-top:12px"><a class="adm-button adm-button--<?= $resultados['itens'] ? 'ghost' : 'primary' ?>" href="<?= e(admin_url_filtros(admin_url('cadastrar-livro'), $extra + ['titulo' => $q, 'destino' => 'exemplar'])) ?>"><?= icon('plus') ?> Criar obra<?= $resultados['itens'] ? ' (não é nenhuma destas)' : '' ?></a></p>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+
+<?php else: ?>
+    <?php // ---------------- Passo 2: dados do exemplar ---------------- ?>
+    <?php $conferida = $livro['dados_verificados_em'] !== null; ?>
+    <form method="post" action="<?= e($urlCom(['livro' => $livroId])) ?>" class="ag-form ag-largura" data-aviso-alteracoes>
+        <?= csrf_campo() ?>
+        <input type="hidden" name="livro_id" value="<?= (int)$livroId ?>">
+        <input type="hidden" name="chave" value="<?= e($chave) ?>">
+        <?php if ($alunoId): ?><input type="hidden" name="aluno" value="<?= (int)$alunoId ?>"><?php endif; ?>
+
+        <section class="adm-card adm-panel" aria-labelledby="titulo-obra">
+            <div class="adm-panel__header">
+                <div>
+                    <h2 id="titulo-obra"><?= e($livro['titulo']) ?></h2>
+                    <p><?= e(implode(', ', $livro['autores']) ?: 'Autor não informado') ?><?= $livro['editora'] ? ' · ' . e($livro['editora']) : '' ?><?= $livro['ano_publicacao'] ? ' · ' . (int)$livro['ano_publicacao'] : '' ?><?= $livro['edicao'] ? ' · ' . e($livro['edicao']) : '' ?></p>
+                    <?= obra_badges($livro) ?>
+                </div>
+                <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e($urlCom([])) ?>"><?= icon('undo-2') ?> Trocar obra</a>
+            </div>
+            <?php if (!$conferida && auth_pode('livros.editar')): ?>
+                <details class="adm-details">
+                    <summary><?= icon('check-check') ?> Esta obra ainda não foi conferida. Conferir agora? <span class="adm-optional">(opcional)</span></summary>
+                    <div class="ag-form__grid" style="margin-top:12px">
+                        <label class="adm-field ag-form__full"><span class="adm-field__label">Título</span><input class="adm-input" name="obra_titulo" maxlength="255" value="<?= e($livro['titulo']) ?>"></label>
+                        <label class="adm-field ag-form__full"><span class="adm-field__label">Autor(es)</span><input class="adm-input" name="obra_autores" maxlength="600" value="<?= e(implode('; ', $livro['autores'])) ?>"><span class="adm-field__hint">Separe vários autores com ponto e vírgula.</span></label>
+                        <label class="adm-field"><span class="adm-field__label">Editora</span><input class="adm-input" name="obra_editora" maxlength="150" value="<?= e((string)$livro['editora']) ?>"></label>
+                        <label class="adm-field"><span class="adm-field__label">Ano</span><input class="adm-input" type="number" name="obra_ano_publicacao" min="1450" max="<?= (int)date('Y') + 1 ?>" value="<?= e((string)$livro['ano_publicacao']) ?>"></label>
+                        <label class="adm-field"><span class="adm-field__label">Edição</span><input class="adm-input" name="obra_edicao" maxlength="60" value="<?= e((string)$livro['edicao']) ?>"></label>
+                        <label class="adm-field"><span class="adm-field__label">ISBN</span><input class="adm-input adm-mono" name="obra_isbn" maxlength="20" value="<?= e((string)$livro['isbn']) ?>"></label>
+                        <input type="hidden" name="corrigir_obra" value="1">
+                        <label class="adm-check-confirm ag-form__full"><input type="checkbox" name="conferir_obra" value="1"> <span>Conferi as informações desta obra (confirmar conferência).</span></label>
+                        <p class="ag-ajuda ag-form__full">Sem marcar, as correções são salvas e a obra continua "Não conferida". Outros campos: <a class="adm-link" href="<?= e(admin_url('conferir-obra') . '?id=' . $livroId) ?>">conferência completa</a>.</p>
+                    </div>
+                </details>
+            <?php endif; ?>
+        </section>
+
+        <section class="adm-card adm-panel adm-form-section" aria-labelledby="titulo-exemplar">
+            <div class="adm-form-section__header"><div><h2 id="titulo-exemplar">Exemplar</h2><p>Só as informações deste livro físico. Os dados da obra não precisam ser digitados de novo.</p></div></div>
+            <div class="ag-form__grid">
+                <fieldset class="adm-field ag-form__full" data-modo-codigo>
+                    <legend class="adm-field__label">Código BDP</legend>
+                    <div class="adm-radio-cards">
+                        <label class="adm-radio-card"><input type="radio" name="modo_codigo" value="gerar"<?= $fx['modo_codigo'] !== 'existente' ? ' checked' : '' ?>>
+                            <span><strong>Gerar novo código automaticamente</strong><small>O livro ainda não tem código. O sistema gera o próximo número (ex.: <?= e(CodigoBdp::EXEMPLO) ?>).</small></span></label>
+                        <label class="adm-radio-card"><input type="radio" name="modo_codigo" value="existente"<?= $fx['modo_codigo'] === 'existente' ? ' checked' : '' ?>>
+                            <span><strong>Utilizar código BDP existente</strong><small>O livro já tem um código no carimbo que não está no sistema.</small></span></label>
+                    </div>
+                </fieldset>
+                <label class="adm-field" data-so-gerar>
+                    <span class="adm-field__label">Quantidade de exemplares</span>
+                    <input class="adm-input" type="number" name="quantidade" min="1" max="<?= ExemplarService::LIMITE_EM_QUANTIDADE ?>" value="<?= e($fx['quantidade']) ?>" inputmode="numeric">
+                    <span class="adm-field__hint">Quantos livros iguais desta obra você tem agora (até <?= ExemplarService::LIMITE_EM_QUANTIDADE ?>). Cada um recebe o seu código.</span>
+                </label>
+                <label class="adm-field" data-so-existente hidden>
+                    <span class="adm-field__label">Código escrito no livro</span>
+                    <input class="adm-input adm-mono" type="text" name="codigo_existente" value="<?= e($fx['codigo_existente']) ?>" placeholder="<?= e(CodigoBdp::EXEMPLO) ?>" autocapitalize="characters" spellcheck="false" autocomplete="off">
+                    <span class="adm-field__hint">Formato <?= e(CodigoBdp::EXEMPLO) ?>. O sistema confere se o código já existe e não gera outro.</span>
+                </label>
+                <label class="adm-field">
+                    <span class="adm-field__label">Estado de conservação</span>
+                    <?= fisico_select_conservacao('estado_conservacao', $fx['estado_conservacao']) ?>
+                </label>
+                <label class="adm-field">
+                    <span class="adm-field__label">Situação</span>
+                    <?= fisico_select_situacao('situacao', $fx['situacao']) ?>
+                </label>
+                <?php if ($locais): ?>
+                    <label class="adm-field">
+                        <span class="adm-field__label">Estante <span class="adm-optional">opcional</span></span>
+                        <?= fisico_select_local('localizacao_id', (int)$fx['localizacao_id'] ?: null, 'Não informar agora', 'estante-exemplar', $locais) ?>
+                    </label>
+                <?php endif; ?>
+                <label class="adm-field ag-form__full">
+                    <span class="adm-field__label">Observação <span class="adm-optional">opcional</span></span>
+                    <input class="adm-input" type="text" name="observacoes" maxlength="500" value="<?= e($fx['observacoes']) ?>" placeholder="Ex.: capa com fita adesiva">
+                </label>
+            </div>
+            <div class="ag-form__acoes">
+                <a class="adm-button adm-button--ghost" href="<?= e($alunoId ? admin_url('novo-emprestimo') . '?aluno=' . $alunoId : acervo_voltar_url()) ?>">Cancelar</a>
+                <span class="ag-espaco"></span>
+                <button type="submit" class="adm-button adm-button--primary"><?= icon('book-plus') ?> Cadastrar exemplar</button>
+            </div>
+        </section>
+    </form>
+<?php endif; ?>
+
 <?php
-admin_page_end(array_merge(FISICO_JS, ['assets/js/rascunhos.js?v=20261115', 'assets/js/gestao.js?v=20261118']));
+admin_page_end(ACERVO_JS);

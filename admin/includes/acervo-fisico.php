@@ -754,7 +754,7 @@ function fisico_select_situacao(string $nome, string $selecionada = 'disponivel'
 {
     $dicas = [
         'disponivel' => 'Disponível para empréstimo',
-        'aguardando' => 'Aguardando liberação (ainda não empresta)',
+        'aguardando' => 'Fora de circulação por enquanto',
         'manutencao' => 'Em manutenção',
         'danificado' => 'Danificado (fora de circulação)',
     ];

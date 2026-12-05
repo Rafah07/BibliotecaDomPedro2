@@ -32,7 +32,7 @@ final class EmprestimoService
 {
     public const MOTIVOS_INDISPONIVEL = [
         'emprestado' => 'Este exemplar já está emprestado.',
-        'aguardando' => 'Este exemplar ainda não foi liberado para empréstimo (aguarda o carimbo, a estante definitiva ou a conferência física).',
+        'aguardando' => 'Este exemplar está fora de circulação. Se ele já pode ser emprestado, abra o exemplar e mude a situação para Disponível.',
         'manutencao' => 'Este exemplar está em manutenção.',
         'extraviado' => 'Este exemplar está registrado como extraviado.',
         'baixado' => 'Este exemplar foi baixado do acervo.',
@@ -107,10 +107,13 @@ final class EmprestimoService
 
             // Bloqueia o exemplar até o fim da transação: um segundo pedido simultâneo espera aqui
             // e, quando continuar, já encontra o exemplar emprestado.
-            $ex = $this->linha('SELECT e.id, e.codigo_individual, e.situacao, l.titulo, l.arquivado_em
+            $ex = $this->linha('SELECT e.id, e.codigo_individual, e.situacao, e.arquivado_em AS exemplar_arquivado, l.titulo, l.arquivado_em
                                 FROM exemplares e JOIN livros l ON l.id = e.livro_id WHERE e.id = ? FOR UPDATE', [$exemplarId]);
             if (!$ex) {
                 throw new CirculacaoException('Exemplar não encontrado.');
+            }
+            if ($ex['exemplar_arquivado'] !== null) {
+                throw new CirculacaoException('Este exemplar está arquivado. Restaure o exemplar antes de emprestar.');
             }
             if ($ex['arquivado_em'] !== null) {
                 throw new CirculacaoException('O livro deste exemplar está arquivado.');

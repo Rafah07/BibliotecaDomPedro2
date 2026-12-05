@@ -1,0 +1,185 @@
+/*
+ * Gestão definitiva do acervo (migração 270): página Acervo, Conferir obra, Cadastrar obra/exemplar,
+ * conferência sequencial e Central de qualidade. Usa as variáveis e componentes de admin.css.
+ */
+
+/* ---------- Situações da obra (conferência, localização, visibilidade) ---------- */
+.ag-situacoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ag-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.ag-badge svg { width: 13px; height: 13px; }
+.ag-badge--ok { background: var(--adm-green-50); color: var(--adm-green); border-color: #bfe8cf; }
+.ag-badge--pendente { background: var(--adm-amber-50); color: var(--adm-amber-text); border-color: #f7dfa8; }
+.ag-badge--alerta { background: var(--adm-red-50); color: var(--adm-red); border-color: #f6c9c9; }
+.ag-badge--info { background: var(--adm-blue-50); color: var(--adm-blue); border-color: var(--adm-blue-100); }
+.ag-badge--neutro { background: #f1f4f8; color: var(--adm-muted); border-color: var(--adm-border); }
+
+/* ---------- Abas da página Acervo ---------- */
+.ag-abas { margin-bottom: 16px; }
+
+/* ---------- Barra de seleção ---------- */
+.ag-selecao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--adm-border);
+    background: var(--adm-blue-50);
+}
+.ag-selecao__total { font-weight: 600; color: var(--adm-blue); margin-right: auto; }
+.ag-check-col { width: 42px; text-align: center; }
+.ag-check-col input { width: 18px; height: 18px; }
+
+/* ---------- Ações da linha ---------- */
+.ag-acoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ag-num strong { font-size: 15px; }
+.ag-num small { display: block; color: var(--adm-muted); font-size: 12px; }
+
+/* ---------- Formulários em duas colunas, sem campos esmagados ---------- */
+.ag-form { display: grid; gap: 18px; }
+.ag-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.ag-form__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ag-form__full { grid-column: 1 / -1; }
+.ag-form__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px solid var(--adm-border);
+}
+.ag-form__acoes .ag-espaco { flex: 1; }
+.ag-ajuda { margin: 4px 0 0; color: var(--adm-muted); font-size: 13px; line-height: 1.45; }
+.ag-largura { max-width: 980px; }
+.ag-largura--estreita { max-width: 760px; }
+
+/* ---------- Conferência sequencial ---------- */
+.ag-sequencia {
+    display: grid;
+    gap: 10px;
+    padding: 14px 18px;
+    border: 1px solid var(--adm-blue-100);
+    border-radius: var(--adm-radius-lg);
+    background: var(--adm-blue-50);
+    margin-bottom: 16px;
+}
+.ag-sequencia__topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ag-sequencia__topo strong { color: var(--adm-navy); font-size: 15px; }
+.ag-sequencia__numeros { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--adm-muted); font-size: 13px; }
+.ag-sequencia__numeros b { color: var(--adm-text); }
+.ag-sequencia .adm-progress { height: 12px; background: #fff; }
+
+/* ---------- Resultado do cadastro (códigos BDP) ---------- */
+.ag-codigo-destaque {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: var(--adm-radius-lg);
+    border: 2px dashed var(--adm-navy);
+    background: #fff;
+}
+.ag-codigo-destaque__codigo {
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--adm-navy);
+}
+.ag-codigos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.ag-codigos li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-sm);
+    background: #fff;
+}
+.ag-codigos li.is-carimbado { border-color: #bfe8cf; background: var(--adm-green-50); }
+.ag-codigos .adm-mono { font-size: 16px; font-weight: 700; color: var(--adm-navy); }
+.ag-codigos small { display: block; color: var(--adm-muted); font-size: 12px; }
+.ag-codigos input[type="checkbox"] { width: 18px; height: 18px; }
+
+/* ---------- Próximos passos (cartões de ação) ---------- */
+.ag-proximos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.ag-proximo {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+}
+.ag-proximo:hover { border-color: #c3d2ea; box-shadow: var(--adm-shadow-hover); background: #fbfcff; }
+.ag-proximo strong { display: block; font-size: 14px; }
+.ag-proximo small { display: block; margin-top: 2px; color: var(--adm-muted); font-size: 12.5px; line-height: 1.4; }
+.ag-proximo--principal { border-color: var(--adm-navy); background: var(--adm-blue-50); }
+
+/* ---------- Central de qualidade ---------- */
+.ag-qualidade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.ag-qualidade__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+}
+.ag-qualidade__item:hover { border-color: #c3d2ea; box-shadow: var(--adm-shadow-hover); }
+.ag-qualidade__item strong { display: block; font-size: 22px; line-height: 1.1; }
+.ag-qualidade__item span { color: var(--adm-muted); font-size: 13px; }
+.ag-qualidade__item.is-zero strong { color: var(--adm-green); }
+
+/* ---------- Página inicial: progresso da organização ---------- */
+.ag-progresso { display: grid; gap: 8px; }
+.ag-progresso__numeros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--adm-muted); }
+.ag-progresso__numeros strong { color: var(--adm-text); }
+
+/* ---------- Histórico ---------- */
+.ag-historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ag-historico li { padding: 12px 0; border-bottom: 1px solid var(--adm-border); display: grid; gap: 4px; }
+.ag-historico li:last-child { border-bottom: 0; }
+.ag-historico__meta { color: var(--adm-muted); font-size: 12.5px; }
+.ag-historico__campos { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; display: grid; gap: 2px; }
+.ag-historico__campos del { color: var(--adm-red); text-decoration: line-through; }
+.ag-historico__campos ins { color: var(--adm-green); text-decoration: none; }
+
+/* ---------- Devolução rápida ---------- */
+.ag-rapido { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.ag-rapido .adm-field { flex: 1 1 260px; margin: 0; }
+
+@media (max-width: 860px) {
+    .ag-form__grid, .ag-form__grid--3 { grid-template-columns: 1fr; }
+    .ag-codigo-destaque__codigo { font-size: 26px; }
+    .ag-acoes { justify-content: flex-start; }
+}
+
+@media print {
+    .adm-sidebar, .adm-header, .adm-footer, .ag-nao-imprimir, .adm-breadcrumb, .adm-page-head__actions { display: none !important; }
+    .ag-codigos { grid-template-columns: repeat(3, 1fr); }
+    .ag-codigos li { break-inside: avoid; border-color: #999; }
+    .ag-codigos input { display: none; }
+}
