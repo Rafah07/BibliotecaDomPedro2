@@ -213,70 +213,20 @@ confere('sem o token CSRF não cria estante (419)', $s === 419 && $num("SELECT C
 confere('sem o token CSRF não move exemplar (419)', $s === 419);
 
 // ---------------------------------------------------------------
-echo "\n9. Conferência do Inventário com a Organização Física\n";
-$inv = $invServ->criar(['titulo' => 'Inventário Fictício da Organização', 'data_inicio' => date('Y-m-d'), 'responsavel_id' => $bibId], $bibId);
-$invServ->iniciar($inv, $bibId);
-$pg = 'admin/inventario-conferencia.php?id=' . $inv;
-$tk = $bib->csrf($pg);
-[$s, $html] = $bib->ir($pg);
-confere('conferência abre com "Estante atual" em campos dependentes e sem "Finalizar estante"', $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'data-local-dep') && str_contains($html, 'data-local-estante')
-    && str_contains($html, 'Não é preciso finalizar') === false && !str_contains($html, '>Finalizar estante<') && str_contains($html, 'Pendências de conferência'));
-[$s] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'local', 'local_conferencia' => $pratsA[4]]);
-confere('prateleira desativada não pode ser a estante atual', $s === 200);
-$bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'local', 'local_conferencia' => $pratsA[1]]);
-[$s, $html] = $bib->ir($pg . '&obra=' . $livro . '&painel=registrar');
-preg_match('/name="processo_bdp" value="([a-f0-9]{32})"/', $html, $mm);
-confere('registro: estante atual sugerida, conservação começa em "Não avaliado"', $s === 200 && preg_match('/name="localizacao_id"[^>]*>(?:(?!<\/select>).)*value="' . $pratsA[1] . '" selected/s', $html) === 1
-    && preg_match('/name="estado_conservacao"[^>]*>(?:(?!<\/select>).)*value="nao_avaliado" selected/s', $html) === 1 && str_contains($html, 'Localização sugerida'));
-confere('a localização antiga da planilha não aparece como opção', !str_contains($html, 'ESTANTE 4') && !preg_match('/name="localizacao_id"[^>]*>(?:(?!<\/select>).)*value="' . $locAntiga . '"/s', $html));
-[, $json] = $bib->ir('admin/api/inventario/gerar-codigo.php', ['csrf' => $tk, 'livro_id' => $livro, 'processo' => $mm[1] ?? '']);
-$cod = json_decode($json, true)['codigo'] ?? '';
-[$s, , $loc] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'registrar_exemplar', 'livro_id' => $livro, 'codigo_bdp' => $cod, 'processo_bdp' => $mm[1] ?? '',
-    'estado_conservacao' => 'excelente', 'localizacao_id' => $pratsB[0], 'situacao_inventario' => 'encontrado']);
-$novoId = (int)$val('SELECT id FROM exemplares WHERE codigo_individual = ?', [$cod]);
-confere('exemplar registrado na prateleira escolhida, com a conservação avaliada', $s === 303 && $novoId > 0 && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$novoId]) === $pratsB[0]
-    && $val('SELECT estado_conservacao FROM exemplares WHERE id = ?', [$novoId]) === 'excelente' && $val('SELECT conservacao_avaliada_em FROM exemplares WHERE id = ?', [$novoId]) !== null, "$s $loc $json");
-[$s, $html] = $bib->ir($pg . '&obra=' . $livro . '&painel=registrar&copia=1');
-confere('"Registrar outra cópia" mantém a prateleira e NÃO copia a conservação', $s === 200 && preg_match('/name="localizacao_id"[^>]*>(?:(?!<\/select>).)*value="' . $pratsB[0] . '" selected/s', $html) === 1
-    && preg_match('/name="estado_conservacao"[^>]*>(?:(?!<\/select>).)*value="nao_avaliado" selected/s', $html) === 1);
-[$s, $html] = $bib->ir($pg);
-confere('a última prateleira usada vira a estante atual', str_contains($html, 'Estante B · Prateleira 1'));
-[$s] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'registrar_exemplar', 'livro_id' => $livro, 'codigo_bdp' => '', 'processo_bdp' => '', 'localizacao_id' => '', 'situacao_inventario' => 'encontrado']);
-confere('sem código BDP nada é registrado (nenhum código gerado para registro importado)', $s === 200 && $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livro]) === 4);
-[$s, $html] = $bib->ir($pg . '&codigo=BDP-001003');
-confere('conferir exemplar mostra a localização atual e o seletor dependente', $s === 200 && str_contains($html, 'Localização atual: ') && str_contains($html, 'conferir-local'));
-[$s] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'conferir', 'exemplar_id' => $x2['id'], 'estado_conservacao' => 'nao_avaliado', 'localizacao_id' => $pratsB[2]]);
-confere('conferir com outra prateleira move o exemplar (com histórico) e "Não avaliado" mantém a conservação', $s === 303 && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$x2['id']]) === $pratsB[2]
-    && $val('SELECT estado_conservacao FROM exemplares WHERE id = ?', [$x2['id']]) === 'ruim' && $num("SELECT COUNT(*) FROM movimentacoes WHERE exemplar_id = ? AND tipo = 'localizacao' AND inventario_id = ?", [$x2['id'], $inv]) === 1);
-[$s, $html] = $bib->ir($pg . '&mover=BDP-001001');
-confere('"Mover exemplar" abre com o código e a localização atual', $s === 200 && str_contains($html, 'id="painel-mover"') && str_contains($html, 'open data-painel-auto') && str_contains($html, 'Dom Casmurro Fictício'));
-[$s, , $loc] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'mover_exemplar', 'codigo' => 'BDP-001001', 'destino_id' => $pratsA[0]]);
-confere('mover pela conferência', $s === 303 && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$x1['id']]) === $pratsA[0]);
-[$s, $html] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'mover_exemplar', 'codigo' => 'BDP-001001', 'destino_id' => $pratsA[0]]);
-confere('mover de novo para o mesmo lugar (clique duplo) não grava e reabre o painel com o aviso', $s === 200 && str_contains($html, 'Nada foi gravado') && $num("SELECT COUNT(*) FROM movimentacoes WHERE exemplar_id = ? AND tipo = 'localizacao'", [$x1['id']]) === 3);
-foreach (array_keys(PendenciasRepository::TIPOS) as $tipo) {
-    [$s, $html] = $bib->ir($pg . '&pendencias=' . $tipo);
-    confere("pendências \"$tipo\" abrem dentro do Inventário", $s === 200 && teste_sem_erro_tecnico($html) && str_contains($html, 'Pendências de conferência · '));
-}
-[$s, $html] = $bib->ir($pg . '&pendencias=conservacao&pq=BDP-000902');
-confere('pendência de conservação com o formulário de avaliação', str_contains($html, 'BDP-000902') && str_contains($html, 'avaliar_conservacao'));
-$exNovo = (int)$val("SELECT id FROM exemplares WHERE codigo_individual = 'BDP-000902'");
-[$s] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'avaliar_conservacao', 'exemplar_id' => $exNovo, 'estado_conservacao' => 'regular', 'voltar' => '/' . $pg . '&pendencias=conservacao']);
-confere('avaliar pela lista de pendências', $s === 303 && $val('SELECT estado_conservacao FROM exemplares WHERE id = ?', [$exNovo]) === 'regular' && $val('SELECT conservacao_avaliada_em FROM exemplares WHERE id = ?', [$exNovo]) !== null);
-[$s] = $bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'avaliar_conservacao', 'exemplar_id' => $exNovo, 'estado_conservacao' => 'nao_avaliado']);
-confere('"Não avaliado" não conta como avaliação', $s === 200 && $val('SELECT estado_conservacao FROM exemplares WHERE id = ?', [$exNovo]) === 'regular');
-[$s, $frag] = $bib->ir($pg . '&pendencias=sem_localizacao', null, ['X-Conferencia' => '1']);
-confere('resposta parcial (sem recarregar) traz as pendências e a estante atual', $s === 200 && str_contains($frag, 'data-regiao="area"') && str_contains($frag, 'Exemplares sem localização definida') && !str_contains($frag, '<nav class="adm-sidebar'));
-[$s, $html] = $bib->ir($pg . '&obra=' . $antigo);
-confere('ficha da obra sem planilha não mostra comparação de quantidade', $s === 200 && !str_contains($html, 'Quantidade: planilha × encontrados'));
-$bib->ir($pg, ['csrf' => $tk, 'id' => $inv, 'acao' => 'local', 'local_conferencia' => $pratsB[0]]);
-$org->definirPrateleiraAtiva($pratsB[0], false, $bibId);
-[$s, $html] = $bib->ir($pg . '&obra=' . $livro . '&painel=registrar&copia=1');
-confere('estante atual desativada: pede nova escolha (não sugere a desativada)', $s === 200 && str_contains($html, 'A estante atual foi desativada') && !preg_match('/name="localizacao_id"[^>]*>(?:(?!<\/select>).)*value="' . $pratsB[0] . '" selected/s', $html));
-$aux = new TesteNavegador($base);
-$aux->entrar('aux@teste.br', $senha);
-[$s, $html] = $aux->ir($pg);
-confere('auxiliar também confere e vê as pendências (sem bloqueio por estante)', $s === 200 && str_contains($html, 'Pendências de conferência'));
+echo "\n9. Estante opcional no cadastro e na lista de exemplares (reformulação)\n";
+$tk = $bib->csrf('admin/cadastrar-exemplar.php?livro=' . $livro);
+$antesQtd = $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livro]);
+[$s] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tk, 'livro_id' => $livro, 'quantidade' => '1', 'modo_codigo' => 'gerar', 'estado_conservacao' => 'excelente', 'situacao' => 'disponivel', 'localizacao_id' => (string)$pratsB[0]]);
+$novoId = (int)$val('SELECT MAX(id) FROM exemplares WHERE livro_id = ?', [$livro]);
+confere('exemplar cadastrado já na prateleira escolhida (opcional)', $s === 303 && $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livro]) === $antesQtd + 1
+    && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$novoId]) === $pratsB[0] && $val('SELECT estado_conservacao FROM exemplares WHERE id = ?', [$novoId]) === 'excelente');
+[$s] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tk, 'livro_id' => $livro, 'quantidade' => '1', 'modo_codigo' => 'gerar', 'situacao' => 'disponivel', 'localizacao_id' => '']);
+$semEstante = (int)$val('SELECT MAX(id) FROM exemplares WHERE livro_id = ?', [$livro]);
+confere('sem estante o exemplar também é cadastrado e fica disponível', $s === 303 && $semEstante > $novoId && $val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$semEstante]) === null
+    && $val('SELECT situacao FROM exemplares WHERE id = ?', [$semEstante]) === 'disponivel');
+[$s] = $bib->ir('admin/exemplares-acao.php', ['csrf' => $tk, 'acao' => 'estante', 'ids' => [(string)$semEstante], 'localizacao_id' => (string)$pratsB[2], 'voltar' => '/admin/exemplares.php']);
+confere('"Guardar na estante" depois do cadastro move o exemplar com histórico', $s === 303 && (int)$val('SELECT localizacao_id FROM exemplares WHERE id = ?', [$semEstante]) === $pratsB[2]
+    && $num("SELECT COUNT(*) FROM movimentacoes WHERE exemplar_id = ? AND tipo = 'localizacao'", [$semEstante]) >= 1);
 
 echo "\n10. Integridade\n";
 confere('nenhum exemplar ficou numa localização inexistente', $num('SELECT COUNT(*) FROM exemplares e LEFT JOIN localizacoes l ON l.id = e.localizacao_id WHERE e.localizacao_id IS NOT NULL AND l.id IS NULL') === 0);

@@ -173,7 +173,8 @@ $casos = [
     ['Relatórios — visão geral', $navs['bibliotecaria'], 'admin/relatorios.php', 3.0],
     ['Relatórios — acervo', $navs['bibliotecaria'], 'admin/relatorios.php?secao=acervo', 3.0],
     ['Relatórios — empréstimos', $navs['bibliotecaria'], 'admin/relatorios.php?secao=emprestimos', 3.0],
-    ['Inventário em andamento', $navs['bibliotecaria'], 'admin/inventario-detalhes.php?id=' . $invId, 2.0],
+    ['Acervo — obras não conferidas', $navs['bibliotecaria'], 'admin/livros.php?conferencia=nao_conferidas', 2.0],
+    ['Ficha da obra', $navs['bibliotecaria'], 'admin/detalhes-livro.php?id=101', 2.0],
     ['Dashboard (perfil consulta)', $navs['consulta'], 'admin/index.php', 2.5],
 ];
 foreach ($casos as [$nome, $nav, $pagina, $limite]) {

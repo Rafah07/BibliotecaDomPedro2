@@ -341,7 +341,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
 <section class="adm-card adm-panel adm-imp-confirm" id="confirmar" aria-labelledby="titulo-confirmar">
     <div class="adm-panel__header">
         <div>
-            <h2 id="titulo-confirmar">Importar todos e revisar no inventário</h2>
+            <h2 id="titulo-confirmar">Importar todos e conferir no Acervo</h2>
             <p>Todas as linhas são importadas, mesmo com ISBN inválido, campos vazios ou possíveis duplicidades. Os valores originais ficam guardados e os alertas acompanham cada livro. Os cadastros já existentes não são alterados.</p>
         </div>
     </div>
@@ -390,7 +390,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
                     <button type="button" class="adm-button adm-button--ghost adm-button--danger-text" data-modal-open="modal-cancelar" data-bloquear-durante><?= icon('x') ?> Cancelar importação</button>
                 <?php endif; ?>
                 <?php if ($podeExecutar): ?>
-                    <button type="button" class="adm-button adm-button--primary" data-modal-open="modal-confirmar" data-bloquear-durante<?= $resumo['todos'] === 0 ? ' disabled title="Nenhuma linha para gravar"' : '' ?>><?= icon('check') ?> Importar todos e revisar no inventário</button>
+                    <button type="button" class="adm-button adm-button--primary" data-modal-open="modal-confirmar" data-bloquear-durante<?= $resumo['todos'] === 0 ? ' disabled title="Nenhuma linha para gravar"' : '' ?>><?= icon('check') ?> Importar todos e conferir no Acervo</button>
                 <?php endif; ?>
             </div>
         </div>
@@ -425,7 +425,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
         <header class="adm-modal__header">
             <span class="adm-icon-box adm-icon-box--sm adm-tone--green"><?= icon('check') ?></span>
             <div>
-                <h2 id="modal-confirmar-titulo">Importar todos e revisar no inventário?</h2>
+                <h2 id="modal-confirmar-titulo">Importar todos e conferir no Acervo?</h2>
                 <p>Tudo é gravado de uma vez, em uma única transação: se houver uma falha técnica, nada fica pela metade.</p>
             </div>
             <button type="button" class="adm-modal__close" data-modal-close aria-label="Fechar"><?= icon('x') ?></button>
@@ -434,7 +434,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
             <ul class="adm-imp-confirm-list">
                 <li><?= icon('book-plus') ?> <span><strong><?= number_format($resumo['todos'], 0, ',', '.') ?></strong> registros serão importados<?= $resumo['vincular'] + $resumo['outro_exemplar'] ? ' (' . number_format($resumo['vincular'] + $resumo['outro_exemplar'], 0, ',', '.') . ' ligados a livros existentes, sem alterar esses cadastros)' : '' ?>.</span></li>
                 <li><?= icon('triangle-alert') ?> <span><strong><?= number_format(($previa['total'] ?? 0) - ($previa['sem_alertas'] ?? 0), 0, ',', '.') ?></strong> têm alertas (dados incompletos, inconsistências ou possíveis duplicidades). Os alertas ficam ligados a cada livro.</span></li>
-                <li><?= icon('clipboard-check') ?> <span>Todos entram como <strong>Pendente</strong> no inventário. Nenhum é marcado como encontrado.</span></li>
+                <li><?= icon('clipboard-check') ?> <span>As obras entram como <strong>Não conferidas</strong> e aparecem no catálogo como "Consultar biblioteca". Nenhum exemplar é criado.</span></li>
                 <?php if ($resumo['ignorar']): ?><li><?= icon('ban') ?> <span><strong><?= number_format($resumo['ignorar'], 0, ',', '.') ?></strong> linhas marcadas para ignorar ficam de fora.</span></li><?php endif; ?>
             </ul>
             <div class="adm-notice adm-notice--blue" role="note"><?= icon('info') ?><div class="adm-notice__content"><p><strong>Os dados podem ser corrigidos depois.</strong> Na página do Inventário, pesquise o livro, corrija as informações, registre o código BDP do carimbo e clique em “Salvar e marcar como encontrado”.</p></div></div>
@@ -445,7 +445,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
         </div>
         <footer class="adm-modal__footer">
             <button type="button" class="adm-button adm-button--ghost" data-modal-close>Voltar para revisão</button>
-            <button type="button" class="adm-button adm-button--primary" data-importar-todos<?= $repeticao['repetida'] && !$repeticao['confirmada_em'] ? ' data-exige-repeticao' : '' ?>><?= icon('check') ?> Importar todos e revisar no inventário</button>
+            <button type="button" class="adm-button adm-button--primary" data-importar-todos<?= $repeticao['repetida'] && !$repeticao['confirmada_em'] ? ' data-exige-repeticao' : '' ?>><?= icon('check') ?> Importar todos e conferir no Acervo</button>
         </footer>
     </div>
 </dialog>

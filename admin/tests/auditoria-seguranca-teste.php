@@ -84,33 +84,38 @@ $L = 302;
 $todos = [$L, 200, 200, 200, 200];
 // Único perfil (migração 200): as contas criadas com perfis antigos (bibliotecária, auxiliar, consulta) entram
 // como administradoras. Os grupos continuam nomeados para documentar o assunto de cada página.
-$equipe = $gestao = $soAdmin = $todos;
-$loteCad = (new \Biblioteca\Services\LoteService($pdo))->abrirNovo($contas['administrador'], 'Equipe fictícia');   // lote automático (migração 160)
+$equipe = $gestao = $todos;
+// Reformulação (migração 270): o nível "Bibliotecária (operacional)" não abre as configurações sensíveis.
+$soAdmin = [$L, 200, 403, 200, 200];
+// Páginas de inventários, lotes, equipes e Planilha BDP saíram do sistema: o endereço antigo redireciona.
+$removida = [$L, 303, 303, 303, 303];
+$loteCad = 1;
 $esperado = [
     'index.php' => $todos, 'livros.php' => $todos, 'detalhes-livro.php?id=' . $livro => $todos, 'categorias.php' => $todos,
     'exemplares.php' => $todos, 'detalhes-exemplar.php?id=' . $ex[1] => $todos, 'localizacoes.php' => $todos, 'organizacao-fisica.php' => $todos, 'organizacao-etiquetas.php' => $todos,
-    'inventario.php' => $todos, 'inventario-detalhes.php?id=' . $inv => $todos, 'inventario-relatorio.php?id=' . $inv => $todos,
+    'inventario.php' => $removida, 'inventario-detalhes.php?id=' . $inv => $removida, 'inventario-relatorio.php?id=' . $inv => $removida,
+    'conferir-obra.php' => $equipe, 'obra-acao.php' => $removida, 'exemplares-acao.php' => $removida,   // só POST: GET volta ao Acervo
     'classificacao.php' => $todos, 'revisao-cdd.php' => $todos, 'historico-cdd.php' => $todos, 'classificar-livro.php?id=' . $livro => $todos,
     'relatorio-cdd.php' => $todos, 'importacao.php' => $todos, 'historico-importacoes.php' => $todos, 'relatorios.php' => $todos,
     'perfil.php' => $todos, 'em-desenvolvimento.php' => $todos, 'ajuda.php' => $todos, 'ajuda.php?t=registrar-emprestimo' => $todos,
     'cadastrar-livro.php' => $equipe, 'editar-livro.php?id=' . $livro => $equipe, 'capa-livro.php?id=' . $livro => $equipe,
-    'cadastrar-exemplar.php?livro=' . $livro => $equipe, 'etiquetas.php' => $equipe, 'inventario-conferencia.php?id=' . $inv => $equipe,
+    'cadastrar-exemplar.php?livro=' . $livro => $equipe, 'etiquetas.php' => $equipe, 'inventario-conferencia.php?id=' . $inv => $removida,
     'emprestimos.php' => $equipe, 'emprestimo.php?id=' . $emp => $equipe, 'novo-emprestimo.php' => $equipe, 'devolucoes.php' => $equipe,
     'devolver-emprestimo.php?id=' . $emp => $equipe, 'renovar-emprestimo.php?id=' . $emp => $equipe, 'atrasos.php' => $equipe,
     'historico-aluno.php?id=' . $aluno => $equipe, 'historico-exemplar.php?id=' . $ex[0] => $equipe,
     'alunos.php' => $equipe, 'aluno.php?id=' . $aluno => $equipe,                     // Etapa 11: dados pessoais, não para "consulta"
     'aluno-editar.php' => $gestao, 'aluno-editar.php?id=' . $aluno => $gestao, 'categoria.php' => $gestao,
-    'arquivar-livro.php?id=' . $livro => $gestao, 'etiqueta-modelos.php' => $gestao, 'inventario-editar.php?id=' . $inv => $gestao,
+    'arquivar-livro.php?id=' . $livro => $gestao, 'etiqueta-modelos.php' => $gestao, 'inventario-editar.php?id=' . $inv => $removida,
     'localizacao.php?id=' . $loc => $gestao, 'importar-alunos.php' => $gestao, 'configuracoes.php' => $gestao, 'site-publico.php' => $gestao,
-    'planilha-bdp.php' => $todos, 'ocorrencias.php' => $todos, 'organizacao-mapa.php' => $todos, 'relatorio-atividades.php' => $todos,   // migração 150
+    'planilha-bdp.php' => $removida, 'ocorrencias.php' => $todos, 'organizacao-mapa.php' => $todos, 'relatorio-atividades.php' => $todos,   // migração 150
     'acoes-recentes.php' => $equipe, 'movimentacao-lote.php' => $equipe,
-    'lotes.php' => $todos, 'lote.php?id=' . $loteCad => $todos, 'duvidas.php' => $todos, 'lotes-produtividade.php' => $gestao,   // migração 160
-    'inventario-lotes.php?id=' . $inv => $todos, 'lote-novo.php' => $gestao,   // migração 240 (lotes do inventário, formulário único)
-    'coleta.php?lote=' . $loteCad => $todos,   // migração 210 (revisão dos pré-cadastros das equipes)
-    'inventario-comparacao.php' => $todos,   // migração 180 (somente consulta para todos os perfis)
+    'lotes.php' => $removida, 'lote.php?id=' . $loteCad => $removida, 'duvidas.php' => $removida, 'lotes-produtividade.php' => $removida,   // migração 160
+    'inventario-lotes.php?id=' . $inv => $removida, 'lote-novo.php' => $removida,   // migração 240 (lotes do inventário, formulário único)
+    'coleta.php?lote=' . $loteCad => $removida,   // migração 210 (revisão dos pré-cadastros das equipes)
+    'inventario-comparacao.php' => $removida,   // migração 180 (somente consulta para todos os perfis)
     // migração 190 (gestão permanente): consulta aberta; gravar exige a permissão própria (conferido no servidor)
     'qualidade.php' => $equipe, 'aquisicoes.php' => $todos, 'baixas.php' => $todos, 'relatorio-circulacao.php' => $todos,
-    'planilha-bdp-versoes.php?lote=' . $loteCad => $todos, 'diagnostico.php' => $soAdmin,
+    'planilha-bdp-versoes.php?lote=' . $loteCad => $removida, 'diagnostico.php' => $soAdmin,
     'administradores.php' => $soAdmin, 'administrador.php?id=' . $contas['auxiliar'] => $soAdmin, 'manutencao.php' => $soAdmin,
 ];
 $paginasExistentes = array_map('basename', glob(__DIR__ . '/../*.php'));

@@ -159,7 +159,7 @@ function importacao_tamanho(int $bytes): string
     return number_format($bytes / 1048576, 1, ',', '.') . ' MB';
 }
 
-/** Etapas do assistente: 1. Enviar → 2. Mapear → 3. Analisar → 4. Pré-visualizar → 5. Importar todos → 6. Revisar no inventário */
+/** Etapas do assistente: 1. Enviar → 2. Mapear → 3. Analisar → 4. Pré-visualizar → 5. Importar todos → 6. Conferir no Acervo */
 function importacao_etapas(int $atual): string
 {
     $etapas = ['Enviar arquivo', 'Mapear colunas', 'Analisar', 'Pré-visualizar', 'Importar todos', 'Conferir no Acervo'];

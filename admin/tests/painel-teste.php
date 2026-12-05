@@ -253,9 +253,11 @@ confere('senha curta recusada', auth_senha_problema('abc123', 'abc123') !== null
 confere('senha sem números recusada', auth_senha_problema('somenteletras', 'somenteletras') !== null);
 confere('confirmação diferente recusada', auth_senha_problema('SenhaBoa12345', 'SenhaBoa12346') !== null);
 confere('senha válida aceita', auth_senha_problema('SenhaBoa12345', 'SenhaBoa12345') === null);
-confere('único perfil (migração 200): só Administrador, com todas as permissões descritas',
-    array_keys(AUTH_PERFIS) === ['administrador'] && array_keys(AUTH_PERMISSOES) === ['administrador']
-    && !array_diff(array_merge(...array_map('array_keys', array_values(AUTH_PERMISSOES_DESCRICOES))), AUTH_PERMISSOES['administrador']));
+confere('dois níveis (migração 270): Administrador com todas as permissões; Bibliotecária sem as configurações sensíveis',
+    array_keys(AUTH_PERFIS) === ['administrador', 'bibliotecaria'] && array_keys(AUTH_PERMISSOES) === ['administrador', 'bibliotecaria']
+    && !array_diff(array_merge(...array_map('array_keys', array_values(AUTH_PERMISSOES_DESCRICOES))), AUTH_PERMISSOES['administrador'])
+    && !array_intersect(AUTH_SO_ADMINISTRADOR, AUTH_PERMISSOES['bibliotecaria'])
+    && !array_diff(AUTH_PERMISSOES['administrador'], AUTH_PERMISSOES['bibliotecaria'], AUTH_SO_ADMINISTRADOR));
 
 // ---------------------------------------------------------------
 echo "\nPáginas (servidor PHP embutido no banco temporário)\n";
@@ -315,7 +317,7 @@ confere('senha errada não entra', $x->entrar('admin@teste.br', 'errada') === 20
 $adm = new Navegador($base);
 confere('login do administrador', $adm->entrar('admin@teste.br', $senhaPadrao) === 302);
 [$s, $html] = $adm->ir('livros.php?q=coracao');
-confere('listagem do acervo carrega e pesquisa sem acento', $s === 200 && str_contains($html, 'CORAÇÃO DE ESTUDANTE') && str_contains($html, '1 título encontrado'));
+confere('listagem do acervo carrega e pesquisa sem acento', $s === 200 && str_contains($html, 'CORAÇÃO DE ESTUDANTE') && str_contains($html, '1 obra encontrada'));
 [$s, $html] = $adm->ir('livros.php?pagina=3&por_pagina=25');
 confere('só a página atual vai para o navegador (25 linhas)', $s === 200 && substr_count($html, 'class="adm-book-link"') === 25 && !str_contains($html, '"livros":[{'));
 [$s, $html] = $adm->ir('livros.php?q=' . rawurlencode('"><script>alert(1)</script>'));
@@ -328,11 +330,13 @@ $token = $adm->csrf('cadastrar-livro.php');
 confere('cadastro sem token CSRF é recusado', $s === 419 && $num("SELECT COUNT(*) FROM livros WHERE titulo = 'Sem token'") === 0);
 [$s, , $loc] = $adm->ir('cadastrar-livro.php', ['csrf' => $token, 'titulo' => '<img src=x onerror=alert(1)>', 'autores' => ['Autora Nova'], 'isbn' => '', 'status_validacao' => 'aguardando_conferencia', 'cdd' => '869.3', 'acao' => 'salvar']);
 $idXss = $num("SELECT id FROM livros WHERE titulo = '<img src=x onerror=alert(1)>'");
-confere('cadastro pelo formulário grava e redireciona', $s === 303 && $idXss > 0 && str_contains($loc, 'detalhes-livro.php?id=' . $idXss));
+confere('cadastro pelo formulário grava e mostra os próximos passos', $s === 303 && $idXss > 0 && str_contains($loc, 'cadastrar-livro.php?criada=' . $idXss));
 confere('CDD informada entra como sugestão (não aprovada)', db_query('SELECT status FROM classificacoes_cdd WHERE livro_id = ?', [$idXss])->fetchColumn() === 'sugerida');
 confere('cadastro registrado no histórico de ações', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'livro.cadastrar' AND entidade_id = ? AND usuario_id = ?", [$idXss, $contas['administrador']]) === 1);
-[, $html] = $adm->ir('detalhes-livro.php?id=' . $idXss);
-confere('título com HTML é exibido escapado (XSS)', !str_contains($html, '<img src=x onerror') && str_contains($html, '&lt;img src=x onerror=alert(1)&gt;') && str_contains($html, 'Livro cadastrado com sucesso'));
+[, $html] = $adm->ir('cadastrar-livro.php?criada=' . $idXss);
+[, $html2] = $adm->ir('detalhes-livro.php?id=' . $idXss);
+confere('título com HTML é exibido escapado (XSS)', stripos($html . $html2, '<img src=x onerror') === false && stripos($html, '&lt;img src=x onerror=alert(1)&gt;') !== false
+    && stripos($html2, '&lt;img src=x onerror=alert(1)&gt;') !== false && str_contains($html, 'Cadastrar exemplar'));
 [$s, $html] = $adm->ir('cadastrar-livro.php', ['csrf' => $token, 'titulo' => 'Livro ISBN ruim', 'isbn' => '978-85-359-0277-1', 'status_validacao' => 'validado']);
 confere('ISBN inválido pelo formulário: mensagem e nada gravado', $s === 200 && str_contains($html, 'dígito de controle') && $num("SELECT COUNT(*) FROM livros WHERE titulo = 'Livro ISBN ruim'") === 0);
 [$s, $html] = $adm->ir('cadastrar-livro.php', ['csrf' => $token, 'titulo' => 'Pequeno príncipe', 'status_validacao' => 'validado']);
@@ -373,12 +377,12 @@ $feNav2 = new Navegador($base);
 $feNav2->entrar('fe@teste.br', 'NovaSenhaFe2027');
 confere('conta desativada não entra', $feNav2->ir('livros.php')[0] === 302);
 
-// Único perfil (migração 200): contas antigas com outro perfil gravado entram como administradoras.
+// Migração 270: o nível "Bibliotecária (operacional)" faz todo o trabalho do acervo, mas não abre Administradores.
 $bib = new Navegador($base);
 $bib->entrar('bib@teste.br', $senhaPadrao);
-confere('conta antiga "bibliotecária": acesso total, inclusive Administradores', $bib->ir('livros.php')[0] === 200 && $bib->ir('cadastrar-livro.php')[0] === 200
-    && $bib->ir('administradores.php')[0] === 200 && $bib->ir('administrador.php?id=1')[0] === 200);
-[, $html] = $bib->ir('index.php');
+confere('nível "Bibliotecária": trabalho do acervo liberado, Administradores bloqueado (403)', $bib->ir('livros.php')[0] === 200 && $bib->ir('cadastrar-livro.php')[0] === 200
+    && $bib->ir('administradores.php')[0] === 403 && $bib->ir('administrador.php?id=1')[0] === 403);
+[, $html] = $adm->ir('index.php');
 confere('menu mostra "Administradores" e não tem mais "Perfis e permissões"', str_contains($html, 'administradores.php') && !str_contains($html, 'permissoes.php'));
 $aux = new Navegador($base);
 $aux->entrar('aux@teste.br', $senhaPadrao);

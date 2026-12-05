@@ -12,7 +12,7 @@ return [
         'quando' => ['Quando a escola aprovar uma regra nova (prazo, limite, renovação).'],
         'requisitos' => ['Ver configurações: Administrador ou Bibliotecária. Alterar: depende do bloco (veja cada tutorial).', 'O sistema ligado ao banco de dados.'],
         'passos' => [
-            ['titulo' => 'Abra Configurações', 'texto' => 'No grupo **Sistema**, clique em **Configurações**. No topo há atalhos para **Administradores**, **Tutorial do Sistema**, **Manutenção** e **Textos do site**.', 'imagem' => ['arquivo' => 'configuracoes.png', 'alt' => 'Página Configurações gerais com as regras de empréstimo em uso e o bloco Identificação', 'legenda' => 'Configurações gerais.']],
+            ['titulo' => 'Abra Configurações', 'texto' => 'No menu, clique em **Configurações**. No topo há atalhos para **Administradores**, **Tutorial do Sistema**, **Manutenção** e **Textos do site**.', 'imagem' => ['arquivo' => 'configuracoes.png', 'alt' => 'Página Configurações gerais com as regras de empréstimo em uso e o bloco Identificação', 'legenda' => 'Configurações gerais.']],
             ['titulo' => 'Leia as regras em uso', 'texto' => 'O quadro **Regras de empréstimo em uso agora** resume o prazo e a renovação aplicados hoje.'],
             ['titulo' => 'Entenda cada campo', 'texto' => 'Abaixo de cada campo aparece **Em uso:** com o valor atual e a origem (por exemplo, **Padrão do sistema**). O que for salvo aqui vale mais que o arquivo .env; deixe um campo vazio para voltar ao valor do .env ou ao padrão do sistema.'],
             ['titulo' => 'Salve', 'texto' => 'Altere só o que precisa e clique em **Salvar configurações**. Só os campos alterados são gravados.'],
@@ -141,7 +141,7 @@ return [
         'quando' => ['Quando mudar horário, contato ou regras aprovadas.'],
         'requisitos' => ['Informações confirmadas pela escola.'],
         'passos' => [
-            ['titulo' => 'Abra Site público', 'texto' => 'No grupo **Sistema**, clique em **Site público** (ou em **Textos do site**, nas Configurações). A página se chama **Textos do site público**.'],
+            ['titulo' => 'Abra Site público', 'texto' => 'Em **Configurações**, clique em **Site público** (ou em **Textos do site**, nas Configurações). A página se chama **Textos do site público**.'],
             ['titulo' => 'Edite os blocos', 'lista' => [
                 '**Identificação**: Nome da escola e Mensagem de boas-vindas (página inicial).',
                 '**Sobre a biblioteca**: Apresentação, O espaço, Objetivos e Orientações gerais de uso.',

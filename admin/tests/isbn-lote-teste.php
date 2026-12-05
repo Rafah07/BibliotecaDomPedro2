@@ -149,7 +149,7 @@ $impId = $repo->criar(['nome_arquivo' => 'teste.csv', 'identificador_arquivo' =>
 $repo->iniciarAnalise($impId, 'CSV', 1, $cab, $mapa);
 $repo->inserirLinhas($impId, array_map(fn ($l) => array_combine($cab, $l), $linhas), $mapa, 8);
 $repo->concluirAnalise($impId);
-// Desde a migração 110 a importação grava todas as linhas ("Importar todos e revisar no inventário").
+// Desde a migração 110 a importação grava todas as linhas ("Importar todos e conferir no Acervo").
 // Aqui as linhas 3 a 6 ficam para depois e a 8 sem decisão, para exercitar a ferramenta opcional
 // de ISBN em lote, que continua disponível para quem quiser tratar os ISBNs antes de gravar.
 $pdo->exec("UPDATE importacao_itens SET acao_importacao = 'revisar_depois', acao_automatica = 0 WHERE importacao_id = $impId AND numero_linha IN (3, 4, 5, 6)");

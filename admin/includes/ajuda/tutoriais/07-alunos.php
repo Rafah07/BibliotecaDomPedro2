@@ -12,7 +12,7 @@ return [
         'quando' => ['Para conferir ou corrigir um cadastro.', 'Para ver quais alunos estão com livros ou com atraso.', 'Antes de registrar um empréstimo.'],
         'requisitos' => ['O sistema ligado ao banco de dados.', 'Os alunos importados pela página Importar Alunos ou cadastrados individualmente.'],
         'passos' => [
-            ['titulo' => 'Abra Alunos', 'texto' => 'No grupo **Gerenciamento** do menu, clique em **Alunos**. A página mostra os cartões **Alunos ativos**, **Com livro emprestado**, **Com atraso** e **Inativos**; clique num cartão para filtrar a lista.'],
+            ['titulo' => 'Abra Alunos', 'texto' => 'No menu, clique em **Alunos**. A página mostra os cartões **Alunos ativos**, **Com livro emprestado**, **Com atraso** e **Inativos**; clique num cartão para filtrar a lista.'],
             ['titulo' => 'Pesquise', 'texto' => 'Digite no campo **Nome, matrícula ou e-mail do aluno...** e clique em **Pesquisar**.', 'dica' => 'A pesquisa ignora acentos e maiúsculas: `joao` encontra "João". Pela matrícula, o resultado é sempre um só aluno.'],
             ['titulo' => 'Use os filtros', 'texto' => 'Combine a pesquisa com os filtros:', 'lista' => [
                 '**Turma**: as turmas que existem nos cadastros, ou **Sem turma**.',
@@ -199,7 +199,7 @@ return [
         'quando' => ['Começo do ano letivo ou troca de turmas.', 'Um nome ou e-mail veio errado.'],
         'requisitos' => ['A planilha atualizada da secretaria, com a matrícula de cada aluno.'],
         'passos' => [
-            ['titulo' => 'Abra Importar Alunos', 'texto' => 'No grupo **Gerenciamento** do menu, clique em **Importar Alunos**.'],
+            ['titulo' => 'Abra Importar Alunos', 'texto' => 'No menu, clique em **Alunos → Importar alunos**.'],
             ['titulo' => 'Envie e mapeie a planilha', 'texto' => 'Siga os passos de [[tutorial:importar-alunos|Como importar alunos]] até a **Prévia**.'],
             ['titulo' => 'Escolha atualizar', 'texto' => 'Em **O que fazer com os alunos já cadastrados**, escolha **Incluir novos e atualizar existentes**. A matrícula identifica o aluno: nomes iguais nunca substituem um cadastro, e células vazias não apagam dados.'],
             ['titulo' => 'Revise cada alteração', 'texto' => 'Abra a aba **A atualizar** e confira os dados atuais e os novos. Marque **Revisei as alterações e quero atualizar esses cadastros.** e importe.', 'atencao' => 'Os dados atuais serão substituídos pelos da planilha. Confira antes de confirmar.'],

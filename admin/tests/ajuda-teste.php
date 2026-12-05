@@ -26,7 +26,7 @@ echo "\n1. Conteúdo dos tutoriais\n";
 confere('PHP 8.2 ou mais novo', PHP_VERSION_ID >= 80200, PHP_VERSION);
 $modulos = ajuda_modulos();
 $tutoriais = ajuda_tutoriais();
-confere('20 módulos', count($modulos) === 20, (string)count($modulos));
+confere('18 módulos', count($modulos) === 18, (string)count($modulos));
 $semTutorial = array_keys(array_filter($modulos, fn ($m) => empty($m['tutoriais'])));
 confere('todo módulo tem tutoriais', !$semTutorial, implode(', ', $semTutorial));
 $semCampos = array_keys(array_filter($modulos, fn ($m) => empty($m['nome']) || empty($m['descricao']) || empty($m['icone'])));
@@ -166,7 +166,7 @@ $exigidos = [
     'o-que-e-exemplar', 'cadastrar-exemplar', 'codigos-bdp', 'localizacoes', 'pendencias-exemplar',
     'registrar-emprestimo', 'registrar-devolucao', 'renovar-emprestimo', 'emprestimos-atrasados',
     'pesquisar-alunos', 'privacidade-alunos', 'importar-alunos', 'importar-acervo', 'isbn-invalidos-importacao',
-    'conferir-inventario', 'divergencias-pendencias-inventario', 'gerar-etiquetas', 'o-que-e-cdd', 'aprovar-cdd',
+    'conferir-obra', 'conferencia-sequencial', 'obra-nao-localizada', 'cadastro-durante-atendimento', 'gerar-etiquetas', 'o-que-e-cdd', 'aprovar-cdd',
     'acessar-relatorios', 'exportar-relatorios', 'perfis-existentes', 'trocar-minha-senha',
     'abrir-configuracoes', 'configurar-regras-emprestimo', 'gerar-backup', 'restaurar-backup',
     'faq-nao-consigo-entrar', 'faq-esqueci-senha', 'faq-aluno-nao-aparece', 'faq-livro-nao-aparece-catalogo',
@@ -194,7 +194,7 @@ $casos = [
     'emprestimo' => 'registrar-emprestimo', 'empréstimo' => 'registrar-emprestimo', 'EMPRESTIMOS' => 'registrar-emprestimo',
     'devolucao' => 'registrar-devolucao', 'devoluções' => 'registrar-devolucao', 'renovar' => 'renovar-emprestimo',
     'atrasados' => 'emprestimos-atrasados', 'BDP' => 'codigos-bdp', 'bdp-000001' => 'codigos-bdp', 'codigo incompleto' => 'codigos-bdp',
-    'exemplar' => 'o-que-e-exemplar', 'etiquetas' => 'gerar-etiquetas', 'inventario' => 'para-que-serve-inventario',
+    'exemplar' => 'o-que-e-exemplar', 'etiquetas' => 'gerar-etiquetas', 'inventario' => 'conferir-obra', 'nao localizada' => 'obra-nao-localizada', 'consultar biblioteca' => 'catalogo-publico-estados',
     'cdd' => 'o-que-e-cdd', 'isbn invalido' => 'isbn-invalidos-importacao', 'csv' => 'faq-csv-erro', 'planilha alunos' => 'importar-alunos',
     'backup' => 'gerar-backup', 'copia de seguranca' => 'gerar-backup', 'esqueci senha' => 'faq-esqueci-senha',
     'permissoes' => 'perfis-existentes', 'cadastrar administrador' => 'cadastrar-conta', 'relatorios' => 'acessar-relatorios', 'privacidade' => 'privacidade-alunos',
@@ -253,7 +253,7 @@ $antes = $retrato();
 foreach ($nav as $perfil => $n) {
     [$s, $html] = $n->ir('admin/ajuda.php');
     $cards = preg_match_all('/class="adm-card ajd-modulo"/', $html);
-    confere("$perfil: abre a Central de Ajuda com os 20 módulos", $s === 200 && str_contains($html, 'Central de Ajuda') && $cards === 20 && teste_sem_erro_tecnico($html), "status $s, $cards cartões");
+    confere("$perfil: abre a Central de Ajuda com os 18 módulos", $s === 200 && str_contains($html, 'Central de Ajuda') && $cards === 18 && teste_sem_erro_tecnico($html), "status $s, $cards cartões");
     confere("$perfil: cabeçalho, subtítulo e campo de pesquisa com os textos pedidos", str_contains($html, 'Aprenda a utilizar as ferramentas da Biblioteca Dom Pedro II com tutoriais passo a passo.') && str_contains($html, 'Pesquisar uma dúvida ou funcionalidade...'));
     confere("$perfil: link Tutorial do Sistema visível (menu ou perfil)", substr_count($html, 'Tutorial do Sistema') >= 1 && str_contains($html, 'ajuda.php'));
     [$s, $html] = $n->ir('admin/ajuda.php?q=' . rawurlencode('emprestimo'));
@@ -290,7 +290,7 @@ confere('conta antiga "consulta": Novo empréstimo abre', $s === 200, (string)$s
 [$s] = $nav['auxiliar']->ir('admin/manutencao.php');
 confere('conta antiga "auxiliar": Manutenção abre', $s === 200, (string)$s);
 [$s, $html] = $nav['bibliotecaria']->ir('admin/ajuda.php?t=perfis-existentes');
-confere('tutorial "Quem pode usar o painel" explica o perfil único', $s === 200 && str_contains($html, 'Todas as contas do painel são de administrador'));
+confere('tutorial "Quem pode usar o painel" explica os dois níveis de acesso', $s === 200 && str_contains($html, 'Bibliotecária (operacional)') && str_contains($html, 'Administrador'));
 
 [$s, $html] = $nav['bibliotecaria']->ir('admin/ajuda.php?t=nao-existe');
 confere('tutorial inexistente: 404 com aviso amigável', $s === 404 && str_contains($html, 'Tutorial não encontrado.'));
@@ -310,7 +310,7 @@ confere('pesquisa com HTML é escapada', $s === 200 && !str_contains($html, '<sc
 $contextuais = [
     'bibliotecaria' => ['index.php' => 'visao-geral-dashboard', 'livros.php' => 'consultar-livros', 'cadastrar-livro.php' => 'cadastrar-livro', 'exemplares.php' => 'consultar-exemplar',
         'emprestimos.php' => 'consultar-emprestimos', 'novo-emprestimo.php' => 'registrar-emprestimo', 'devolucoes.php' => 'registrar-devolucao', 'atrasos.php' => 'emprestimos-atrasados',
-        'inventario.php' => 'para-que-serve-inventario', 'etiquetas.php' => 'gerar-etiquetas', 'classificacao.php' => 'painel-cdd', 'relatorios.php' => 'acessar-relatorios',
+        'conferir-obra.php' => 'conferencia-sequencial', 'etiquetas.php' => 'gerar-etiquetas', 'classificacao.php' => 'painel-cdd', 'relatorios.php' => 'acessar-relatorios',
         'importacao.php' => 'importar-acervo', 'importar-alunos.php' => 'importar-alunos', 'configuracoes.php' => 'abrir-configuracoes',
         'perfil.php' => 'trocar-minha-senha', 'localizacoes.php' => 'localizacoes', 'site-publico.php' => 'textos-site-publico',
         'alunos.php' => 'pesquisar-alunos', 'aluno-editar.php' => 'cadastrar-aluno', 'categorias.php' => 'gerenciar-categorias', 'categoria.php' => 'cadastrar-categoria'],

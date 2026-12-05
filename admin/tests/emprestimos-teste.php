@@ -227,7 +227,7 @@ confere('nenhum aluno foi criado', $num('SELECT COUNT(*) FROM alunos') === 25);
 
 // ---------------------------------------------------------------
 echo "\n8. Exemplar indisponível\n";
-confere('exemplar aguardando conferência é recusado', str_contains((string)recusa(fn () => $servico->registrar($aluno['joao'], $exAguardando, $servico->prevista(), $contas['bibliotecaria'])), 'conferência física'));
+confere('exemplar fora de circulação ("aguardando") é recusado', str_contains((string)recusa(fn () => $servico->registrar($aluno['joao'], $exAguardando, $servico->prevista(), $contas['bibliotecaria'])), 'fora de circulação'));
 confere('exemplar em manutenção é recusado', str_contains((string)recusa(fn () => $servico->registrar($aluno['joao'], $exManut, $servico->prevista(), $contas['bibliotecaria'])), 'manutenção'));
 confere('exemplar inexistente é recusado', recusa(fn () => $servico->registrar($aluno['joao'], 999999, $servico->prevista(), $contas['bibliotecaria'])) === 'Exemplar não encontrado.');
 
@@ -470,7 +470,7 @@ confere('pesquisa com HTML é escapada (XSS)', $s === 200 && !str_contains($html
 [$s, $html] = $bib->ir('novo-emprestimo.php?qa=' . rawurlencode('Maria Exemplo'));
 confere('novo empréstimo: homônimos listados lado a lado, nenhum escolhido', $s === 200 && substr_count($html, 'Maria Exemplo') >= 2 && str_contains($html, 'TESTE-0002') && str_contains($html, 'TESTE-0003') && !str_contains($html, 'Confirmar empréstimo'));
 [$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $aluno['xss'] . '&qe=planilha');
-confere('nome com HTML escapado e livro sem exemplar explicado', $s === 200 && !str_contains($html, '<script>alert(1)</script> Aluno') && str_contains($html, 'Nenhum exemplar físico identificado'));
+confere('nome com HTML escapado e livro sem exemplar explicado', $s === 200 && !str_contains($html, '<script>alert(1)</script> Aluno') && str_contains($html, 'Nenhum exemplar cadastrado para esta obra') && str_contains($html, 'Cadastrar exemplar agora'));
 [$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $aluno['joao'] . '&exemplar=' . $exDom[3]);
 confere('resumo antes de confirmar (aluno, livro, exemplar, prazo)', $s === 200 && str_contains($html, 'Confirmar empréstimo') && str_contains($html, 'BDP-000004') && str_contains($html, 'name="data_prevista"'));
 $tk = $bib->csrf('novo-emprestimo.php?aluno=' . $aluno['joao'] . '&exemplar=' . $exDom[3]);
@@ -503,7 +503,7 @@ confere('histórico do aluno inativo continua acessível', $s === 200 && str_con
 [$s, $html] = $bib->ir('historico-exemplar.php?codigo=BDP-000001');
 confere('histórico do exemplar por código', $s === 200 && str_contains($html, 'BDP-000001') && str_contains($html, 'Devolução'));
 [$s, $html] = $bib->ir('index.php');
-confere('dashboard com números reais e atalhos da circulação', $s === 200 && str_contains($html, 'Devoluções realizadas') && str_contains($html, 'Novo empréstimo') && str_contains($html, 'Consultar atrasos') && str_contains($html, 'Empréstimo registrado'));
+confere('dashboard com números reais e atalhos da circulação', $s === 200 && str_contains($html, 'Devoluções realizadas') && str_contains($html, 'Novo empréstimo') && str_contains($html, 'atrasos.php') && str_contains($html, 'Empréstimo registrado'));
 
 $aux = new Navegador($base);
 $aux->entrar('aux@teste.br', $senhaPadrao);

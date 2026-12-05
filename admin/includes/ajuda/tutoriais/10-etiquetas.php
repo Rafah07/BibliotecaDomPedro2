@@ -12,7 +12,7 @@ return [
         'quando' => ['Depois de cadastrar exemplares.', 'Quando uma etiqueta ficou ilegível.'],
         'requisitos' => ['Os exemplares cadastrados (livro sem exemplar físico não tem código).', 'A folha de etiquetas ou a impressora de etiquetas.'],
         'passos' => [
-            ['titulo' => 'Abra Etiquetas', 'texto' => 'No grupo **Gerenciamento**, clique em **Etiquetas**. As etiquetas têm só texto: o código do exemplar em destaque, sem código de barras e sem QR Code.', 'imagem' => ['arquivo' => 'etiquetas.png', 'alt' => 'Página Etiquetas com as opções de modelo e a pré-visualização em tamanho real', 'legenda' => 'Geração de etiquetas.']],
+            ['titulo' => 'Abra Etiquetas', 'texto' => 'No menu, clique em **Acervo → Etiquetas**. As etiquetas têm só texto: o código do exemplar em destaque, sem código de barras e sem QR Code.', 'imagem' => ['arquivo' => 'etiquetas.png', 'alt' => 'Página Etiquetas com as opções de modelo e a pré-visualização em tamanho real', 'legenda' => 'Geração de etiquetas.']],
             ['titulo' => 'Escolha os exemplares', 'lista' => [
                 '**Exemplares com etiqueta ainda não gerada**: pega todos os que ainda não têm etiqueta.',
                 '**Selecionar na lista de exemplares**: em Exemplares, marque as caixas e clique em **Gerar etiquetas dos selecionados**, ou use **Etiquetas de todos os filtrados**.',

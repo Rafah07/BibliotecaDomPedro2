@@ -219,7 +219,7 @@ confere('quantidade histórica (5) separada e NÃO somada aos exemplares', $a['q
 confere('registros sem exemplar físico: 3 (duplicado, planilha e o que só tem extraviado/baixado)', $a['sem_exemplar'] === 3, (string)$a['sem_exemplar']);
 $lp = $servico->linhas('livros', $ctx('todo', ['pendencia' => 'sem_exemplar']), 0, 10);
 $linhaPlanilha = array_values(array_filter($lp, fn ($l) => $l['_livro_id'] === $livro['planilha']))[0] ?? [];
-confere('livro da planilha: 0 exemplares físicos e quantidade histórica 5 em coluna própria', ($linhaPlanilha['exemplares'] ?? -1) === 0 && ($linhaPlanilha['historica'] ?? '') === '5');
+confere('livro da planilha: 0 exemplares físicos e a quantidade antiga fora do relatório (reformulação)', ($linhaPlanilha['exemplares'] ?? -1) === 0 && !array_key_exists('historica', $linhaPlanilha));
 confere('duplicados não viram exemplares: o par "Dom Casmurro" continua com 3 físicos no total', $num('SELECT COUNT(*) FROM exemplares WHERE livro_id IN (?, ?)', [$livro['dom'], $livro['dup']]) === 3
     && $servico->linhas('livros', $ctx('todo', ['titulo' => 'Dom Casmurro']), 0, 10)[1]['exemplares'] === 0);
 
@@ -538,8 +538,9 @@ confere('atividades: administrador vê ações de contas, sem e-mail, IP ou senh
 [$s, $html] = $adm->ir('index.php');
 confere('dashboard abre e tem atalho para os relatórios', $s === 200 && $semErro($html) && str_contains($html, 'relatorios.php'));
 $dash = dashboard_dados_mysql();
-$sec = array_column($dash['secundarios'], 'valor', 'titulo');
-confere('dashboard e relatórios: mesmos ativos (4), atrasados (3) e exemplares no acervo (9)', $sec['Empréstimos ativos'] === 4 && $sec['Empréstimos atrasados'] === 3 && $dash['indicadores'][1]['valor'] === 9
+$sec = array_column(array_filter($dash['secundarios']), 'valor', 'titulo');
+$ind = array_column($dash['indicadores'], 'valor', 'titulo');
+confere('dashboard e relatórios: mesmos ativos (4), atrasados (3) e exemplares no acervo (9)', $ind['Emprestados'] === 4 && $sec['Empréstimos atrasados'] === 3 && $ind['Exemplares'] === 9
     && $repo->resumoCirculacao($hoje)['ativos'] === 4 && $repo->resumoExemplares()['no_acervo'] === 9);
 [$s, $html] = $adm->ir('relatorios.php?secao=emprestimos');
 confere('menu lateral com "Relatórios" e "Atividades" prontos', str_contains($html, 'href="/admin/relatorios.php"') && str_contains($html, 'relatorios.php?secao=atividades') && !str_contains($html, 'pagina=relatorios'));
@@ -557,8 +558,8 @@ file_put_contents($tmpX, $xlsx);
 $z = new ZipArchive();
 $fx = $z->open($tmpX) === true ? (string)$z->getFromName('xl/worksheets/sheet1.xml') : '';
 confere('XLSX pelo navegador: só os 3 registros filtrados, com cabeçalho de período e filtros', $s === 200 && str_contains($tipo, 'spreadsheetml') && substr_count($fx, '<row ') === 4 + 3 && str_contains($fx, 'Pendência: Sem ISBN'));
-[$s, $pdfB, , $tipo] = $bib->ir('relatorios.php?secao=inventarios&tabela=inventarios&formato=pdf');
-confere('PDF pelo navegador (inventários)', $s === 200 && str_contains($tipo, 'application/pdf') && str_starts_with($pdfB, '%PDF'));
+[$s, $pdfB, , $tipo] = $bib->ir('relatorios.php?secao=acervo&tabela=livros&formato=pdf');
+confere('PDF pelo navegador (acervo)', $s === 200 && str_contains($tipo, 'application/pdf') && str_starts_with($pdfB, '%PDF'));
 [$s, $html] = $bib->ir('relatorios.php?secao=emprestimos&periodo=personalizado&de=2026-05-10&ate=2026-05-01');
 confere('período com data inicial depois da final: aviso na tela', $s === 200 && str_contains($html, 'A data inicial não pode ser posterior à data final'));
 [$s, $html] = $bib->ir('relatorios.php?secao=emprestimos&periodo=personalizado&de=2026-05-10&ate=2026-05-01&tabela=emprestimos&formato=csv');
@@ -576,33 +577,21 @@ confere('título com HTML nas tabelas é escapado (XSS)', !str_contains($html, '
 [$s3] = $bib->ir('relatorios.php?secao=acervo&tabela=livros&formato=exe');
 confere('tabela inexistente, de outra seção ou formato inválido: 404', $s === 404 && $s2 === 404 && $s3 === 404);
 
+// Migração 200/270: contas antigas "auxiliar" e "consulta" entram como Administrador (acesso completo aos relatórios).
 $aux = new Navegador($base);
 $aux->entrar('aux@teste.br', $senhaPadrao);
 [$s, $html] = $aux->ir('relatorios.php?secao=atrasos');
-confere('auxiliar vê nomes nos atrasos (já vê na circulação)', $s === 200 && str_contains($html, 'Aluna Fictícia Um'));
-[$s, $csvA] = $aux->ir('relatorios.php?secao=atrasos&tabela=atrasos&formato=csv');
-confere('auxiliar exporta atrasos SEM nomes e matrículas', $s === 200 && !str_contains($csvA, 'Aluna Fictícia') && !str_contains($csvA, '00012345') && str_contains($csvA, 'BDP-'));
-[$s] = $aux->ir('relatorios.php?secao=alunos&tabela=alunos_emprestimo&formato=csv');
-confere('auxiliar não exporta a lista nominal de alunos (403)', $s === 403);
+confere('conta antiga "auxiliar" vê os atrasos com nomes', $s === 200 && str_contains($html, 'Aluna Fictícia Um'));
 [$s] = $aux->ir('relatorios.php?secao=atividades');
-confere('auxiliar não abre as atividades administrativas (403)', $s === 403);
-
+confere('conta antiga "auxiliar" abre as atividades administrativas', $s === 200);
 $cons = new Navegador($base);
 $cons->entrar('cons@teste.br', $senhaPadrao);
 [$s, $html] = $cons->ir('relatorios.php');
-confere('consulta abre a visão geral', $s === 200 && $semErro($html));
-[$s, $html] = $cons->ir('relatorios.php?secao=emprestimos');
-confere('consulta: empréstimos agregados, sem nenhum nome ou matrícula de aluno', $s === 200 && !preg_match('/Alun[oa] [^<]*Fictíci|TESTE-000|00012345/u', $html) && !str_contains($html, 'name="turma"'));
-[$s, $html] = $cons->ir('relatorios.php?secao=atrasos');
-confere('consulta: atrasos sem nomes', $s === 200 && !preg_match('/Alun[oa] [^<]*Fictíci|TESTE-000|00012345/u', $html));
-[$s] = $cons->ir('relatorios.php?secao=alunos');
-[$s2] = $cons->ir('relatorios.php?secao=atividades');
-[$s3] = $cons->ir('relatorios.php?secao=alunos&tabela=turmas&formato=csv');
-confere('consulta: alunos e atividades bloqueados no servidor (403), inclusive a exportação', $s === 403 && $s2 === 403 && $s3 === 403);
-[$s, $csvC] = $cons->ir('relatorios.php?secao=emprestimos&tabela=emprestimos&formato=csv&periodo=todo&turma=9A');
-confere('consulta: exportação de empréstimos sem nomes e com o filtro de turma ignorado', $s === 200 && !preg_match('/Fictíci|TESTE-000|00012345/u', $csvC) && substr_count(trim($csvC), "\n") === 7);
-[$s, $html] = $cons->ir('relatorios.php?secao=visao');
-confere('consulta: menu sem "Atividades"', !str_contains($html, 'relatorios.php?secao=atividades'));
+confere('conta antiga "consulta" abre a visão geral', $s === 200 && $semErro($html));
+[$s, $csvC] = $cons->ir('relatorios.php?secao=emprestimos&tabela=emprestimos&formato=csv&periodo=todo');
+confere('conta antiga "consulta" exporta os empréstimos', $s === 200 && substr_count(trim($csvC), "\n") >= 7);
+[$s] = $anon->ir('relatorios.php?secao=alunos&tabela=alunos_emprestimo&formato=csv');
+confere('sem login, nenhuma exportação com nomes de alunos (vai para o login)', $s === 302);
 confere('nenhum arquivo de relatório gravado em pastas públicas', !glob(__DIR__ . '/../../{uploads,admin,storage}/**/relatorio-*', GLOB_BRACE) && !glob(__DIR__ . '/../../relatorio-*'));
 confere('nenhum erro de PHP registrado pelo servidor', !preg_match('/PHP (Fatal|Warning|Notice|Deprecated)/', (string)@file_get_contents($log)), substr((string)@file_get_contents($log), 0, 600));
 // O login grava o último acesso em administradores; o resto precisa ficar idêntico.

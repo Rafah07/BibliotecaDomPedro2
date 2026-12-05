@@ -355,7 +355,7 @@ confere('7. página: desativar categoria em uso é bloqueado com mensagem clara'
 [, $html] = $bib->ir('admin/cadastrar-livro.php');
 confere('8. cadastro de livros: as opções vêm do banco (nova categoria aparece)', str_contains($html, '<option value="' . $catAv . '"') && str_contains($html, 'LITERATURA BRASILEIRA CONTEMPORÂNEA'));
 [$s, , $loc] = $bib->ir('admin/cadastrar-livro.php', ['csrf' => $tok($bib), 'acao' => 'salvar', 'titulo' => 'Aventura Fictícia na Ilha', 'autores' => ['Autora Fictícia'], 'idioma' => 'Português', 'categoria' => (string)$catAv]);
-$livroAv = preg_match('/detalhes-livro\.php\?id=(\d+)/', $loc, $m) ? (int)$m[1] : 0;
+$livroAv = preg_match('/(?:criada=|detalhes-livro\.php\?id=)(\d+)/', $loc, $m) ? (int)$m[1] : 0;
 confere('8. livro cadastrado com a categoria nova', $livroAv > 0 && $num('SELECT COUNT(*) FROM livro_categorias WHERE livro_id = ? AND categoria_id = ? AND principal = 1', [$livroAv, $catAv]) === 1);
 $categorias->definirAtiva($catPoesia, false, $bibId);
 [, $html] = $bib->ir('admin/editar-livro.php?id=' . $livroAv);
