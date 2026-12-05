@@ -101,6 +101,32 @@ confere('fica registrado no histórico de ações', $num("SELECT COUNT(*) FROM a
 [$c, $out] = $script(true);
 confere('rodar de novo não liga nada a mais', $c === 0 && str_contains($out, 'Nada para ligar') && $num('SELECT COUNT(*) FROM livro_categorias') === $vinculos + 6);
 
+echo "\nObras sem gênero: lista e escolha à mão\n";
+$l['manual1'] = $livro('O GARIMPEIRO DO RIO DAS GARÇAS', null);
+$l['manual2'] = $livro('NOVA ENCICLOPÉDIA BARSA', '.');
+$l['manual3'] = $livro('LIVRO FICTÍCIO TROCADO', null);
+$pdo->prepare("INSERT INTO autores (nome) VALUES ('MONTEIRO LOBATO')")->execute();
+$pdo->prepare('INSERT INTO livro_autores (livro_id, autor_id) VALUES (?, ?)')->execute([$l['manual1'], (int)$pdo->lastInsertId()]);
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../../database/vincular-generos.php') . ' --listar 2>&1', $s, $c);
+$lista = (string)@file_get_contents(__DIR__ . '/../../storage/logs/obras-sem-genero.md');
+confere('--listar grava as obras sem gênero com número, título e autor', $c === 0 && str_contains($lista, $l['manual1'] . ' | O GARIMPEIRO DO RIO DAS GARÇAS |') && str_contains($lista, 'MONTEIRO LOBATO') && str_contains($lista, (string)$l['vazio'] . ' | LIVRO FICTÍCIO SEM ASSUNTO'), $lista);
+confere('--listar não altera nada', $num('SELECT COUNT(*) FROM livro_categorias') === $vinculos + 6);
+$json = tempnam(sys_get_temp_dir(), 'gen');
+$GLOBALS['teste_temporarios'][] = $json;
+file_put_contents($json, json_encode([
+    ['id' => $l['manual1'], 'titulo' => 'O Garimpeiro do Rio das Garças', 'genero' => 'Literatura infantojuvenil'],
+    ['id' => $l['manual2'], 'titulo' => 'NOVA ENCICLOPÉDIA BARSA', 'genero' => 'Enciclopédias, dicionários e atlas'],
+    ['id' => $l['manual3'], 'titulo' => 'OUTRO TÍTULO QUALQUER', 'genero' => 'Romance'],
+    ['id' => $l['jatem'], 'titulo' => 'LIVRO FICTÍCIO JÁ CLASSIFICADO', 'genero' => 'Romance'],
+], JSON_UNESCAPED_UNICODE));
+putenv("BDP_GENEROS_OBRAS=$json");
+[$c, $out] = $script(true);
+putenv('BDP_GENEROS_OBRAS');
+confere('escolha à mão: liga as obras do arquivo', $c === 0 && str_contains($out, 'Pronto: 2 obra(s)'), $out);
+confere('obra escolhida à mão recebe o gênero', $genero($l['manual1']) === 'Literatura infantojuvenil' && $genero($l['manual2']) === 'Enciclopédias, dicionários e atlas');
+confere('número com título diferente não liga nada', $num('SELECT COUNT(*) FROM livro_categorias WHERE livro_id = ?', [$l['manual3']]) === 0);
+confere('obra que já tinha categoria continua com a dela', $genero($l['jatem']) === 'Fantasia' && $num('SELECT COUNT(*) FROM livro_categorias WHERE livro_id = ?', [$l['jatem']]) === 1);
+
 echo "\nSite público\n";
 $base = teste_servidor($env);
 $h = (string)@file_get_contents($base . 'biblioteca_php/generos.php');
