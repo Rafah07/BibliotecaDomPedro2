@@ -15,38 +15,37 @@ A pasta `admin/tests/` é bloqueada no navegador (`.htaccess`) e os scripts recu
 No Linux ou no terminal do VS Code (Git Bash):
 
 ```bash
+php admin/tests/reformulacao-teste.php          # Entrega à escola: os 33 cenários obrigatórios (migração 270)
 php admin/tests/painel-teste.php
 php admin/tests/importacao-teste.php
 php admin/tests/leitor-xlsx-teste.php
 php admin/tests/isbn-lote-teste.php
 php admin/tests/alunos-importacao-teste.php
+php admin/tests/alunos-categorias-teste.php
 php admin/tests/emprestimos-teste.php
-php admin/tests/inventario-teste.php
 php admin/tests/cdd-teste.php
 php admin/tests/relatorios-teste.php
 php admin/tests/configuracoes-teste.php
 php admin/tests/site-publico-teste.php
 php admin/tests/codigos-etiquetas-teste.php
+php admin/tests/organizacao-fisica-teste.php
 php admin/tests/fluxo-integracao-teste.php
 php admin/tests/auditoria-seguranca-teste.php
 php admin/tests/backup-restauracao-teste.php
+php admin/tests/migrar-retomada-teste.php
+php admin/tests/maiusculas-teste.php
+php admin/tests/autores-ordem-teste.php
+php admin/tests/ajuda-teste.php                 # Central de Ajuda
 php admin/tests/desempenho-teste.php            # --livros=3000 para uma rodada rápida
-php admin/tests/ajuda-teste.php                 # Central de Ajuda (Etapa 10)
-php admin/tests/alunos-categorias-teste.php     # Alunos e categorias (Etapa 11)
-php admin/tests/importacao-inventario-teste.php  # Importar todos e conferir no Inventário
-php admin/tests/obra-exemplares-teste.php       # Obra verificada, exemplares e gerador de código BDP
-php admin/tests/coleta-teste.php              # Migração 210: equipes por link (coleta, revisão, carimbagem, pausa)
-php admin/tests/gestao-permanente-teste.php     # Migração 190: edição simultânea, vários exemplares, qualidade, versões BDP, backup, aquisições...
-php modulos/reorganizacao/tests/administrador-fora-dos-lotes-teste.php  # Administrador fora dos lotes (lote opcional, reflexo no lote das equipes)
-php modulos/reorganizacao/tests/administrador-etapas-teste.php      # Administrador com as funções das quatro equipes (Trabalhar nas etapas)
 ```
 
-`gestao-permanente-teste.php` sobe processos paralelos (disputa pelas últimas vagas do lote e mesma chave
-de operação ao mesmo tempo), derruba de propósito a própria conexão de teste (KILL) para simular
-“MySQL server has gone away”, apaga uma tabela da migração 190 **no banco temporário** para simular uma
-migração interrompida e restaura uma cópia de segurança num segundo banco temporário. Os cenários F14/F15
-criam um usuário de banco temporário e só rodam com `TESTE_USUARIO_LIMITADO=1` — no XAMPP da escola o
-`GRANT` derrubou o MariaDB (tabelas de sistema danificadas), por isso ficam desligados por padrão.
+Os testes das funções retiradas na migração 270 (lotes, equipes/coleta, inventário, preparo, Planilha BDP,
+gestão permanente antiga) foram removidos junto com as telas.
+
+`reformulacao-teste.php` sobe seis processos em paralelo cadastrando exemplares ao mesmo tempo (nenhum
+código BDP pode se repetir) e monta um segundo banco temporário só até a migração 260, com dados no
+formato antigo, para conferir que a 270 preserva obras, conferências, exemplares, códigos, empréstimos e a
+sequência BDP. Com Node + Playwright instalados, confere também as telas em 360, 768 e 1366 px.
 
 No **Prompt de Comando do Windows (XAMPP)**, dentro de `C:\xampp\htdocs\BibliotecaDomPedro2`:
 
@@ -71,7 +70,37 @@ Cada teste mostra uma linha `ok` ou `FALHOU` por verificação e termina com o t
 
 O `cdd-teste.php` foi corrigido nesta etapa: antes, a parte MySQL usava o banco do `.env`; agora usa banco temporário.
 
-## Resultados da rodada final (2026-11-02)
+## Rodada da entrega à escola (2026-12-05)
+
+Ambiente: Linux, PHP 8.3, MariaDB 10.11, servidor embutido do PHP, Chromium (Playwright).
+
+| Teste | Resultado |
+| --- | --- |
+| reformulacao (33 cenários) | 118/118 |
+| ajuda | 138/138 |
+| alunos-categorias | 122/122 |
+| alunos-importacao | 75/75 |
+| auditoria-seguranca (sem Apache) | 136/136 |
+| autores-ordem | 28/28 |
+| backup-restauracao | 34/34 |
+| cdd | 48/48 |
+| codigos-etiquetas | 84/84 |
+| configuracoes | 95/95 |
+| desempenho (10.000 livros) | 33/33 |
+| emprestimos | 110/110 |
+| fluxo-integracao | 61/61 |
+| importacao | 43/43 |
+| isbn-lote | 55/55 |
+| leitor-xlsx | 64/64 |
+| maiusculas | 30/30 |
+| migrar-retomada | 16/16 |
+| organizacao-fisica | 76/76 |
+| painel | 97/97 |
+| relatorios | 116/116 |
+| site-publico | 119/119 |
+| **Total** | **22 testes, 1.698 verificações, 0 falhas** |
+
+## Resultados da rodada de 2026-11-02 (histórico)
 
 Ambiente: Linux, PHP 8.3.6, MariaDB 10.11.14, Apache 2.4.58.
 

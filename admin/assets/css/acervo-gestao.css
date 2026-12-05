@@ -25,7 +25,25 @@
 .ag-badge--neutro { background: #f1f4f8; color: var(--adm-muted); border-color: var(--adm-border); }
 
 /* ---------- Abas da página Acervo ---------- */
-.ag-abas { margin-bottom: 16px; }
+.adm-tabs.ag-abas { margin: 0 0 16px; padding: 0 8px; background: var(--adm-white); border: 1px solid var(--adm-border); border-radius: var(--adm-radius); }
+.ag-abas a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 12px 14px;
+    color: var(--adm-muted);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: color .15s ease;
+}
+.ag-abas a .icon { width: 17px; height: 17px; }
+.ag-abas a:hover { color: var(--adm-text); }
+.ag-abas a[aria-current="page"] { color: var(--adm-navy); }
+.ag-abas a[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--adm-navy); }
+/* Ações da obra sempre visíveis quando a tabela rola para o lado (tablet). */
+.adm-table--livros .adm-actions-col { position: sticky; right: 0; background: var(--adm-white); box-shadow: -8px 0 12px -10px rgba(23, 32, 51, .25); }
 
 /* ---------- Barra de seleção ---------- */
 .ag-selecao {
@@ -208,6 +226,12 @@
     :where(html[data-tema="escuro"]) .ag-badge--alerta { background-color: #291111; background-image: none; color: #eb8484; border-color: #5d2d2d; }
     :where(html[data-tema="escuro"]) .ag-badge--info { background-color: #131d2d; background-image: none; color: #94b9eb; border-color: #283953; }
     :where(html[data-tema="escuro"]) .ag-badge--neutro { background-color: #181f28; background-image: none; color: #a6afbb; border-color: #313b49; }
+    :where(html[data-tema="escuro"]) .adm-tabs.ag-abas { background-color: #1e2631; background-image: none; border-color: #313b49; }
+    :where(html[data-tema="escuro"]) .ag-abas a { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .ag-abas a:hover { color: #cad4e7; }
+    :where(html[data-tema="escuro"]) .ag-abas a[aria-current="page"] { color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .ag-abas a[aria-current="page"]::after { background-color: #123d73; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-table--livros .adm-actions-col { background-color: #1e2631; background-image: none; box-shadow: -8px 0 12px -10px rgba(23, 32, 51, .25); }
     :where(html[data-tema="escuro"]) .ag-selecao { border-bottom-color: #313b49; background-color: #131d2d; background-image: none; }
     :where(html[data-tema="escuro"]) .ag-selecao__total { color: #94b9eb; }
     :where(html[data-tema="escuro"]) .ag-num small { color: #a6afbb; }

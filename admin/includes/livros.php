@@ -318,7 +318,7 @@ function livros_resumo(): array
 // Gestão definitiva (migração 270): situações da obra e atalhos
 // ---------------------------------------------------------------
 
-const ACERVO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261205'];
+const ACERVO_CSS = ['assets/css/acervo.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261205b'];
 const ACERVO_JS = ['assets/js/gestao-acervo.js?v=20261205'];
 
 /** Selos das situações independentes da obra (conferência, localização, visibilidade, arquivamento). */

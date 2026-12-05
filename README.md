@@ -3,7 +3,7 @@
 Sistema da biblioteca escolar Dom Pedro II, em PHP tradicional e MySQL.
 
 - **Site público** (sem login): página inicial, catálogo com busca e filtros, página de cada livro com a disponibilidade física, categorias, autores, Sobre a biblioteca e Regras e funcionamento. Os alunos usam apenas esta área. Veja [`docs/site-publico.md`](docs/site-publico.md).
-- **Painel administrativo** (`/admin/`, com login): dashboard, acervo (livros, exemplares, categorias), classificação CDD, importação das planilhas Excel antigas, circulação, inventário, relatórios com exportação em PDF, CSV e XLSX (veja [`docs/relatorios.md`](docs/relatorios.md)) e configurações gerais, perfis e manutenção (veja [`docs/configuracoes.md`](docs/configuracoes.md)).
+- **Painel administrativo** (`/admin/`, com login), a ferramenta permanente da bibliotecária: Início, Acervo (obras, conferência, exemplares e códigos BDP, estantes, etiquetas, CDD), Empréstimos e devoluções, Alunos, Relatórios (PDF, CSV e XLSX) e Configurações. Sem equipes, lotes nem inventários desde a migração 270. Veja [`docs/manual-bibliotecaria.md`](docs/manual-bibliotecaria.md) e [`docs/manual-tecnico.md`](docs/manual-tecnico.md).
 
 ## Tecnologias e requisitos
 
@@ -244,7 +244,7 @@ Regras garantidas no banco: um livro tem vários exemplares e cada exemplar pert
 - Todas as páginas de `admin/` exigem login; as APIs respondem 401/403 sem sessão ou sem permissão.
 - Senhas com `password_hash`/`password_verify`, sessão com cookie `HttpOnly` e `SameSite=Lax`, ID regenerado no login, bloqueio após 5 tentativas em 15 minutos (número ajustável em Sistema → Configurações).
 - Formulários e APIs que alteram dados exigem token CSRF; o logout é feito por POST.
-- Um único perfil, Administrador (migração 200): toda conta ativa tem acesso total. As permissões de `admin/includes/auth.php` (`AUTH_PERMISSOES`) continuam conferidas no servidor em cada página e ação; sem login nada abre. Ninguém desativa a própria conta e a última conta ativa não pode ser desativada.
+- Dois níveis: **Administrador** (tudo) e **Bibliotecária (operacional)** (todo o trabalho diário, sem contas, alteração de configurações, backup e diagnóstico). As permissões de `admin/includes/auth.php` (`AUTH_PERMISSOES`) continuam conferidas no servidor em cada página e ação; sem login nada abre. Ninguém desativa a própria conta e a última conta ativa não pode ser desativada.
 - Sessão encerrada após 2 horas sem uso (ajustável em Sistema → Configurações); redefinir a senha de alguém encerra as sessões abertas com a senha antiga.
 - Cadastros, edições, arquivamentos e mudanças de contas ficam em `acoes_administrativas` (quem, quando, o quê). Senhas nunca são registradas.
 - Livros não são excluídos: são **arquivados** (com motivo e confirmação) e podem ser restaurados. O arquivamento é recusado enquanto houver exemplares em uso ou empréstimos em aberto.
@@ -261,12 +261,12 @@ php admin/tests/isbn-lote-teste.php    # ISBNs inválidos em lote; cria e apaga 
 php admin/tests/painel-teste.php       # livros, contas, permissões, CSRF, XSS e SQL; banco temporário com 3.000 livros fictícios
 php admin/tests/alunos-importacao-teste.php  # importação de alunos; banco temporário e planilhas só com alunos fictícios
 php admin/tests/emprestimos-teste.php  # empréstimos, devoluções, renovações, atrasos, concorrência e permissões; banco temporário, só dados fictícios
-php admin/tests/inventario-teste.php   # exemplares, códigos BDP, localizações, inventário, etiquetas, relatórios e permissões; banco temporário, só dados fictícios
 php admin/tests/site-publico-teste.php # site público: busca, filtros, paginação, disponibilidade, privacidade, SQL/XSS, .htaccess e responsividade; banco temporário
 php admin/tests/relatorios-teste.php   # relatórios: contas, períodos, gráficos, PDF/CSV/XLSX, permissões, privacidade e integridade; banco temporário, só dados fictícios
 php admin/tests/configuracoes-teste.php # configurações (painel → .env → padrão), regras novas, permissões, manutenção, cópia de segurança restaurada; banco temporário
 php admin/tests/codigos-etiquetas-teste.php # códigos BDP digitados (empréstimo, devolução, inventário), etiquetas só com texto, lombada provisória, PDFs sem código de barras; banco temporário
-php admin/tests/fluxo-integracao-teste.php   # fluxo completo pelas páginas: livro → exemplar/BDP → localização → etiqueta → aluno → empréstimo → devolução → inventário → relatórios → históricos
+php admin/tests/reformulacao-teste.php       # entrega à escola: os 33 cenários obrigatórios (conferência, cadastro no balcão, códigos BDP, concorrência, migração 270...)
+php admin/tests/fluxo-integracao-teste.php   # fluxo completo pelas páginas: livro → exemplar/BDP → localização → etiqueta → aluno → empréstimo → devolução → relatórios → históricos
 php admin/tests/auditoria-seguranca-teste.php # acesso direto a todas as páginas (com e sem login), formulários forçados, sessão, login, parâmetros maliciosos, privacidade
                                                # (com TESTE_URL_APACHE=http://localhost/BibliotecaDomPedro2/ confere também os arquivos protegidos no Apache)
 php admin/tests/backup-restauracao-teste.php # cópia de segurança restaurada em outro banco temporário e comparada (estrutura, dados, gatilhos, regras)
@@ -279,9 +279,9 @@ Todos os testes com banco criam e apagam bancos temporários `bdp_teste_*`: o ba
 
 - [`docs/publicacao.md`](docs/publicacao.md): requisitos de hospedagem e checklist de produção (HTTPS, permissões, Nginx/IIS, migrações, logs, atualização).
 - [`docs/backup-recuperacao.md`](docs/backup-recuperacao.md): cópia de segurança e recuperação no XAMPP.
-- [`docs/coleta-equipes.md`](docs/coleta-equipes.md): migração 210 — equipes por link sem login na organização inicial (pré-cadastro dos livros, revisão, carimbagem e pausa por etapa).
-- [`docs/administradores.md`](docs/administradores.md): migração 200 — um único perfil (Administrador) e cadastro rápido de administradores.
-- [`docs/gestao-permanente.md`](docs/gestao-permanente.md): migração 190 — edição de obras com vários colaboradores, registro de vários exemplares, Central de Qualidade, versões da Planilha BDP, diagnóstico, aquisições, baixas, inventário periódico e circulação.
+- [`docs/manual-tecnico.md`](docs/manual-tecnico.md): modelo do acervo, permissões, migrações, atualização da Hostinger, backup e reversão.
+- [`docs/transferencia-escola.md`](docs/transferencia-escola.md): entrega do sistema à escola (acessos, rotina, decisões).
+- [`docs/administradores.md`](docs/administradores.md): cadastro rápido de administradores.
 - [`docs/seguranca-lgpd.md`](docs/seguranca-lgpd.md): medidas técnicas de proteção de dados e decisões que cabem à escola.
 - [`docs/manual-bibliotecaria.md`](docs/manual-bibliotecaria.md): manual de uso do painel.
 - [`docs/relatorio-etapa-7-auditoria.md`](docs/relatorio-etapa-7-auditoria.md): relatório da auditoria final.
@@ -290,16 +290,18 @@ Todos os testes com banco criam e apagam bancos temporários `bdp_teste_*`: o ba
 
 **Prontas**
 
+- Gestão definitiva do acervo (migração 270): conferência com uma confirmação, obra nova já conferida, aviso de duplicidade sem bloquear, códigos BDP gerados ou existentes (com bloqueio de duplicados e sequência segura), vários exemplares de uma vez, conferência sequencial, obra não localizada / oculta / arquivada (tudo reversível), catálogo em quatro estados, empréstimo com cadastro do exemplar na hora, histórico com restauração e dois níveis de acesso.
+
 - Site público finalizado: página inicial com livros reais, catálogo com busca com/sem acentos, filtros, ordenação e paginação no servidor, página de cada livro, Sobre e Regras com textos editáveis no painel (Sistema → Site público), capas enviadas pelo painel. Veja [`docs/site-publico.md`](docs/site-publico.md).
 - Disponibilidade no catálogo calculada só pelos exemplares físicos (nunca pela quantidade das planilhas).
 - Login, permissões, CSRF e logout do painel.
-- Dashboard com números reais do MySQL (títulos × exemplares, empréstimos ativos e atrasados, CDD pendente, pendências de importação, inventários em andamento).
+- Dashboard com números reais do MySQL (títulos × exemplares, empréstimos ativos e atrasados, obras não conferidas, não localizadas, CDD pendente).
 - Gerenciamento de livros: listagem com pesquisa (com ou sem acentos), filtros, ordenação e paginação no servidor; cadastro, edição, arquivamento e restauração gravados no banco; consulta dos dados originais da importação.
 - Gerenciamento de administradores (cadastro rápido com senha gerada, edição, ativação, redefinição de senha) e página "Meu perfil" (troca da própria senha e cadastro rápido de administradores). Um único perfil de acesso desde a migração 200.
 - Classificação CDD (pesquisa nas fontes, revisão, aprovação, histórico, relatórios).
 - Importação de planilhas `.xlsx`/`.csv` com revisão, preservação dos dados antigos e prevenção de duplicidades.
 - Importação local de alunos (`.xlsx`/`.csv`) com mapeamento de colunas, prévia, prevenção de duplicidades pela matrícula e atualização separada com confirmação. O arquivo não é guardado no servidor. Veja [`docs/importacao-alunos.md`](docs/importacao-alunos.md).
-- Acervo físico: cadastro manual de exemplares (código BDP gerado na confirmação), localizações (setor, estante, prateleira), inventário digital pela digitação do código BDP escrito na etiqueta (sem código de barras, QR Code, RFID ou NFC), decisões sobre divergências, relatórios CSV/PDF e etiquetas em PDF no tamanho real, só com texto (patrimonial "BIBLIOTECA DOM PEDRO II / BDP-000001" e lombada com CDD aprovada ou provisória). Veja [`docs/inventario-exemplares-etiquetas.md`](docs/inventario-exemplares-etiquetas.md).
+- Acervo físico: cadastro manual de exemplares (código BDP gerado na confirmação), localizações (setor, estante, prateleira) opcionais, identificação só pelo código BDP escrito (sem código de barras, QR Code, RFID ou NFC) e etiquetas em PDF no tamanho real, só com texto (patrimonial "BIBLIOTECA DOM PEDRO II / BDP-000001" e lombada com CDD aprovada ou provisória). Veja [`docs/inventario-exemplares-etiquetas.md`](docs/inventario-exemplares-etiquetas.md).
 - Relatórios administrativos (menu **Relatórios**): acervo, exemplares físicos, empréstimos e devoluções, atrasos, alunos, inventários, classificação CDD e atividades administrativas, com filtros de período, gráficos com tabela de dados e exportação em PDF (A4), CSV e XLSX. Veja [`docs/relatorios.md`](docs/relatorios.md).
 - Configurações gerais (Sistema → Configurações): identificação, regras de empréstimo (incluindo limite de livros por aluno e bloqueio por atraso, desligados por padrão), domínio do e-mail dos alunos, segurança do painel e site em manutenção, com histórico imutável; página Perfis e permissões; página Manutenção com diagnóstico, cópia de segurança `.sql` e limpeza de tentativas de login. Veja [`docs/configuracoes.md`](docs/configuracoes.md).
 - Circulação: empréstimos (só de exemplares físicos disponíveis, para alunos cadastrados e ativos), devoluções, renovações com regras configuráveis, atrasos, histórico por aluno e por exemplar, e indicadores no dashboard. Veja [`docs/emprestimos.md`](docs/emprestimos.md).

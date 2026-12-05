@@ -145,7 +145,7 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeBaixar = auth_pode('exemplares.baixar');
 $tipos = ACERVO_MOVIMENTOS;
 
-admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261205']));
+admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261205b']));
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Exemplares', admin_url('exemplares')], [$ex['codigo_individual']]]) ?>

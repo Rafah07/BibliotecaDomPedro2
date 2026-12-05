@@ -50,7 +50,7 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeEtiqueta = auth_pode('etiquetas.gerar');
 $filtrosEtiqueta = array_filter(array_intersect_key($filtros, array_flip(['q', 'situacao', 'conservacao', 'localizacao', 'carimbo', 'etiqueta', 'cdd', 'livro'])));
 
-admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261205']));
+admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261205b']));
 ?>
 
 <?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Exemplares']]) ?>
