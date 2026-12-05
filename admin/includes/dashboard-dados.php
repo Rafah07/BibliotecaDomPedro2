@@ -18,6 +18,7 @@ const DASHBOARD_ACOES = [
     'usuario.editar' => 'Conta de acesso editada',
     'usuario.ativar' => 'Conta de acesso ativada',
     'usuario.desativar' => 'Conta de acesso desativada',
+    'usuario.excluir' => 'Conta de acesso excluída',
     'usuario.redefinir_senha' => 'Senha redefinida',
     'usuario.trocar_senha' => 'Senha trocada pelo próprio usuário',
     'emprestimo.registrar' => 'Empréstimo registrado',

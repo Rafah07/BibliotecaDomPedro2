@@ -27,7 +27,7 @@ dono da conta. **Não desvincule nada antes de o novo responsável confirmar que
    - escolher o nível: **Administrador** para quem cuida das contas e do backup, **Bibliotecária
      (operacional)** para o uso diário;
    - pedir que cada pessoa troque a senha no primeiro acesso (menu do nome → Meu perfil);
-   - desativar as contas de quem não vai mais usar (as contas não são apagadas: o histórico continua).
+   - desativar (bloqueio reversível) ou excluir as contas de quem não vai mais usar; mesmo excluída, o nome continua no histórico.
 2. **Hostinger**: transferir o plano/domínio para uma conta da escola ou adicionar o responsável da escola
    como usuário com acesso ao hPanel. Conferir a data de renovação do plano e do domínio.
 3. **GitHub**: transferir o repositório para uma conta ou organização da escola, ou adicionar o responsável

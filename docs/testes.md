@@ -17,6 +17,7 @@ No Linux ou no terminal do VS Code (Git Bash):
 ```bash
 php admin/tests/reformulacao-teste.php          # Entrega à escola: os 33 cenários obrigatórios (migração 270)
 php admin/tests/painel-teste.php
+php admin/tests/administradores-excluir-teste.php  # Excluir administrador (migração 280) e senha mínima de 8
 php admin/tests/importacao-teste.php
 php admin/tests/leitor-xlsx-teste.php
 php admin/tests/isbn-lote-teste.php

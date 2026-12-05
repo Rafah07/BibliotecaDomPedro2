@@ -2,7 +2,8 @@
 /**
  * Cadastro e edição de uma conta de administrador (?id= para editar). Único perfil (migração 200):
  * toda conta tem acesso total; o campo Função só identifica a pessoa.
- * Ações (POST com CSRF): salvar (dados e situação) e senha (redefinir a senha).
+ * Ações (POST com CSRF): salvar (dados e situação), senha (redefinir a senha) e excluir (migração 280:
+ * a conta some da lista e não entra mais; o histórico continua mostrando o nome).
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/administradores.php';
@@ -25,7 +26,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     admin_exigir_csrf();
     $acao = admin_param($_POST, 'acao');
     try {
-        if ($acao === 'senha' && $conta) {
+        if ($acao === 'excluir' && $conta) {
+            if (admin_param($_POST, 'confirmar') !== '1') {
+                $falha = 'Marque a confirmação para excluir a conta.';
+            } else {
+                $r = administradores_repo()->excluir($conta['id'], (int)$usuario['id']);
+                registrar_acao('usuario.excluir', 'administrador', $conta['id'], ['nome' => $r['nome'], 'email' => $r['email']]);
+                admin_flash('sucesso', 'Administrador excluído.', $r['nome'] . ' não consegue mais entrar no painel e saiu da lista. O histórico do que essa pessoa fez continua guardado com o nome dela.');
+                admin_redirecionar(admin_url('administradores'));
+            }
+        } elseif ($acao === 'senha' && $conta) {
             $nova = (string)($_POST['senha'] ?? '');
             $errosSenha = auth_senha_problema($nova, (string)($_POST['senha_confirmacao'] ?? ''));
             if (!$errosSenha) {
@@ -218,6 +228,27 @@ admin_page_start('administradores', $titulo, 'Administradores', 'Contas de acess
                 </label>
                 <button type="submit" class="adm-button adm-button--ghost adm-button--block"><?= icon('key-round') ?> Redefinir senha</button>
             </form>
+        <?php endif; ?>
+
+        <?php if ($conta && !$propria): ?>
+            <form class="adm-card adm-panel adm-form-section" method="post" novalidate>
+                <?= csrf_campo() ?>
+                <input type="hidden" name="acao" value="excluir">
+                <div class="adm-form-section__header">
+                    <span class="adm-step">3</span>
+                    <div>
+                        <h2>Excluir administrador</h2>
+                        <p>A conta sai da lista e a pessoa não entra mais no painel. O e-mail fica livre para uma conta nova. Empréstimos, conferências e demais registros feitos por ela continuam no histórico, com o nome dela.</p>
+                    </div>
+                </div>
+                <label class="adm-check-confirm">
+                    <input type="checkbox" name="confirmar" value="1" required>
+                    <span>Confirmo a exclusão da conta de <strong><?= e($conta['nome']) ?></strong>. Não dá para desfazer.</span>
+                </label>
+                <button type="submit" class="adm-button adm-button--danger adm-button--block"><?= icon('trash-2') ?> Excluir administrador</button>
+            </form>
+        <?php elseif ($propria): ?>
+            <p class="adm-field__hint">Você não pode excluir a sua própria conta. Peça a outro administrador.</p>
         <?php endif; ?>
 
         <section class="adm-card adm-panel adm-form-section">

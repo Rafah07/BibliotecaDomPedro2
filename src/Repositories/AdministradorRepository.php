@@ -12,7 +12,8 @@ use RuntimeException;
  * Regras:
  *   * E-mail único, sempre gravado em minúsculas.
  *   * Senhas só como hash (password_hash); nunca são lidas de volta nem registradas.
- *   * Contas não são excluídas: são desativadas (o histórico de ações aponta para elas).
+ *   * Contas podem ser desativadas (bloqueio reversível) ou EXCLUÍDAS (migração 280): a linha fica, porque o
+ *     histórico aponta para ela, mas some das listas, perde a senha e libera o e-mail.
  *   * Único perfil: toda conta é gravada como administrador (migração 200). O campo cargo é só a
  *     função da pessoa (ex.: Bibliotecária), sem efeito nas permissões.
  *   * Sempre sobra pelo menos uma conta ativa: a última não pode ser desativada.
@@ -32,7 +33,7 @@ final class AdministradorRepository
      */
     public function listar(array $f, int $pagina = 1, int $porPagina = 25): array
     {
-        $where = ['1 = 1'];
+        $where = ['excluido_em IS NULL'];
         $params = [];
         $q = trim((string)($f['q'] ?? ''));
         if ($q !== '') {
@@ -73,7 +74,7 @@ final class AdministradorRepository
 
     public function buscar(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo, ultimo_acesso, criado_em, atualizado_em FROM administradores WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo, ultimo_acesso, criado_em, atualizado_em FROM administradores WHERE id = ? AND excluido_em IS NULL');
         $stmt->execute([$id]);
         $a = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$a) {
@@ -89,7 +90,7 @@ final class AdministradorRepository
     {
         $r = $this->pdo->query("SELECT COUNT(*) AS total, COALESCE(SUM(ativo = 1), 0) AS ativos,
                                        COALESCE(SUM(ultimo_acesso IS NULL), 0) AS nunca_entraram
-                                FROM administradores")->fetch(PDO::FETCH_ASSOC);
+                                FROM administradores WHERE excluido_em IS NULL")->fetch(PDO::FETCH_ASSOC);
         return array_map('intval', $r);
     }
 
@@ -126,12 +127,13 @@ final class AdministradorRepository
         $cargo = trim($cargo) !== '' ? trim($cargo) : 'Administrador';
         return $this->transacao(function () use ($id, $nome, $email, $cargo, $ativo) {
             $atual = $this->bloquear($id);
-            if ((int)$atual['ativo'] === 1 && !$ativo && $this->outrosAdministradoresAtivos($id) === 0) {
+            if ((int)$atual['ativo'] === 1 && !$ativo && $atual['perfil'] !== 'bibliotecaria' && $this->outrosAdministradoresAtivos($id) === 0) {
                 throw new RuntimeException('Esta é a única conta de administrador ativa. Cadastre ou ative outro administrador antes de desativar esta conta.');
             }
-            $novo = ['nome' => trim($nome), 'email' => mb_strtolower(trim($email)), 'perfil' => self::PERFIL, 'cargo' => $cargo, 'ativo' => $ativo ? 1 : 0];
+            // O nível de acesso (perfil) é mudado à parte, pela página da conta: aqui ele não é tocado.
+            $novo = ['nome' => trim($nome), 'email' => mb_strtolower(trim($email)), 'cargo' => $cargo, 'ativo' => $ativo ? 1 : 0];
             try {
-                $this->pdo->prepare('UPDATE administradores SET nome = ?, email = ?, perfil = ?, cargo = ?, ativo = ? WHERE id = ?')
+                $this->pdo->prepare('UPDATE administradores SET nome = ?, email = ?, cargo = ?, ativo = ? WHERE id = ?')
                     ->execute([...array_values($novo), $id]);
             } catch (PDOException $e) {
                 if (($e->errorInfo[1] ?? 0) === 1062) {
@@ -146,6 +148,33 @@ final class AdministradorRepository
                 }
             }
             return $alteracoes;
+        });
+    }
+
+    /**
+     * Exclui a conta: some das listas, não entra mais (ativo = 0, sem senha) e o e-mail fica livre.
+     * A linha continua no banco para o histórico mostrar quem fez cada coisa.
+     * Recusa a própria conta e a última conta de administrador ativa.
+     * @return array{nome: string, email: string}
+     */
+    public function excluir(int $id, int $responsavelId): array
+    {
+        if ($id === $responsavelId) {
+            throw new RuntimeException('Você não pode excluir a sua própria conta.');
+        }
+        return $this->transacao(function () use ($id, $responsavelId) {
+            $atual = $this->bloquear($id);
+            if ($atual['excluido_em'] !== null) {
+                throw new RuntimeException('Esta conta já foi excluída.');
+            }
+            if ((int)$atual['ativo'] === 1 && $atual['perfil'] !== 'bibliotecaria' && $this->outrosAdministradoresAtivos($id) === 0) {
+                throw new RuntimeException('Esta é a única conta de administrador ativa. Cadastre ou ative outro administrador antes de excluir esta conta.');
+            }
+            $this->pdo->prepare("UPDATE administradores
+                                 SET ativo = 0, excluido_em = NOW(), excluido_por = ?, senha_hash = '',
+                                     email = CONCAT('excluido-', id, '@conta-excluida.invalid')
+                                 WHERE id = ?")->execute([$responsavelId, $id]);
+            return ['nome' => (string)$atual['nome'], 'email' => (string)$atual['email']];
         });
     }
 
@@ -167,14 +196,14 @@ final class AdministradorRepository
     private function outrosAdministradoresAtivos(int $id): int
     {
         // FOR UPDATE: duas pessoas não conseguem desativar as duas últimas contas ao mesmo tempo.
-        $stmt = $this->pdo->prepare("SELECT id FROM administradores WHERE ativo = 1 AND id <> ? FOR UPDATE");
+        $stmt = $this->pdo->prepare("SELECT id FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND excluido_em IS NULL AND id <> ? FOR UPDATE");
         $stmt->execute([$id]);
         return count($stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     private function bloquear(int $id): array
     {
-        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo FROM administradores WHERE id = ? FOR UPDATE');
+        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo, excluido_em FROM administradores WHERE id = ? FOR UPDATE');
         $stmt->execute([$id]);
         $a = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$a) {

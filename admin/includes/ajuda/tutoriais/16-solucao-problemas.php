@@ -44,7 +44,7 @@ return [
         'exemplo' => 'A bibliotecária fictícia "Ana Souza" esqueceu a senha depois das férias. O administrador redefine e entrega a senha provisória; ela entra e troca por uma nova.',
         'resultado' => ['Você volta a entrar com uma senha que só você sabe.'],
         'problemas' => [
-            ['A senha nova não é aceita.', 'Ela precisa ter pelo menos 10 caracteres, com letras e números.', 'Escolha uma senha que siga a regra.'],
+            ['A senha nova não é aceita.', 'Ela precisa ter pelo menos 8 caracteres, com letras e números.', 'Escolha uma senha que siga a regra.'],
         ],
         'cuidados' => ['Nunca peça ou envie senhas por mensagem.'],
         'relacionados' => ['trocar-minha-senha', 'cadastrar-conta', 'faq-nao-consigo-entrar'],

@@ -10,7 +10,7 @@ O sistema guarda dados pessoais de alunos (nome, matrícula, turma, histórico d
 ## 1. Medidas técnicas existentes
 
 ### Acesso ao painel
-- Senhas guardadas só como hash (`password_hash`, algoritmo padrão do PHP, atualizado automaticamente quando o PHP muda o padrão). Mínimo de 10 caracteres, com letras e números.
+- Senhas guardadas só como hash (`password_hash`, algoritmo padrão do PHP, atualizado automaticamente quando o PHP muda o padrão). Mínimo de 8 caracteres, com letras e números.
 - Bloqueio por tentativas: depois de 5 senhas erradas (configurável de 3 a 20) para o mesmo e-mail **ou** endereço IP, o login fica bloqueado por 15 minutos. A mensagem é a mesma para e-mail inexistente e senha errada.
 - Sessão: novo identificador depois do login (contra fixação de sessão), cookie `HttpOnly`, `SameSite=Lax`, `Secure` quando há HTTPS, sessão só por cookie (nunca na URL). Encerramento por inatividade (padrão 120 minutos, configurável). Ao desativar uma conta ou trocar a senha, as sessões abertas dela deixam de valer.
 - Saída (**Sair**) por formulário com proteção CSRF, que apaga a sessão e o cookie.
