@@ -89,7 +89,7 @@ Cada arquivo de `database/migrations/` roda uma única vez e fica registrado na 
 php database/criar-admin.php "Nome Completo" email@escola.com.br "Bibliotecária"
 ```
 
-A senha (mínimo de 10 caracteres) é pedida no terminal. O terceiro argumento (opcional) é só a função da pessoa: desde a migração 200 toda conta é de administrador, com acesso total ([`docs/administradores.md`](docs/administradores.md)).
+A senha (mínimo de 8 caracteres) é pedida no terminal. O terceiro argumento (opcional) é só a função da pessoa: desde a migração 200 toda conta é de administrador, com acesso total ([`docs/administradores.md`](docs/administradores.md)).
 Depois do primeiro administrador, as demais contas são criadas pelo painel, no cadastro rápido de **Sistema → Administradores** ou de **Meu perfil**.
 
 Opcional, **somente em um banco de testes**: `php database/seeds/popular-demo.php` copia os livros fictícios para um banco vazio (recusa rodar com `APP_ENV=production` ou com livros já cadastrados).

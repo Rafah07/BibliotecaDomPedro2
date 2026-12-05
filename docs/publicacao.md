@@ -46,7 +46,7 @@ Marque cada item antes de abrir o site ao público.
 ### Banco de dados
 - [ ] Cópia de segurança **antes** de qualquer mudança (Sistema → Manutenção).
 - [ ] `php database/migrar.php --status` e depois `php database/migrar.php` (seção 3).
-- [ ] Primeiro administrador criado com `php database/criar-admin.php` (senha ≥ 10 caracteres, com letras e números).
+- [ ] Primeiro administrador criado com `php database/criar-admin.php` (senha ≥ 8 caracteres, com letras e números).
 - [ ] Contas pessoais para cada funcionário (nada de conta compartilhada). Toda conta é de administrador, com acesso total: cadastre só a equipe.
 
 ### Operação

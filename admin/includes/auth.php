@@ -163,7 +163,7 @@ function auth_max_tentativas(): int
 }
 
 /** Tamanho mínimo das senhas (o mesmo de database/criar-admin.php). */
-const AUTH_SENHA_MINIMA = 10;
+const AUTH_SENHA_MINIMA = 8;
 
 /** Contas demonstrativas só valem sem MySQL (não configurado ou sem conexão) e fora de produção. */
 function auth_demo_disponivel(): bool

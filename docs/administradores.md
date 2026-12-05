@@ -25,6 +25,25 @@ C:\xampp\php\php.exe database/migrar.php
   Configurações (que agora leva a Administradores).
 - **Regra de segurança mantida**: ninguém desativa a própria conta, e sempre sobra pelo menos uma conta ativa.
 
+## Excluir administrador (migração 280)
+
+Na página da conta (Configurações → Administradores → nome da pessoa), o bloco **Excluir administrador**
+pede uma confirmação e exclui a conta:
+
+- a conta sai da lista e a pessoa não entra mais no painel (sessões abertas são encerradas);
+- o e-mail fica livre para uma conta nova;
+- a linha continua no banco (`excluido_em`, `excluido_por`) para o histórico de empréstimos, conferências
+  e ações continuar mostrando o nome de quem fez cada coisa; a senha é apagada;
+- a exclusão fica no histórico de ações (`usuario.excluir`);
+- não é possível excluir a própria conta nem a última conta de administrador ativa; só o nível
+  Administrador vê essa opção.
+
+A exclusão não tem botão de desfazer. Para só bloquear o acesso temporariamente, desmarque **Conta ativa**.
+
+## Senha
+
+Mínimo de **8 caracteres**, com letras e números (até 72).
+
 ## Cadastro rápido de administradores
 
 O quadro **Cadastrar administrador** fica no topo de **Sistema → Administradores** e também em **Meu perfil**
@@ -35,7 +54,7 @@ O quadro **Cadastrar administrador** fica no topo de **Sistema → Administrador
 | Nome completo | obrigatório |
 | E-mail | obrigatório, usado para entrar; não pode se repetir |
 | Função | opcional |
-| Senha inicial | obrigatória (≥ 10 caracteres, letras e números). Fica visível para ser anotada e entregue; o botão **Gerar senha** cria uma senha aleatória de 12 caracteres sem letras parecidas (0/O, 1/l/I) |
+| Senha inicial | obrigatória (≥ 8 caracteres, letras e números). Fica visível para ser anotada e entregue; o botão **Gerar senha** cria uma senha aleatória de 12 caracteres sem letras parecidas (0/O, 1/l/I) |
 
 A senha é conferida de novo no servidor (`auth_senha_problema`). O cadastro grava `usuario.cadastrar` em
 `acoes_administrativas` com `origem = cadastro_rapido` (nunca a senha). A edição completa (dados, situação e

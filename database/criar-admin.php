@@ -25,7 +25,7 @@ if (trim((string)$nome) === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 $senha = getenv('BDP_NOVA_SENHA') ?: null;
 if ($senha === null) {
-    echo 'Senha (mínimo 10 caracteres): ';
+    echo 'Senha (mínimo 8 caracteres): ';
     if (DIRECTORY_SEPARATOR === '/') {
         system('stty -echo');
     }
@@ -35,8 +35,8 @@ if ($senha === null) {
     }
     echo "\n";
 }
-if (mb_strlen($senha) < 10) {
-    fwrite(STDERR, "A senha precisa ter pelo menos 10 caracteres.\n");
+if (mb_strlen($senha) < 8) {
+    fwrite(STDERR, "A senha precisa ter pelo menos 8 caracteres.\n");
     exit(1);
 }
 try {
