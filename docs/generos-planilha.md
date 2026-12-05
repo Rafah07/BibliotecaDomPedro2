@@ -41,3 +41,11 @@ php database/vincular-generos.php --aplicar   # cópia de segurança conferida e
 - Pode rodar de novo: o que já foi ligado não é repetido.
 
 Teste: `php admin/tests/generos-planilha-teste.php`.
+
+## Obras sem Assunto: gênero escolhido à mão
+
+- `php database/vincular-generos.php --listar` grava em `storage/logs/obras-sem-genero.md` as obras
+  que ficariam sem gênero (número, título, subtítulo, autor, editora, ano, CDD, Assunto). Não altera nada.
+- O gênero de cada uma, pesquisado pelo título e autor, vai em `database/dados/generos-obras.json`:
+  `[{"id": 12, "titulo": "...", "genero": "Romance"}]`. Depois `--aplicar` liga também essas obras.
+- Só vale quando o número **e** o título batem com a obra do banco, e a obra continua sem categoria.

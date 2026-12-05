@@ -7,7 +7,15 @@
  * Uso:  php database/vincular-generos.php             só MOSTRA o que faria (não altera nada)
  *       php database/vincular-generos.php --aplicar   faz uma cópia de segurança conferida e,
  *                                                     só se ela der certo, liga as obras
+ *       php database/vincular-generos.php --listar    grava em storage/logs/obras-sem-genero.md a
+ *                                                     lista das obras que ficariam sem gênero
+ *                                                     (número, título, autor, editora, ano, CDD)
  * O relatório também fica em storage/logs/vincular-generos.md (útil quando roda pelo cron).
+ *
+ * Obras com Assunto vazio ou não reconhecido podem ter o gênero escolhido à mão (pesquisado pelo
+ * título e autor) em database/dados/generos-obras.json: [{"id": 12, "titulo": "...", "genero": "..."}].
+ * Só vale se o número e o título baterem com a obra do banco (o mesmo arquivo não liga a obra errada
+ * em outro computador) e se a obra ainda estiver sem categoria.
  *
  * O que muda: só acrescenta linhas em livro_categorias (categoria principal) para obras que ainda
  * não têm nenhuma categoria ativa. Obra que já tem categoria fica como está. O Assunto usado é o da
@@ -23,6 +31,7 @@ require __DIR__ . '/../config/database.php';
 use Biblioteca\Support\Texto;
 
 $aplicar = in_array('--aplicar', $argv ?? [], true);
+$listar = in_array('--listar', $argv ?? [], true);
 $pdo = db();
 $saida = [];
 $diz = function (string $t) use (&$saida) {
@@ -40,6 +49,13 @@ if (!$pdo) {
 
 $dados = json_decode((string)file_get_contents(__DIR__ . '/dados/generos-planilha.json'), true);
 $regras = $dados['regras'] ?? [];
+$manuais = [];
+$arquivoManuais = getenv('BDP_GENEROS_OBRAS') ?: __DIR__ . '/dados/generos-obras.json'; // outro arquivo só nos testes
+if (is_file($arquivoManuais)) {
+    foreach (json_decode((string)file_get_contents($arquivoManuais), true) ?: [] as $o) {
+        $manuais[(int)$o['id']] = [Texto::chave((string)$o['titulo']), (string)$o['genero']];
+    }
+}
 
 /** Gênero do Assunto, ou null. Mesmo texto normalizado das regras: maiúsculas sem acento, só letras e números. */
 function genero_do_assunto(?string $assunto, array $regras): ?string
@@ -57,7 +73,7 @@ function genero_do_assunto(?string $assunto, array $regras): ?string
 }
 
 /** [livro_id => [titulo, assunto, genero, categoria_id]] das obras sem categoria que têm gênero. */
-function generos_levantar(PDO $pdo, array $regras, array &$semGenero, array &$faltaCategoria): array
+function generos_levantar(PDO $pdo, array $regras, array $manuais, array &$semGenero, array &$faltaCategoria, array &$semGeneroObras = []): array
 {
     $categorias = [];
     foreach ($pdo->query('SELECT id, nome FROM categorias WHERE arquivado_em IS NULL')->fetchAll(PDO::FETCH_ASSOC) as $c) {
@@ -75,10 +91,15 @@ function generos_levantar(PDO $pdo, array $regras, array &$semGenero, array &$fa
     $m = [];
     $semGenero = [];
     $faltaCategoria = [];
+    $semGeneroObras = [];
     foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $l) {
         $genero = genero_do_assunto($l['assunto'], $regras);
+        if ($genero === null && isset($manuais[(int)$l['id']]) && $manuais[(int)$l['id']][0] === Texto::chave($l['titulo'])) {
+            $genero = $manuais[(int)$l['id']][1]; // escolhido à mão pelo título e autor
+        }
         if ($genero === null) {
             $semGenero[(string)$l['assunto']] = ($semGenero[(string)$l['assunto']] ?? 0) + 1;
+            $semGeneroObras[] = (int)$l['id'];
             continue;
         }
         $cid = $categorias[Texto::chave($genero)] ?? null;
@@ -91,8 +112,24 @@ function generos_levantar(PDO $pdo, array $regras, array &$semGenero, array &$fa
     return $m;
 }
 
-$semGenero = $faltaCategoria = [];
-$m = generos_levantar($pdo, $regras, $semGenero, $faltaCategoria);
+$semGenero = $faltaCategoria = $semGeneroObras = [];
+$m = generos_levantar($pdo, $regras, $manuais, $semGenero, $faltaCategoria, $semGeneroObras);
+if ($listar) {
+    $linhas = ['# Obras sem gênero — ' . date('d/m/Y H:i'), '', 'número | título | subtítulo | autor | editora | ano | CDD | Assunto', ''];
+    $det = $pdo->prepare("SELECT l.id, l.titulo, l.subtitulo, l.editora, l.ano_publicacao, l.assunto,
+            (SELECT GROUP_CONCAT(a.nome SEPARATOR '; ') FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id) AS autores,
+            (SELECT COALESCE(cc.cdd_aprovada, cc.cdd_proposta, cc.cdd_original) FROM classificacoes_cdd cc WHERE cc.livro_id = l.id LIMIT 1) AS cdd
+            FROM livros l WHERE l.id = ?");
+    foreach ($semGeneroObras as $id) {
+        $det->execute([$id]);
+        $o = $det->fetch(PDO::FETCH_ASSOC);
+        $linhas[] = implode(' | ', array_map(fn ($v) => str_replace(['|', "\n", "\r"], ['/', ' ', ' '], (string)$v),
+            [$o['id'], $o['titulo'], $o['subtitulo'], $o['autores'], $o['editora'], $o['ano_publicacao'], $o['cdd'], $o['assunto']]));
+    }
+    @file_put_contents(__DIR__ . '/../storage/logs/obras-sem-genero.md', implode("\n", $linhas) . "\n");
+    echo count($semGeneroObras) . " obra(s) sem gênero listadas em storage/logs/obras-sem-genero.md\n";
+    exit(0);
+}
 $porGenero = [];
 foreach ($m as [, , $g]) {
     $porGenero[$g] = ($porGenero[$g] ?? 0) + 1;
