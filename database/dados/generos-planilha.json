@@ -1,0 +1,438 @@
+{
+ "generos": [
+  {
+   "nome": "Administração e economia",
+   "descricao": "Administração, economia, gestão e marketing."
+  },
+  {
+   "nome": "Artes",
+   "descricao": "Artes, música, cinema, fotografia e arquitetura."
+  },
+  {
+   "nome": "Biografias e memórias",
+   "descricao": "Biografias, autobiografias, memórias e cartas."
+  },
+  {
+   "nome": "Ciências",
+   "descricao": "Ciências naturais: biologia, física, química e astronomia."
+  },
+  {
+   "nome": "Clássicos da literatura",
+   "descricao": "Obras clássicas, brasileiras e estrangeiras."
+  },
+  {
+   "nome": "Comunicação e jornalismo",
+   "descricao": "Comunicação e jornalismo."
+  },
+  {
+   "nome": "Contos",
+   "descricao": "Livros de contos."
+  },
+  {
+   "nome": "Crônicas",
+   "descricao": "Livros de crônicas."
+  },
+  {
+   "nome": "Didáticos e materiais do professor",
+   "descricao": "Livros didáticos, cadernos de atividades e manuais do professor."
+  },
+  {
+   "nome": "Direito e legislação",
+   "descricao": "Direito, Constituição, leis e estatutos."
+  },
+  {
+   "nome": "Educação e pedagogia",
+   "descricao": "Educação, pedagogia, alfabetização e formação de professores."
+  },
+  {
+   "nome": "Enciclopédias, dicionários e atlas",
+   "descricao": "Obras de consulta: enciclopédias, dicionários e atlas."
+  },
+  {
+   "nome": "Esportes e educação física",
+   "descricao": "Esportes, jogos e educação física."
+  },
+  {
+   "nome": "Ficção",
+   "descricao": "Ficção, aventura, mistério e histórias policiais."
+  },
+  {
+   "nome": "Filosofia",
+   "descricao": "Filosofia e ética."
+  },
+  {
+   "nome": "Folclore, lendas e fábulas",
+   "descricao": "Folclore, lendas, fábulas e mitologia."
+  },
+  {
+   "nome": "Geografia",
+   "descricao": "Geografia, regiões e cidades."
+  },
+  {
+   "nome": "História",
+   "descricao": "História geral e de outros países."
+  },
+  {
+   "nome": "História de Mato Grosso",
+   "descricao": "História, cultura e cidades de Mato Grosso."
+  },
+  {
+   "nome": "História do Brasil",
+   "descricao": "História e formação do Brasil."
+  },
+  {
+   "nome": "Histórias em quadrinhos",
+   "descricao": "Histórias em quadrinhos e literatura em quadrinhos."
+  },
+  {
+   "nome": "Informativos e revistas",
+   "descricao": "Revistas, informativos e publicações em série."
+  },
+  {
+   "nome": "Informática",
+   "descricao": "Informática e computação."
+  },
+  {
+   "nome": "Literatura",
+   "descricao": "Obras literárias em geral, antologias e estudos sobre literatura."
+  },
+  {
+   "nome": "Literatura brasileira",
+   "descricao": "Obras de autores brasileiros e ensaios sobre a literatura do Brasil."
+  },
+  {
+   "nome": "Literatura estrangeira",
+   "descricao": "Obras de autores de outros países (portuguesa, inglesa, francesa, russa e outras)."
+  },
+  {
+   "nome": "Literatura infantil",
+   "descricao": "Livros para crianças pequenas: histórias ilustradas, contos e poesias infantis."
+  },
+  {
+   "nome": "Literatura infantojuvenil",
+   "descricao": "Histórias e livros para crianças maiores e adolescentes."
+  },
+  {
+   "nome": "Língua portuguesa e linguística",
+   "descricao": "Gramática, redação, ortografia e linguística."
+  },
+  {
+   "nome": "Línguas estrangeiras",
+   "descricao": "Inglês, espanhol e outras línguas."
+  },
+  {
+   "nome": "Matemática",
+   "descricao": "Matemática e estatística."
+  },
+  {
+   "nome": "Meio ambiente e agricultura",
+   "descricao": "Ecologia, meio ambiente e agricultura."
+  },
+  {
+   "nome": "Pesquisa e metodologia",
+   "descricao": "Pesquisa, metodologia científica e bibliografias."
+  },
+  {
+   "nome": "Poesia",
+   "descricao": "Poemas, poesias, cordel e haicais."
+  },
+  {
+   "nome": "Política",
+   "descricao": "Política e democracia."
+  },
+  {
+   "nome": "Psicologia",
+   "descricao": "Psicologia, comportamento e autoajuda."
+  },
+  {
+   "nome": "Religião",
+   "descricao": "Religião, espiritualidade e teologia."
+  },
+  {
+   "nome": "Romance",
+   "descricao": "Romances e novelas."
+  },
+  {
+   "nome": "Saúde e prevenção",
+   "descricao": "Saúde, medicina, nutrição e prevenção às drogas."
+  },
+  {
+   "nome": "Sociologia e ciências sociais",
+   "descricao": "Sociologia, antropologia, cidadania e questões sociais."
+  },
+  {
+   "nome": "Teatro",
+   "descricao": "Peças de teatro, comédias e dramas."
+  }
+ ],
+ "regras": [
+  [
+   " EDU\\w*CA\\w*O ?FISICA ",
+   "Esportes e educação física"
+  ],
+  [
+   " L\\w*NGUA\\w* PORTUG\\w* |ORTOGRAFIA",
+   "Língua portuguesa e linguística"
+  ],
+  [
+   " (LINGUA ESPANHOLA|LINGUAGEM ESTRANGEIRA) ",
+   "Línguas estrangeiras"
+  ],
+  [
+   " LINGUAGEM VISUAL ",
+   "Artes"
+  ],
+  [
+   " (DELINQUENCIA JUVENIL|CULTURAS JUVENIS\\w*) ",
+   "Sociologia e ciências sociais"
+  ],
+  [
+   " FORMACAO DE LEITORES ",
+   "Educação e pedagogia"
+  ],
+  [
+   " (FINANCEIRO|FIACAO) ",
+   "Administração e economia"
+  ],
+  [
+   " (INFROMATIVO) ",
+   "Informativos e revistas"
+  ],
+  [
+   " CIECIAS ",
+   "Ciências"
+  ],
+  [
+   " SOIOLOGIA ",
+   "Sociologia e ciências sociais"
+  ],
+  [
+   " (CRITICAS?|MANUAL DE PROSA) ",
+   "Literatura"
+  ],
+  [
+   " ILUSTTRACOES ",
+   "Artes"
+  ],
+  [
+   " (PSICOLOGIA \\w*) ",
+   "Psicologia"
+  ],
+  [
+   " (EDUCA\\w*OR|EDUCACAO) INFANTIL ",
+   "Educação e pedagogia"
+  ],
+  [
+   " BIBLIOGRAF\\w* ",
+   "Pesquisa e metodologia"
+  ],
+  [
+   " CIENCIA DA COMPUTACAO ",
+   "Informática"
+  ],
+  [
+   " HISTOLOGIA ",
+   "Ciências"
+  ],
+  [
+   " (LINGU\\w*ISTICA\\w*|LISGUISTICA|LINQUISTICA|LINGUAGE\\w*|SEMIOTICA) ",
+   "Língua portuguesa e linguística"
+  ],
+  [
+   " LI\\w* IN\\w*F\\w*\\w*JUV\\w* ",
+   "Literatura infantojuvenil"
+  ],
+  [
+   " LI\\w* I\\w*N?\\w*F?A\\w*N?T?I?L ",
+   "Literatura infantil"
+  ],
+  [
+   " (BRASIL\\W*EDUCACAO|EDUCACAO BRASIL|BRASIL ADUCACAO) ",
+   "Educação e pedagogia"
+  ],
+  [
+   " GEOGRAFIA ",
+   "Geografia"
+  ],
+  [
+   " (PINTORES|ARTE|ARQUITETURA) ",
+   "Artes"
+  ],
+  [
+   " CONST\\w*U\\w*CAO ",
+   "Direito e legislação"
+  ],
+  [
+   " HI\\w*S?T?\\w*R?\\w*I?A? (DE |DO )?(MA\\w*O ?G\\w*|AMTO G\\w*|MT) ",
+   "História de Mato Grosso"
+  ],
+  [
+   " HISTORIA DO BARSIL ",
+   "História do Brasil"
+  ],
+  [
+   " (HIST\\w* (EM|DE) QUA\\w*|QUADRINHOS|LITERATURA EM QUADRINHOS) ",
+   "Histórias em quadrinhos"
+  ],
+  [
+   " (ENCICLOP\\w*|DIC\\w*NARIO\\w*|DICONARIO|ATLAS|CITACOES|CONSULTAS E PESQUISAS) ",
+   "Enciclopédias, dicionários e atlas"
+  ],
+  [
+   " (DI\\w?D?\\w?ATIC\\w*|DITATICO|DIATICO|LIVRO DIDATICO|MANUAL DO PROFESSOR|GUIA DO PROFESSOR|CARTILHA\\w*|CADERNO \\w*|ATIVIDADES|ENSINO PROGRAMADO|MANUAL PROGRAMATICO|CADERNO DE RESUMOS) ",
+   "Didáticos e materiais do professor"
+  ],
+  [
+   " (HI\\w*S\\w*R\\w* (DE |DO )?(MA\\w*O ?G\\w*|MT)|MATO ?GROSSO|MATOGROSSO|CUIABA\\w*|RONDONOPOLIS|HIST DE MATO GRO|NAMBIQUARA|PANTANAL|CULTURA MATOGROSSENSE) ",
+   "História de Mato Grosso"
+  ],
+  [
+   " (BI\\w*GR\\w*FIA\\w*|BIOLOGRAFIA|ANTOBIOGRAFIA|AUTOBIOGRAF\\w*|MEMORIA\\w*|DEPOIMENTOS|CARTAS|CORRESPONDENCIA|GENIOS DA HUMANIDADE|PEDROII) ",
+   "Biografias e memórias"
+  ],
+  [
+   " (LI\\w*R\\w*T?U\\w*R?A? INF\\w*NTIL|LI\\w* INFANTL|INFANTIL|LIVRO\\w* INFANTI\\w*|CONTO INFANTIL|HISTORIA INFANTIL|POESIAS INFANTIS\\w*|CANCOES PARA CRIANCAS|LIBELULAS\\w*|FICCAO INFANTIL|TEATRO INFANTIL|AVENTURA INFANTIL|FICCOA E LITERATURA INFANTIL|LIVROS INFANTIS ILUSTRADOS) ",
+   "Literatura infantil"
+  ],
+  [
+   " (\\w*NF\\w*NTO ?\\w*JUV\\w*|\\w*NT\\w*O JUV\\w*|INFANTO|JUVENI\\w*|COLECAO JUVENTUDE|LEITURA INFANTO JUVENIL) ",
+   "Literatura infantojuvenil"
+  ],
+  [
+   " (CONTO\\w*|COSTOS|FABULAS E CONTOS) ",
+   "Contos"
+  ],
+  [
+   " (CR\\w*NICA\\w*|CRONICAS) ",
+   "Crônicas"
+  ],
+  [
+   " (POEMA\\w*|POESIA\\w*|PEOEMAS|HAICKAIS|CORDEL|PROSA E VERSO) ",
+   "Poesia"
+  ],
+  [
+   " (T\\w*TRO|COMEDIA|FARSA\\w*|DRAMA) ",
+   "Teatro"
+  ],
+  [
+   " (RO\\w*M\\w*N?CE\\w*|ROMANA|NOVELA\\w*|TELENOVELAS) ",
+   "Romance"
+  ],
+  [
+   " (FOLCL\\w*|LENDAS|FABULA\\w*|MITOLOGIA\\w*|ADIVINHAS|CONTOS DE FADA) ",
+   "Folclore, lendas e fábulas"
+  ],
+  [
+   " (FIC\\w*O|FICC\\w*O|FOCCAO|FICCO\\w*|AVENTURA\\w*|ENIGMA|ESPIONAGEM|CASOS DE POLICIA) ",
+   "Ficção"
+  ],
+  [
+   " (CL\\w*SSIC\\w*|CLASICO) ",
+   "Clássicos da literatura"
+  ],
+  [
+   " LI\\w* (SUECA|INGLESA|FRANCESA|RUSSA|AMERICANA|NORTE AMERICANA|PORTUGUESA|ITALIANA|ESPANHOLA|ALEMA|ESTRANGEIRA|NORUEGUESA|DINAMARQUESA|GREGA\\w*|ROMANICA\\w*) ",
+   "Literatura estrangeira"
+  ],
+  [
+   " (LI\\w* BRASIL\\w*|PROSA BRASILEIRA|ENSAIO\\w* BRASILEIRO\\w*|ESCRITORES BRASILEIROS|HUMORISMO BRASILEIRO|LITERATURA DE MATO GROSSO) ",
+   "Literatura brasileira"
+  ],
+  [
+   " (LI?\\w*T\\w*R\\w*|LIT\\w*|LITERAR\\w*|OBRAS LITERARIAS|ESTUDOS LITERARIOS|REFLEXOES LITERARIAS|LEITURA|ANTOLOGIA|FORMACAO DE LEITORES|LIVRE) ",
+   "Literatura"
+  ],
+  [
+   " (HI\\w*S?T?\\w*R?\\w*[IS] D\\w* B\\w*R?\\w*S\\w*L|BRASIL\\w* ?\\w* HIST\\w*|HIST\\w* BRASIL\\w*|BRASIL|QUILOMBOS|ESCRAV\\w*|INDIOS|CANGACO|RONDON) ",
+   "História do Brasil"
+  ],
+  [
+   " (HI\\w*S?T\\w*R?\\w*A\\w*|HISTORIA\\w*|HISSTORIA|IDADE MEDIA|GUERRA\\w*|COLOMBRO|AMERICA|AFRICA|IMIGRACAO|MULHERES|ASPECTOS HISTORICOS|SOCIALISMO|DITADURA) ",
+   "História"
+  ],
+  [
+   " (GEOGRAFIA\\w*|AMAZONIA|CIDADES|DESCOBERTA) ",
+   "Geografia"
+  ],
+  [
+   " (L\\w*NGUA\\w* PORTUG\\w*|PORTUGU\\w*S|GRAMA\\w*|REDACAO|L\\w*NG\\w*ISTICA\\w*|LINGUAGE\\w*|ORTOGRAFIA\\w*|ESTUDOS DOS VERBOS|SEMIOTICA|COMUNICACAO LINGUISTICA|LINGUA E LITERATURA|TRADUCAO) ",
+   "Língua portuguesa e linguística"
+  ],
+  [
+   " (INGLES|ESPANHOL|ITALIANO|ALEMAO|LINGUA ESPANHOLA|LINGUAGEM ESTRANGEIRA|METODOLOGIA FRANCES) ",
+   "Línguas estrangeiras"
+  ],
+  [
+   " (RE\\w*LI\\w*G?I?\\w*O\\w*|REGILIAO|RELIGOSO|CRISTIANISMO|ESPIRITA|TEOLOGIA\\w*|TEXTO BIBLICOS|SERMAO|MEDITAC\\w*) ",
+   "Religião"
+  ],
+  [
+   " (FIL\\w*SOFIA\\w*|ETICA\\w*|CONDUTA DE VIDA) ",
+   "Filosofia"
+  ],
+  [
+   " (PS\\w*COLOGIA\\w*|AUTO AJUDA|ADOLESCENCIA|AUTISMO|RELACIONAMENTO INTERPESSOAL|SAUDE EMOCIONAL) ",
+   "Psicologia"
+  ],
+  [
+   " (E\\w*D?U\\w*CA\\w*AO|PEDAGO\\w*|ALFABETIZACAO\\w*|FORMACAO \\w*|ENSINO \\w*|EDUCADOR\\w*|CURRICULO|BRIQUEDOTECA|BIBLIOTECA\\w*|COMPETENCIA NA EDUCACAO|AVALIACAO EDUCACIONAL|TEC P SER PROFE|FORMAS DINAMICAS|PLANO NACIONAL DE LIVRO|POLITICA DE INCENTIVO|SALTO PARA O FUTURO|MEMORIZACAO|INFORMACAO ENSINO|BRAILLE|POLICA EDUCACIONAL) ",
+   "Educação e pedagogia"
+  ],
+  [
+   " (D?I?R\\w*EITO\\w*|CONST\\w*TU\\w*CAO|CONSTIUCAO|LEGISLACAO\\w*|ESTATUTO|LEI N|TCC DE DIREITO) ",
+   "Direito e legislação"
+  ],
+  [
+   " (POL\\w*TIC\\w*|DEMOCRACIA|POLITICAS PUBLICAS) ",
+   "Política"
+  ],
+  [
+   " (S\\w*CIOLOGIA\\w*|CIENCIAS? SOCIA\\w*|ANTROPOLOGIA\\w*|SERVICO SOCIAL|SERCICO SOCIAL|ASSISTENCIA SOCIAL|CIDADANIA\\w*|ASPECTOS SOCIAIS|MOVIMENTOS SOCIA\\w*|RELACAOES RACIAIS|RACISMO\\w*|DISCRIMINACAO\\w*|ANTIRACISMO|PROBLEMAS SOCIAIS|PLOBEMAS SOCIAIS|CONVIVENCIA SOCIAL|DELINQUENCIA JUVENIL|PRISAO|CULTURA\\w*|HUMANAS|ETIQUETA\\w*|ENGENHARIA SOCIAL|EMOLOGIA\\w*) ",
+   "Sociologia e ciências sociais"
+  ],
+  [
+   " (SA\\w*DE\\w*|MEDICINA|NUTRICAO|DOENCAS\\w*|DROGAS|ANTIDROGAS|VICIOS|FISIOLOGIA|HISTOLOGIA|TRANSITO) ",
+   "Saúde e prevenção"
+  ],
+  [
+   " (CI\\w*NCIA\\w*|BI\\w*LOGIA\\w*|F\\w*S\\w*CA\\w*|QU\\w*MICA|ASTRONOMIA|METEREOLOGIA|METAIS|MECANICA|FAUNA E FLORA|BIODEVERSIDADE\\w*) ",
+   "Ciências"
+  ],
+  [
+   " (ECOLOGIA|MEIO AMB\\w*NTE|ASPECTOS AMBIENTAIS|AGRICULTURA\\w*|DIREITOS AMBIENTAL|PRUDUCAO DE RAPADURA|FOTOGRAFIA DA AMAZONIA) ",
+   "Meio ambiente e agricultura"
+  ],
+  [
+   " (MATEMATICA\\w*|ESTATISTICA) ",
+   "Matemática"
+  ],
+  [
+   " (INFORMATICA|COMPUTACAO|BANCO DE DADOS|CLIPPER\\w*|MARKETING DIGITAL) ",
+   "Informática"
+  ],
+  [
+   " (A\\w*DMI\\w*N ?IS\\w*TRACAO\\w*|ECON\\w*MIA\\w*|CONTABILIDADE|MARKETING\\w*|MERCHANDISING\\w*|RECURSOS HUMANOS|SECRETARIADO|GESTAO\\w*|FINANCEIR\\w*|COOPERATIVISMO|EPORTACAO|DELEGACAO E AUTORIDADE|ELABORACAO DE PROJETO|SERI E MARKETING|CONSTRUCAO\\w*|MANUAL PINI|MANUA\\w* CNI|INTERLOGISTICA|LIVRO DE RECEITA) ",
+   "Administração e economia"
+  ],
+  [
+   " (ART\\w*S?|M\\w*S?I?CA|CINEMA|DANCA|PINTORES|FOTOGRAF\\w*|ILUSTRAC\\w*|ARQUITETURA\\w*|TELEVISAO|ARTESANATO|PATRIMONIOS\\w*|LINGUAGEM VISUAL) ",
+   "Artes"
+  ],
+  [
+   " (EDU\\w*CA\\w*O ?FISICA|ESPORTE|JOGOS \\w*|ESCOTEIRO) ",
+   "Esportes e educação física"
+  ],
+  [
+   " (COMUNICACAO|JORNALISMO\\w*|JORNAL) ",
+   "Comunicação e jornalismo"
+  ],
+  [
+   " (I\\w*FO?R?M\\w*TIVO\\w*|REVISTA\\w*|DOCUMENTARIO|GUIA INFORMATIVO|SERIE|TEMATICO|PONTO DE APOIO|COMPANHIA DAS LETRAS) ",
+   "Informativos e revistas"
+  ],
+  [
+   " (PESQUISA\\w*|METODOLOGIA\\w*|METOFOLOGIA\\w*|CLASSIFICACAO DECIMAL|BIBLIOGRAF\\w*|BIBIOGRAFICO|MANUAL DE PESQUISA) ",
+   "Pesquisa e metodologia"
+  ]
+ ]
+}

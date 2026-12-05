@@ -40,7 +40,7 @@ function teste_resultado(): never
  * Cria o banco temporário, aplica as migrações e devolve [PDO raiz, nome do banco, variáveis de ambiente do teste].
  * @param array<string, string> $envExtra variáveis extras (ex.: APP_ENV)
  */
-function teste_banco_temporario(string $prefixo, array $envExtra = []): array
+function teste_banco_temporario(string $prefixo, array $envExtra = [], bool $comGeneros = false): array
 {
     $host = env('DB_HOST', '127.0.0.1');
     $porta = (int)env('DB_PORT', '3306');
@@ -93,6 +93,10 @@ function teste_banco_temporario(string $prefixo, array $envExtra = []): array
     if (db()->query('SELECT DATABASE()')->fetchColumn() !== $banco) {
         fwrite(STDERR, "Conexão inesperada: o teste só roda no banco temporário.\n");
         exit(1);
+    }
+    if (!$comGeneros) {
+        // Os testes montam as próprias categorias: tira os 41 gêneros que a migração 290 cadastra.
+        db()->exec('DELETE FROM categorias');
     }
     return [$raiz, $banco, $env];
 }

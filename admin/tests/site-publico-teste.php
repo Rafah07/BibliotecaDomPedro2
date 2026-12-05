@@ -86,6 +86,8 @@ if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== $banco) {
     fwrite(STDERR, "Conexão inesperada: o teste só roda no banco temporário.\n");
     exit(1);
 }
+// Os testes montam as próprias categorias: tira os 41 gêneros que a migração 290 cadastra.
+db()->exec('DELETE FROM categorias');
 $num = fn (string $sql, array $p = []) => (int)db_query($sql, $p)->fetchColumn();
 
 // ---------------------------------------------------------------
