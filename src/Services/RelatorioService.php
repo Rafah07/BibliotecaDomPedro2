@@ -28,13 +28,12 @@ use InvalidArgumentException;
 final class RelatorioService
 {
     public const SECOES = [
-        'visao' => ['titulo' => 'Visão geral', 'icone' => 'chart-column', 'descricao' => 'Resumo do acervo, da circulação, do inventário e da classificação.'],
-        'acervo' => ['titulo' => 'Acervo', 'icone' => 'library-big', 'descricao' => 'Registros bibliográficos: dados completos, categorias, assuntos, autores e duplicidades.'],
-        'exemplares' => ['titulo' => 'Exemplares físicos', 'icone' => 'book-copy', 'descricao' => 'Unidades com código BDP: situação, conservação e localização.'],
+        'visao' => ['titulo' => 'Visão geral', 'icone' => 'chart-column', 'descricao' => 'Resumo do acervo, da circulação e da classificação.'],
+        'acervo' => ['titulo' => 'Acervo (obras)', 'icone' => 'library-big', 'descricao' => 'Obras conferidas e não conferidas, não localizadas, ocultas, sem exemplar, disponibilidade e cadastros por período.'],
+        'exemplares' => ['titulo' => 'Exemplares', 'icone' => 'book-copy', 'descricao' => 'Livros físicos com código BDP: situação, carimbo, conservação e estante.'],
         'emprestimos' => ['titulo' => 'Empréstimos e devoluções', 'icone' => 'book-open-check', 'descricao' => 'Circulação por período, livros e categorias mais emprestados.'],
         'atrasos' => ['titulo' => 'Atrasos', 'icone' => 'clock-alert', 'descricao' => 'Empréstimos vencidos, faixas de atraso e devoluções após o prazo.'],
         'alunos' => ['titulo' => 'Alunos', 'icone' => 'graduation-cap', 'descricao' => 'Números agregados por turma e turno; listas nominais só com permissão.'],
-        'inventarios' => ['titulo' => 'Inventários', 'icone' => 'clipboard-check', 'descricao' => 'Progresso das conferências, divergências e pendências.'],
         'cdd' => ['titulo' => 'Classificação CDD', 'icone' => 'list-tree', 'descricao' => 'Classificações aprovadas, pendentes e distribuição pelas classes principais.'],
         'atividades' => ['titulo' => 'Atividades administrativas', 'icone' => 'history', 'descricao' => 'Registro das ações feitas no painel (somente consulta).'],
     ];
@@ -108,8 +107,9 @@ final class RelatorioService
     {
         return [
             'livros' => ['secao' => 'acervo', 'titulo' => 'Registros bibliográficos', 'colunas' => ['id' => 'ID', 'titulo' => 'Título', 'autores' => 'Autor(es)', 'categorias' => 'Categoria',
-                'editora' => 'Editora', 'ano' => 'Ano', 'isbn' => 'ISBN', 'exemplares' => 'Exemplares físicos', 'historica' => 'Quantidade na planilha (histórica)', 'status' => 'Situação do registro', 'origem' => 'Origem do cadastro'],
-                'tipos' => ['id' => 'numero', 'isbn' => 'codigo', 'exemplares' => 'numero', 'ano' => 'codigo']],
+                'editora' => 'Editora', 'ano' => 'Ano', 'isbn' => 'ISBN', 'exemplares' => 'Exemplares', 'disponiveis' => 'Disponíveis', 'emprestados' => 'Emprestados',
+                'conferencia' => 'Conferência', 'catalogo' => 'Catálogo público', 'cadastrada' => 'Cadastrada em', 'origem' => 'Origem do cadastro'],
+                'tipos' => ['id' => 'numero', 'isbn' => 'codigo', 'exemplares' => 'numero', 'disponiveis' => 'numero', 'emprestados' => 'numero', 'ano' => 'codigo']],
             'duplicidades' => ['secao' => 'acervo', 'titulo' => 'Possíveis duplicidades (mesmo título e mesmo autor principal)', 'colunas' => ['titulo' => 'Título', 'autores' => 'Autor(es)',
                 'registros' => 'Registros', 'ids' => 'IDs dos registros', 'editoras' => 'Editoras', 'anos' => 'Anos'], 'tipos' => ['registros' => 'numero']],
             'categorias' => ['secao' => 'acervo', 'titulo' => 'Registros por categoria', 'colunas' => ['rotulo' => 'Categoria', 'valor' => 'Registros'], 'tipos' => ['valor' => 'numero']],
@@ -118,7 +118,7 @@ final class RelatorioService
             'cadastros' => ['secao' => 'acervo', 'titulo' => 'Registros cadastrados no sistema ao longo do tempo', 'colunas' => ['rotulo' => 'Período', 'valor' => 'Registros cadastrados'], 'tipos' => ['valor' => 'numero']],
 
             'exemplares' => ['secao' => 'exemplares', 'titulo' => 'Exemplares físicos', 'colunas' => ['codigo' => 'Código BDP', 'titulo' => 'Título', 'autores' => 'Autor(es)', 'situacao' => 'Situação',
-                'conservacao' => 'Conservação', 'localizacao' => 'Localização', 'conferido' => 'Última conferência', 'cadastrado' => 'Cadastrado em', 'origem' => 'Origem da obra'], 'tipos' => ['codigo' => 'codigo']],
+                'conservacao' => 'Conservação', 'localizacao' => 'Estante', 'carimbo' => 'Carimbo', 'cadastrado' => 'Cadastrado em', 'origem' => 'Origem da obra'], 'tipos' => ['codigo' => 'codigo']],
             'localizacoes' => ['secao' => 'exemplares', 'titulo' => 'Exemplares por estante, setor e prateleira', 'colunas' => ['localizacao' => 'Localização', 'codigo' => 'Código da localização',
                 'total' => 'Exemplares', 'disponiveis' => 'Disponíveis', 'emprestados' => 'Emprestados', 'outros' => 'Outras situações'],
                 'tipos' => ['codigo' => 'codigo', 'total' => 'numero', 'disponiveis' => 'numero', 'emprestados' => 'numero', 'outros' => 'numero']],
@@ -239,7 +239,7 @@ final class RelatorioService
             'cadastros' => $fatia($this->serieCadastros($ctx)),
             'exemplares' => array_map(fn ($e) => [
                 'codigo' => $e['codigo_individual'], 'titulo' => $e['titulo'], 'autores' => self::ni($e['autores']), 'situacao' => ExemplarService::rotuloSituacao($e['situacao']),
-                'conservacao' => ExemplarService::rotuloConservacao($e['estado_conservacao']), 'localizacao' => self::local($e), 'conferido' => self::data($e['conferido_em'], true, 'Nunca conferido'),
+                'conservacao' => ExemplarService::rotuloConservacao($e['estado_conservacao']), 'localizacao' => self::local($e), 'carimbo' => ($e['carimbo_status'] ?? '') === 'aguardando' ? 'Não carimbado' : 'Carimbado',
                 'cadastrado' => self::data($e['criado_em']), 'origem' => self::ORIGENS[$e['origem_cadastro']] ?? (string)$e['origem_cadastro'], '_exemplar_id' => (int)$e['id'], '_livro_id' => (int)$e['livro_id'],
             ], $this->repo->exemplares($f, $offset, $limite)),
             'localizacoes' => array_map(fn ($l) => [
@@ -326,38 +326,32 @@ final class RelatorioService
                 $e = $this->repo->resumoExemplares();
                 $c = $this->repo->resumoCirculacao($hoje);
                 $cdd = $this->repo->resumoCdd();
-                $inv = $this->repo->resumoInventarios();
                 return [
-                    self::card('Registros bibliográficos', $a['total'], 'Obras e edições cadastradas (não são exemplares)', 'library-big', 'blue'),
-                    self::card('Exemplares físicos no acervo', $e['no_acervo'], 'Com código BDP, sem baixados e extraviados', 'book-copy', 'blue'),
+                    self::card('Obras no acervo', $a['total'], $a['conferidas'] . ' conferidas · ' . $a['nao_conferidas'] . ' não conferidas', 'library-big', 'blue'),
+                    self::card('Exemplares no acervo', $e['no_acervo'], 'Com código BDP, sem baixados, extraviados e arquivados', 'book-copy', 'blue'),
                     self::card('Disponíveis', $e['disponivel'], $pct($e['disponivel'], $e['no_acervo']) . ' dos exemplares no acervo', 'circle-check', 'green'),
                     self::card('Empréstimos ativos', $c['ativos'], 'Ainda não devolvidos (agora)', 'book-open-check', 'indigo'),
                     self::card('Empréstimos atrasados', $c['atrasados'], 'Ativos com o prazo vencido (agora)', 'clock-alert', 'red'),
-                    self::card('Registros sem exemplar físico', $a['sem_exemplar'], 'Ainda não identificados fisicamente', 'book-x', 'amber'),
+                    self::card('Obras sem exemplar', $a['sem_exemplar'], 'Aparecem como "Consultar biblioteca"', 'book-x', 'amber'),
                     self::card('CDD aprovada', $cdd['aprovadas'], $pct($cdd['aprovadas'], $cdd['total']) . ' dos registros', 'check-check', 'green'),
-                    self::card('Inventários em andamento', $inv['em_andamento'], $inv['concluido'] . ' concluído(s) ao todo', 'clipboard-check', 'blue'),
+                    self::card('Não localizadas', $a['nao_localizadas'], 'Fora do catálogo público', 'map-pin-off', 'red'),
                 ];
             case 'acervo':
                 $a = $this->repo->resumoAcervo();
                 $cards = [
-                    self::card('Registros bibliográficos', $a['total'], $a['arquivados'] . ' arquivado(s) fora da conta', 'library-big', 'blue'),
-                    self::card('Com ISBN', $a['com_isbn'], $pct($a['com_isbn'], $a['total']) . ' dos registros', 'barcode', 'green', ['pendencia' => 'com_isbn']),
-                    self::card('Sem ISBN', $a['sem_isbn'], 'Comum em edições antigas', 'barcode', 'amber', ['pendencia' => 'sem_isbn']),
+                    self::card('Obras no acervo', $a['total'], $a['arquivados'] . ' arquivada(s) fora da conta', 'library-big', 'blue'),
+                    self::card('Conferidas', $a['conferidas'], $pct($a['conferidas'], $a['total']) . ' das obras', 'circle-check', 'green', ['conferencia' => 'conferidas']),
+                    self::card('Não conferidas', $a['nao_conferidas'], 'Funcionam normalmente; conferir quando possível', 'hourglass', 'amber', ['conferencia' => 'nao_conferidas']),
+                    self::card('Não localizadas', $a['nao_localizadas'], 'Fora do catálogo público', 'map-pin-off', 'red', ['local' => 'nao_localizadas']),
+                    self::card('Ocultas do catálogo', $a['ocultas'], 'Continuam no acervo', 'eye', 'muted', ['local' => 'ocultas']),
+                    self::card('Sem exemplar', $a['sem_exemplar'], 'Aparecem como "Consultar biblioteca"', 'book-x', 'amber', ['disponibilidade' => 'sem_exemplar']),
+                    self::card('Com exemplar disponível', $this->repo->contarLivros(['disponibilidade' => 'disponiveis']), 'Pelo menos uma cópia na estante', 'circle-check', 'green', ['disponibilidade' => 'disponiveis']),
+                    self::card('Todas emprestadas', $this->repo->contarLivros(['disponibilidade' => 'emprestados']), 'Nenhuma disponível, ao menos uma emprestada', 'book-open-check', 'indigo', ['disponibilidade' => 'emprestados']),
+                    self::card('Indisponíveis', $this->repo->contarLivros(['disponibilidade' => 'indisponiveis']), 'Exemplares em manutenção, danificados ou fora de circulação', 'circle-alert', 'red', ['disponibilidade' => 'indisponiveis']),
                     self::card('Sem autor identificado', $a['sem_autor'], 'Nenhum autor vinculado', 'user-x', 'amber', ['pendencia' => 'sem_autor']),
                     self::card('Sem editora', $a['sem_editora'], 'Editora não informada', 'book-x', 'amber', ['pendencia' => 'sem_editora']),
-                    self::card('Sem ano de publicação', $a['sem_ano'], 'Ano não informado', 'calendar', 'amber', ['pendencia' => 'sem_ano']),
                     self::card('Informações incompletas', $a['incompletos'], 'Falta autor, editora ou ano', 'triangle-alert', 'red', ['pendencia' => 'incompletos']),
-                    self::card('Possíveis duplicidades', $a['duplicidade'], 'Registros com mesmo título e autor', 'copy', 'red', ['pendencia' => 'duplicidade']),
-                    self::card('Sem exemplar físico', $a['sem_exemplar'], 'Obras ainda sem nenhuma cópia com código BDP', 'book-x', 'red', ['pendencia' => 'sem_exemplar']),
-                    self::card('Quantidade histórica das planilhas', $a['quantidade_historica'], 'Só referência: não confirmada fisicamente', 'file-spreadsheet', 'muted'),
-                    self::card('Importadas da planilha', $a['origem_planilha'], $pct($a['origem_planilha'], $a['total']) . ' dos registros', 'file-spreadsheet', 'blue', ['origem' => 'planilha']),
-                    self::card('Cadastradas manualmente', $a['origem_manual'], $a['origem_conferencia'] . ' na conferência do inventário', 'book-plus', 'indigo', ['origem' => 'manual']),
-                    self::card('Obras verificadas', $a['verificadas'], $pct($a['verificadas'], $a['total']) . ' das obras (dados conferidos com o livro)', 'circle-check', 'green'),
-                    self::card('Registros originais da planilha', $a['registros_originais'], 'Linhas importadas (descrevem obras, não exemplares)', 'file-spreadsheet', 'muted'),
-                    self::card('Registros associados', $a['registros_associados'], 'De obras já verificadas · ' . $a['registros_com_exemplar'] . ' de obras com exemplar', 'link', 'green'),
-                    self::card('Exemplares registrados', $a['exemplares_registrados'], 'Cópias físicas com código BDP (no acervo)', 'book-copy', 'blue'),
-                    self::card('Exemplares encontrados', $a['exemplares_encontrados'], 'Conferidos fisicamente ao menos uma vez', 'square-check', 'green'),
-                    self::card('Divergências de quantidade', $a['divergencias_quantidade'], 'Obras verificadas com quantidade histórica diferente da física (investigar)', 'git-compare-arrows', 'amber'),
+                    self::card('Possíveis duplicidades', $a['duplicidade'], 'Mesmo título e autor', 'copy', 'red', ['pendencia' => 'duplicidade']),
                 ];
                 if ($p->limitado()) {
                     $cards[] = self::card('Cadastrados no sistema no período', $this->repo->contarLivros(['periodo' => $p]), 'Data de cadastro, não de aquisição', 'book-plus', 'indigo');
@@ -370,12 +364,13 @@ final class RelatorioService
                     self::card('No acervo', $e['no_acervo'], 'Sem baixados e extraviados', 'library-big', 'blue', ['situacao' => 'no_acervo']),
                     self::card('Disponíveis', $e['disponivel'], $pct($e['disponivel'], $e['no_acervo']) . ' do acervo físico', 'circle-check', 'green', ['situacao' => 'disponivel']),
                     self::card('Emprestados', $e['emprestado'], $pct($e['emprestado'], $e['no_acervo']) . ' do acervo físico', 'book-open-check', 'indigo', ['situacao' => 'emprestado']),
-                    self::card('Aguardando liberação', $e['aguardando'], 'Ainda não emprestam', 'hourglass', 'muted', ['situacao' => 'aguardando']),
+                    self::card('Fora de circulação', $e['aguardando'], 'Marcados para não emprestar', 'hourglass', 'muted', ['situacao' => 'aguardando']),
+                    self::card('Ainda não carimbados', $e['sem_carimbo'], 'Só acompanhamento: não impede empréstimo', 'stamp', 'muted', ['carimbo' => 'aguardando']),
                     self::card('Em manutenção', $e['manutencao'], 'Fora de circulação', 'wrench', 'amber', ['situacao' => 'manutencao']),
                     self::card('Danificados', $e['danificado'], 'Fora de circulação', 'triangle-alert', 'red', ['situacao' => 'danificado']),
                     self::card('Extraviados', $e['extraviado'], 'Registrados por decisão', 'package-x', 'red', ['situacao' => 'extraviado']),
                     self::card('Baixados', $e['baixado'], 'Retirados do acervo', 'archive', 'muted', ['situacao' => 'baixado']),
-                    self::card('Sem localização confirmada', $e['sem_localizacao'], 'No acervo, sem estante definida', 'map-pin-off', 'amber', ['localizacao' => 'sem']),
+                    self::card('Sem estante', $e['sem_localizacao'], 'Opcional', 'map-pin-off', 'muted', ['localizacao' => 'sem']),
                 ];
             case 'emprestimos':
                 $c = $this->repo->resumoCirculacao($hoje, $f);
@@ -646,8 +641,10 @@ final class RelatorioService
         return [
             'id' => (int)$l['id'], 'titulo' => $l['titulo'] . ($l['subtitulo'] ? ': ' . $l['subtitulo'] : ''), 'autores' => self::ni($l['autores']),
             'categorias' => self::ni($l['categorias']), 'editora' => self::ni($l['editora']), 'ano' => self::ni($l['ano_publicacao']), 'isbn' => self::ni($l['isbn']),
-            'exemplares' => (int)$l['exemplares'], 'historica' => $l['quantidade_historica'] === null ? 'Não informado' : (string)(int)$l['quantidade_historica'],
-            'status' => self::STATUS_LIVRO[$l['status_validacao']] ?? $l['status_validacao'], 'origem' => self::ORIGENS[$l['origem_cadastro']] ?? (string)$l['origem_cadastro'], '_livro_id' => (int)$l['id'],
+            'exemplares' => (int)$l['exemplares'], 'disponiveis' => (int)$l['disponiveis'], 'emprestados' => (int)$l['emprestados'],
+            'conferencia' => $l['dados_verificados_em'] !== null ? 'Conferida' : 'Não conferida',
+            'catalogo' => $l['nao_localizada_em'] !== null ? 'Não localizada (fora do catálogo)' : ((int)$l['oculto_catalogo'] === 1 ? 'Oculta' : CatalogoService::rotuloDisponibilidade((int)$l['exemplares'], (int)$l['disponiveis'], (int)$l['emprestados'])),
+            'cadastrada' => self::data($l['criado_em']), 'origem' => self::ORIGENS[$l['origem_cadastro']] ?? (string)$l['origem_cadastro'], '_livro_id' => (int)$l['id'],
         ];
     }
 

@@ -49,7 +49,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $painelErro = 'estante';
                 $novo = $org->criarEstante($_POST, $uid);
                 $n = (int)admin_param($_POST, 'prateleiras');
-                admin_flash('sucesso', 'Estante cadastrada.', $n ? $n . ' prateleira(s) criada(s). Ela já pode ser escolhida no Inventário.' : 'Adicione as prateleiras quando quiser.');
+                admin_flash('sucesso', 'Estante cadastrada.', $n ? $n . ' prateleira(s) criada(s). Ela já pode ser escolhida no cadastro e na ficha dos exemplares.' : 'Adicione as prateleiras quando quiser.');
                 admin_redirecionar($base . '?estante=' . $novo);
             case 'estantes_lote':
                 $painelErro = 'lote';
@@ -68,7 +68,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 break;
             case 'estante_excluir':
                 $org->excluirEstante($estanteId, $uid);
-                admin_flash('sucesso', 'Estante excluída.', 'Ela não tinha exemplares nem histórico de inventário.');
+                admin_flash('sucesso', 'Estante excluída.', 'Ela não tinha exemplares nem histórico.');
                 admin_redirecionar($base);
             case 'estante_responsavel':
                 $painelErro = 'responsavel';
@@ -207,7 +207,7 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
 <section class="adm-page-head">
     <div>
         <h1>Organização Física</h1>
-        <p>Monte aqui a estrutura real da biblioteca: setores (se houver), estantes e prateleiras. A equipe escolhe a nova localização de cada exemplar no Inventário. Não é preciso “finalizar” estantes e as localizações antigas das planilhas não são usadas.</p>
+        <p>Monte aqui a estrutura real da biblioteca: setores (se houver), estantes e prateleiras. A estante de cada exemplar é opcional e pode ser escolhida no cadastro do exemplar, na ficha dele ou em "Colocados na estante". Não é preciso “finalizar” estantes e as localizações antigas das planilhas não são usadas.</p>
     </div>
     <div class="adm-page-head__actions">
         <?php if ($podeGerenciar): ?>
@@ -235,7 +235,6 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
     <?php // No celular os indicadores de preparo começam recolhidos (a lista de estantes vem logo depois). ?>
     <details class="adm-recolhivel" data-aberto-no-computador>
         <summary><h2 class="adm-org__subtitulo">Conferência física × organização definitiva</h2></summary>
-        <?= fisico_indicadores_preparo_html(preparo_repo()->indicadores(), admin_url('planilha-bdp')) ?>
     </details>
 <?php endif; ?>
 

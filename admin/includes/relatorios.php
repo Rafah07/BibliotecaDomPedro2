@@ -102,6 +102,10 @@ function relatorios_iniciar(): array
  * Lê e valida os filtros da seção. Valores inválidos são descartados (nunca chegam ao SQL
  * como texto livre: as listas fechadas são conferidas aqui e no repositório).
  */
+const RELATORIO_CONFERENCIA = ['conferidas' => 'Conferidas', 'nao_conferidas' => 'Não conferidas'];
+const RELATORIO_LOCAL = ['no_catalogo' => 'No catálogo público', 'nao_localizadas' => 'Não localizadas', 'ocultas' => 'Ocultas do catálogo'];
+const RELATORIO_DISPONIBILIDADE = ['disponiveis' => 'Com exemplar disponível', 'emprestados' => 'Todas as cópias emprestadas', 'indisponiveis' => 'Indisponíveis', 'sem_exemplar' => 'Sem exemplar (Consultar biblioteca)'];
+
 function relatorios_filtros(string $secao, array $g): array
 {
     $txt = fn (string $k, int $max = 100) => mb_substr(admin_param($g, $k), 0, $max);
@@ -112,7 +116,9 @@ function relatorios_filtros(string $secao, array $g): array
             'titulo' => $txt('titulo'), 'autor' => $txt('autor'),
             'categoria' => admin_param($g, 'categoria') === 'sem' ? 'sem' : ($id('categoria') ?: ''),
             'ano' => admin_param($g, 'ano') === 'sem' ? 'sem' : ($id('ano') ?: ''),
-            'status' => $lista('status', RelatorioRepository::STATUS_LIVRO),
+            'conferencia' => $lista('conferencia', array_keys(RELATORIO_CONFERENCIA)),
+            'local' => $lista('local', array_keys(RELATORIO_LOCAL)),
+            'disponibilidade' => $lista('disponibilidade', array_keys(RELATORIO_DISPONIBILIDADE)),
             'pendencia' => $lista('pendencia', RelatorioRepository::PENDENCIAS_LIVRO),
             'origem' => $lista('origem', RelatorioRepository::ORIGENS),
         ],
@@ -121,6 +127,7 @@ function relatorios_filtros(string $secao, array $g): array
             'situacao' => $lista('situacao', [...RelatorioRepository::SITUACOES_EXEMPLAR, 'no_acervo']),
             'localizacao' => admin_param($g, 'localizacao') === 'sem' ? 'sem' : ($id('localizacao') ?: ''),
             'conservacao' => $lista('conservacao', RelatorioRepository::CONSERVACAO),
+            'carimbo' => $lista('carimbo', ['aguardando', 'carimbado']),
             'origem' => $lista('origem', RelatorioRepository::ORIGENS),
         ],
         'emprestimos' => [
@@ -201,6 +208,7 @@ function relatorios_filtros_texto(array $ctx): array
         $saida[match ($k) {
             'categoria' => 'Categoria', 'ano' => 'Ano de publicação', 'status' => 'Situação', 'pendencia' => 'Pendência',
             'situacao' => 'Situação', 'localizacao' => 'Localização', 'conservacao' => 'Conservação', 'livro' => 'Livro',
+            'conferencia' => 'Conferência', 'local' => 'Localização e catálogo', 'disponibilidade' => 'Disponibilidade', 'carimbo' => 'Carimbo',
             'faixa' => 'Faixa de atraso', 'inventario' => 'Inventário', 'classe' => 'Classe CDD', 'modulo' => 'Tipo de ação', 'usuario' => 'Responsável', 'origem' => 'Origem do cadastro',
             default => $rotulos[$k] ?? $k,
         }] = match ($k) {
@@ -209,6 +217,10 @@ function relatorios_filtros_texto(array $ctx): array
             'status' => $ctx['secao'] === 'cdd' ? (['antiga' => 'Com CDD antiga', 'sem_aprovacao' => 'Sem aprovação'][$v] ?? RelatorioService::STATUS_CDD[$v] ?? $v)
                 : ($ctx['secao'] === 'inventarios' ? (['realizados' => 'Realizados'][$v] ?? RelatorioService::STATUS_INVENTARIO[$v] ?? $v) : (RelatorioService::STATUS_LIVRO[$v] ?? $v)),
             'pendencia' => RelatorioService::PENDENCIAS_LIVRO[$v] ?? $v,
+            'conferencia' => RELATORIO_CONFERENCIA[$v] ?? $v,
+            'local' => RELATORIO_LOCAL[$v] ?? $v,
+            'disponibilidade' => RELATORIO_DISPONIBILIDADE[$v] ?? $v,
+            'carimbo' => $v === 'aguardando' ? 'Ainda não carimbados' : 'Carimbados',
             'situacao' => $ctx['secao'] === 'emprestimos' ? (RelatorioService::SITUACOES_EMPRESTIMO[$v] ?? $v) : ($v === 'no_acervo' ? 'No acervo' : \Biblioteca\Services\ExemplarService::rotuloSituacao($v)),
             'conservacao' => \Biblioteca\Services\ExemplarService::rotuloConservacao($v),
             'localizacao' => $v === 'sem' ? 'Sem localização definida' : 'Localização nº ' . (int)$v,
@@ -527,7 +539,7 @@ function relatorios_tabela_html(string $tabela, array $colunas, array $linhas, a
                 $k === 'codigo' && !empty($l['_exemplar_id']) => admin_url('detalhes-exemplar') . '?id=' . (int)$l['_exemplar_id'],
                 $k === 'id' && !empty($l['_emprestimo_id']) && auth_pode('emprestimos.ver') => admin_url('emprestimo') . '?id=' . (int)$l['_emprestimo_id'],
                 $k === 'aluno' && !empty($l['_aluno_id']) && auth_pode('emprestimos.ver') => admin_url('historico-aluno') . '?id=' . (int)$l['_aluno_id'],
-                in_array($k, ['titulo', 'id'], true) && !empty($l['_inventario_id']) => admin_url('inventario-detalhes') . '?id=' . (int)$l['_inventario_id'],
+                in_array($k, ['titulo', 'id'], true) && !empty($l['_inventario_id']) => null,
                 $k === 'localizacao' && !empty($l['_localizacao_id']) => admin_url('exemplares') . '?localizacao=' . (int)$l['_localizacao_id'],
                 default => null,
             };

@@ -93,7 +93,7 @@ $info = RelatorioService::SECOES[$secao];
 /** Observações sobre como os números são calculados, por seção. */
 $notas = [
     'visao' => 'Números do momento atual, calculados com as mesmas regras do dashboard. Registros bibliográficos e exemplares físicos são contados separadamente.',
-    'acervo' => 'Registros bibliográficos são as obras e edições cadastradas; não são exemplares. A quantidade das planilhas antigas aparece só como referência histórica e nunca é somada aos exemplares físicos. O filtro de período usa a data de cadastro no sistema, que não é a data de aquisição do livro.',
+    'acervo' => 'Obras são os títulos e edições cadastrados; não são exemplares. A disponibilidade usa só os exemplares cadastrados (a quantidade das planilhas antigas não é usada). Obra não conferida funciona normalmente.  O filtro de período usa a data de cadastro no sistema, que não é a data de aquisição do livro.',
     'exemplares' => 'Somente exemplares realmente cadastrados (com código BDP). Registros bibliográficos e quantidades das planilhas não entram nestas contas. Números da situação atual.',
     'emprestimos' => 'Cada empréstimo conta uma vez, mesmo que tenha sido renovado. Empréstimos do período são contados pela data de retirada; devoluções, pela data da devolução; renovações, pela data da renovação. "Ativos" e "atrasados" mostram a situação de agora (como no dashboard). Datas no fuso da escola (' . str_replace('_', ' ', relatorios_regras()->fuso) . ').',
     'atrasos' => 'Atraso = empréstimo em aberto com a devolução prevista antes de hoje (' . RelatorioService::data($ctx['hoje']) . '). O sistema não calcula multas. O período vale para o histórico de devoluções feitas após o prazo.',
@@ -163,9 +163,17 @@ admin_page_start($secao === 'atividades' ? 'atividades' : 'relatorios', 'Relató
                 <select class="adm-select" name="ano"><option value="">Todos</option><option value="sem"<?= $sel($f['ano'], 'sem') ?>>Não informado</option>
                     <?php foreach ($opcoes['anos'] as $a): ?><option value="<?= $a ?>"<?= $sel($f['ano'], $a) ?>><?= $a ?></option><?php endforeach; ?>
                 </select></label>
-            <label class="adm-field"><span class="adm-field__label">Situação do registro</span>
-                <select class="adm-select" name="status"><option value="">Todas</option>
-                    <?php foreach (RelatorioService::STATUS_LIVRO as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['status'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>
+            <label class="adm-field"><span class="adm-field__label">Conferência</span>
+                <select class="adm-select" name="conferencia"><option value="">Todas</option>
+                    <?php foreach (RELATORIO_CONFERENCIA as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['conferencia'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>
+                </select></label>
+            <label class="adm-field"><span class="adm-field__label">Localização e catálogo</span>
+                <select class="adm-select" name="local"><option value="">Todas</option>
+                    <?php foreach (RELATORIO_LOCAL as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['local'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>
+                </select></label>
+            <label class="adm-field"><span class="adm-field__label">Disponibilidade</span>
+                <select class="adm-select" name="disponibilidade"><option value="">Todas</option>
+                    <?php foreach (RELATORIO_DISPONIBILIDADE as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['disponibilidade'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>
                 </select></label>
             <label class="adm-field"><span class="adm-field__label">Dados</span>
                 <select class="adm-select" name="pendencia"><option value="">Todos os registros</option>
@@ -190,6 +198,8 @@ admin_page_start($secao === 'atividades' ? 'atividades' : 'relatorios', 'Relató
                 <select class="adm-select" name="conservacao"><option value="">Todas</option>
                     <?php foreach (\Biblioteca\Repositories\RelatorioRepository::CONSERVACAO as $c): ?><option value="<?= $c ?>"<?= $sel($f['conservacao'], $c) ?>><?= e(ExemplarService::rotuloConservacao($c)) ?></option><?php endforeach; ?>
                 </select></label>
+            <label class="adm-field"><span class="adm-field__label">Carimbo</span>
+                <select class="adm-select" name="carimbo"><option value="">Todos</option><option value="aguardando"<?= $sel($f['carimbo'], 'aguardando') ?>>Ainda não carimbados</option><option value="carimbado"<?= $sel($f['carimbo'], 'carimbado') ?>>Carimbados</option></select></label>
             <label class="adm-field"><span class="adm-field__label">Origem do cadastro</span>
                 <select class="adm-select" name="origem"><option value="">Todas</option>
                     <?php foreach (RelatorioService::FILTRO_ORIGENS as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['origem'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>

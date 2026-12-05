@@ -162,7 +162,7 @@ function importacao_tamanho(int $bytes): string
 /** Etapas do assistente: 1. Enviar → 2. Mapear → 3. Analisar → 4. Pré-visualizar → 5. Importar todos → 6. Revisar no inventário */
 function importacao_etapas(int $atual): string
 {
-    $etapas = ['Enviar arquivo', 'Mapear colunas', 'Analisar', 'Pré-visualizar', 'Importar todos', 'Revisar no inventário'];
+    $etapas = ['Enviar arquivo', 'Mapear colunas', 'Analisar', 'Pré-visualizar', 'Importar todos', 'Conferir no Acervo'];
     $html = '<ol class="adm-imp-steps" aria-label="Etapas da importação">';
     foreach ($etapas as $i => $nome) {
         $n = $i + 1;

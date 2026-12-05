@@ -52,6 +52,22 @@ const ADMIN_MENU = [
     ],
     // Páginas internas: não aparecem no menu, mas usam admin_url() e destacam a área a que pertencem.
     'Interno' => [
+        // Retiradas na reformulação (migração 270): o endereço leva à página que as substitui.
+        'coleta' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'coleta.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'duvidas' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'duvidas.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-comparacao' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-comparacao.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-conferencia' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-conferencia.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-detalhes' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-detalhes.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-editar' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-editar.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-lotes' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-lotes.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'inventario-relatorio' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'inventario-relatorio.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'lote' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'lote.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'lote-novo' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'lote-novo.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'lotes' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'lotes.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'lotes-produtividade' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'lotes-produtividade.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'planilha-bdp' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'planilha-bdp.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
+        'planilha-bdp-versoes' => ['label' => 'Página antiga', 'icon' => 'info', 'arquivo' => 'planilha-bdp-versoes.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'conferir-obra' => ['label' => 'Conferir obra', 'icon' => 'check-check', 'arquivo' => 'conferir-obra.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'obra-acao' => ['label' => 'Situação da obra', 'icon' => 'library-big', 'arquivo' => 'obra-acao.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'exemplares-acao' => ['label' => 'Exemplares', 'icon' => 'book-copy', 'arquivo' => 'exemplares-acao.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],

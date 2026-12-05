@@ -46,7 +46,7 @@ try {
             $r = $repo->importarTodos($id, $usuario['id'], $confirmou);
             registrar_acao('importacao.importar_todos', 'importacao', $id, $r + ['repeticao_confirmada' => $rep['repetida'] && $confirmou]);
             api_resposta(['ok' => true, 'concluida' => true, 'resultado' => $r,
-                'inventario_url' => $r['inventario_id'] ? admin_url('inventario-detalhes') . '?id=' . (int)$r['inventario_id'] . '&filtro=sem_codigo' : null,
+                'inventario_url' => admin_url('acervo') . '?conferencia=nao_conferidas',
                 'inventario_ativo' => $r['inventario_id'] !== null]);
 
         case 'iniciar':

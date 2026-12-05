@@ -252,7 +252,7 @@ $meta = [
             <?php else: ?>
                 <p class="adm-missing">Classificação pendente de revisão.</p>
             <?php endif; ?>
-            <p class="adm-side-note"><?= icon('barcode') ?> <?= $totalExemplares ?> exemplar(es) identificado(s). A classificação não depende do inventário, e os códigos BDP não mudam quando a CDD é corrigida.</p>
+            <p class="adm-side-note"><?= icon('barcode') ?> <?= $totalExemplares ?> exemplar(es) identificado(s). A classificação não muda os exemplares, e os códigos BDP não mudam quando a CDD é corrigida.</p>
         </section>
 
         <section class="adm-card adm-panel" aria-labelledby="titulo-hist">

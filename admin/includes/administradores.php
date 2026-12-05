@@ -13,7 +13,7 @@ require_once __DIR__ . '/acervo.php'; // acervo_breadcrumb
 use Biblioteca\Repositories\AdministradorRepository;
 
 /** Texto curto sobre o acesso das contas (único perfil). */
-const ADMINISTRADORES_ACESSO = 'Acesso total ao painel: acervo, exemplares, empréstimos, alunos, inventário, relatórios, configurações, cópias de segurança e cadastro de outros administradores.';
+const ADMINISTRADORES_ACESSO = 'Administrador: acesso total (acervo, exemplares, empréstimos, alunos, relatórios, configurações, cópias de segurança e contas). Bibliotecária (operacional): tudo do dia a dia, sem contas, configurações e manutenção.';
 
 /** Tamanho máximo da função (coluna administradores.cargo). */
 const ADMINISTRADORES_FUNCAO_MAX = 100;

@@ -135,7 +135,7 @@ try {
 }
 if (!$ex) {
     http_response_code(404);
-    admin_pagina_erro('Exemplar não encontrado', 'Nenhum exemplar com este código foi cadastrado. Livros sem exemplar físico não têm código BDP: cadastre o exemplar na página do livro ou na conferência do inventário.', 'book-x');
+    admin_pagina_erro('Exemplar não encontrado', 'Nenhum exemplar com este código foi cadastrado. Livros sem exemplar físico não têm código BDP: cadastre o exemplar na página da obra, em Acervo.', 'book-x');
     exit;
 }
 
@@ -383,7 +383,7 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemp
                                 </label>
                                 <label class="adm-field"><span class="adm-field__label">Justificativa / autorização <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="justificativa" maxlength="150" placeholder="Ex.: autorizado pela direção em 18/11/2026"></label>
                                 <label class="adm-field"><span class="adm-field__label">Observações <span class="adm-optional">(opcional)</span></span><textarea class="adm-textarea" name="observacao" rows="2" maxlength="1000"></textarea></label>
-                                <p class="adm-field__hint">Uma ausência temporária no inventário não é motivo de baixa: use “Registrar extravio” e aguarde.</p>
+                                <p class="adm-field__hint">Um livro que não foi encontrado agora não é motivo de baixa: use “Registrar extravio” e aguarde.</p>
                                 <label class="adm-check-confirm"><input type="checkbox" name="confirmar" value="1" required><span>Entendo que a baixa é definitiva. O código <strong class="adm-mono"><?= e($ex['codigo_individual']) ?></strong> não será reaproveitado.</span></label>
                                 <button class="adm-button adm-button--danger adm-button--sm" type="submit"><?= icon('package-x') ?> Dar baixa</button>
                             </form>

@@ -467,7 +467,7 @@ function acervo_badges_importacao(array $livro): string
         $html .= '<span class="adm-status adm-status--soft adm-tone--indigo">Aguardando reclassificação CDD</span>';
     }
     if ($livro['aguarda_inventario']) {
-        $html .= '<span class="adm-status adm-status--soft adm-tone--teal">Aguardando inventário físico</span>';
+        $html .= '<span class="adm-status adm-status--soft adm-tone--teal">Sem exemplar cadastrado</span>';
     }
     return $html === '' ? '' : '<span class="adm-badge-stack">' . $html . '</span>';
 }

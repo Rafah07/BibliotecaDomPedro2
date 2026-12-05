@@ -71,7 +71,7 @@ admin_page_start('baixas', 'Baixas do acervo', 'Exemplares', 'Exemplares que dei
     <div>
         <h1>Baixas do acervo</h1>
         <p>Exemplares retirados do acervo ativo por decisão administrativa. O cadastro, o código BDP e o histórico de cada um continuam guardados, e o código nunca é reaproveitado.
-            Para dar baixa, abra a ficha do exemplar (com a permissão adequada). Uma ausência no inventário não gera baixa automaticamente.</p>
+            Para dar baixa, abra a ficha do exemplar (com a permissão adequada). Nenhuma baixa é feita automaticamente.</p>
     </div>
     <?php if (auth_pode('relatorios.exportar')): ?>
         <div class="adm-page-head__actions"><a class="adm-button adm-button--ghost" href="<?= e(admin_url_filtros($base, array_filter($f, fn ($v) => $v !== ''), ['exportar' => 'csv'])) ?>"><?= icon('file-down') ?> Exportar (CSV)</a></div>

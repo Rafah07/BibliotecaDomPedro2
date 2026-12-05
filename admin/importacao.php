@@ -41,7 +41,7 @@ $podeEnviar = $modoReal && auth_pode('importacao.revisar');
 $cards = [
     ['titulo' => 'Total de importações', 'valor' => $estatisticas['importacoes'], 'descricao' => 'Arquivos processados', 'icone' => 'file-spreadsheet', 'tom' => 'blue'],
     ['titulo' => 'Registros importados', 'valor' => $estatisticas['importados'], 'descricao' => 'Linhas gravadas no acervo', 'icone' => 'circle-check', 'tom' => 'green'],
-    ['titulo' => 'Com alertas cadastrais', 'valor' => $estatisticas['pendencias'], 'descricao' => 'Dados a corrigir no Inventário', 'icone' => 'triangle-alert', 'tom' => 'amber'],
+    ['titulo' => 'Com alertas cadastrais', 'valor' => $estatisticas['pendencias'], 'descricao' => 'Dados a conferir no Acervo', 'icone' => 'triangle-alert', 'tom' => 'amber'],
     ['titulo' => 'Aguardando conferência física', 'valor' => $estatisticas['pendentes_revisao'], 'descricao' => 'Livros importados ainda sem código BDP', 'icone' => 'hourglass', 'tom' => 'indigo'],
 ];
 
@@ -102,7 +102,7 @@ admin_page_start('importar', 'Importação de Planilhas', 'Importação de Plani
         <?= icon('info') ?>
         <div class="adm-notice__content">
             <strong>Nenhuma planilha foi importada ainda.</strong>
-            <p>Comece enviando o primeiro arquivo abaixo. Você vê uma pré-visualização com os alertas e depois importa todos os registros, mesmo os incompletos: as correções são feitas depois, na página do Inventário. Se preferir, baixe o modelo de planilha para conferir as colunas esperadas.</p>
+            <p>Comece enviando o primeiro arquivo abaixo. Você vê uma pré-visualização com os alertas e depois importa todos os registros, mesmo os incompletos: as obras entram como não conferidas e são conferidas depois, no Acervo. Se preferir, baixe o modelo de planilha para conferir as colunas esperadas.</p>
         </div>
     </div>
 <?php endif; ?>

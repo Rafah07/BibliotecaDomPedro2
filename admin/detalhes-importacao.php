@@ -171,13 +171,9 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
                 <div><dt>Ignorados</dt><dd><?= number_format((int)$imp['total_ignorados'], 0, ',', '.') ?></dd></div>
                 <div><dt>Pendentes ou com falha</dt><dd><?= number_format($resumo['sem_decisao'] + $resumo['revisar_depois'] + $resumo['com_erro'] + $resumo['falharam'], 0, ',', '.') ?></dd></div>
             </dl>
-            <p>Os registros entraram no acervo com os alertas ligados a cada livro e ficam <strong>Pendentes</strong> no inventário até serem encontrados na estante. A conferência, a correção dos dados e o registro do código BDP são feitos na página do <strong>Inventário</strong>.<?= $status === 'parcial' ? ' As linhas que ainda não foram gravadas podem ser importadas depois, nesta mesma página.' : '' ?></p>
+            <p>As obras entraram no Acervo como <strong>Não conferidas</strong> e já aparecem no catálogo como "Consultar biblioteca". Confira cada obra e cadastre os exemplares pelo <strong>Acervo</strong>. A quantidade informada na planilha fica guardada só como referência e não cria exemplares.<?= $status === 'parcial' ? ' As linhas que ainda não foram gravadas podem ser importadas depois, nesta mesma página.' : '' ?></p>
         </div>
-        <?php if ($inventarioAtivo && auth_pode('inventario.conferir')): ?>
-            <a class="adm-button adm-button--primary" href="<?= htmlspecialchars(admin_url('inventario-conferencia') . '?id=' . (int)$inventarioAtivo['id']) ?>"><?= icon('clipboard-check') ?> Revisar no inventário</a>
-        <?php elseif (auth_pode('inventario.gerenciar')): ?>
-            <a class="adm-button adm-button--primary" href="<?= htmlspecialchars(admin_url('inventario')) ?>"><?= icon('clipboard-check') ?> Abrir o Inventário</a>
-        <?php endif; ?>
+        <a class="adm-button adm-button--primary" href="<?= htmlspecialchars(admin_url_filtros(admin_url('acervo'), ['conferencia' => 'nao_conferidas'])) ?>"><?= icon('clipboard-check') ?> Conferir no Acervo</a>
         <a class="adm-button adm-button--ghost" href="<?= htmlspecialchars($url(['filtro' => 'importado', 'pagina' => null])) ?>"><?= icon('list') ?> Consultar registros importados</a>
     </div>
 <?php endif; ?>
@@ -367,7 +363,7 @@ admin_page_start('importar', $imp['nome_arquivo'], 'Importação de Planilhas', 
                 <div><dt>Vinculados a livros já existentes</dt><dd><?= number_format($resumo['vincular'], 0, ',', '.') ?></dd></div>
                 <div><dt>Registrados como outro exemplar</dt><dd><?= number_format($resumo['outro_exemplar'], 0, ',', '.') ?></dd></div>
             </dl>
-            <p>Cada linha guarda a referência ao arquivo e ao número da linha, e os dados antigos (CDD, código do autor, localização, assunto e quantidade).<?= $inventarioAtivo ? ' Todas entram como <strong>Pendente</strong> no inventário “' . htmlspecialchars($inventarioAtivo['titulo']) . '”.' : ' Elas entram como <strong>Pendente</strong> no próximo inventário do acervo inteiro que for iniciado.' ?></p>
+            <p>Cada linha guarda a referência ao arquivo e ao número da linha, e os dados antigos (CDD, código do autor, localização, assunto e quantidade). As obras entram no Acervo como <strong>Não conferidas</strong>; a quantidade da planilha não cria exemplares.</p>
         </div>
         <div class="adm-imp-plan__col">
             <h3><?= icon('ban') ?> Não será gravado agora</h3>
