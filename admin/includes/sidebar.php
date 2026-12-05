@@ -6,7 +6,7 @@ $paiAtual = admin_menu_item($paginaAtual)['pai'] ?? null;
 ?>
 <aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu administrativo">
     <div class="adm-sidebar__top">
-        <a class="adm-brand" href="<?= htmlspecialchars(admin_url('dashboard')) ?>" aria-label="Biblioteca Dom Pedro II — Dashboard">
+        <a class="adm-brand" href="<?= htmlspecialchars(admin_url('dashboard')) ?>" aria-label="Biblioteca Dom Pedro II — Início">
             <span class="adm-brand__logo"><?= icon('library-big') ?></span>
             <span class="adm-brand__text">
                 <strong>Biblioteca</strong>
@@ -25,8 +25,8 @@ $paiAtual = admin_menu_item($paginaAtual)['pai'] ?? null;
     <nav class="adm-nav" aria-label="Navegação administrativa">
         <?php
         // Celular: atalhos em blocos no topo do menu (o restante da lista continua logo abaixo).
-        // Conferência, Meus lotes, Planilha BDP e Organização ficam na barra inferior (navegacao-movel.php).
-        $rapidos = array_filter(['acervo', 'emprestimos', 'exemplares', 'ocorrencias'], static function (string $id): bool {
+        // Início, Acervo, Empréstimos e Cadastrar exemplar também ficam na barra inferior (navegacao-movel.php).
+        $rapidos = array_filter(['novo-emprestimo', 'acervo', 'cadastrar-exemplar', 'alunos'], static function (string $id): bool {
             $it = admin_menu_item($id);
             return $it !== null && (!isset($it['permissao']) || auth_pode($it['permissao']));
         });

@@ -56,13 +56,22 @@ require_once __DIR__ . '/db.php';
  * A descrição de cada permissão está em AUTH_PERMISSOES_DESCRICOES.
  */
 const AUTH_PERMISSOES = [
-    'administrador' => ['painel.ver', 'livros.editar', 'livros.arquivar', 'usuarios.gerenciar', 'alunos.importar', 'alunos.ver', 'alunos.editar', 'alunos.inativar', 'categorias.gerenciar', 'emprestimos.ver', 'emprestimos.registrar', 'emprestimos.prazo', 'cdd.ver', 'cdd.sugerir', 'cdd.lote', 'cdd.aprovar', 'cdd.exportar', 'importacao.ver', 'importacao.revisar', 'importacao.executar', 'exemplares.gerenciar', 'exemplares.baixar', 'localizacoes.gerenciar', 'inventario.conferir', 'inventario.gerenciar', 'lotes.gerenciar', 'etiquetas.gerar', 'etiquetas.configurar', 'site.editar', 'relatorios.ver', 'relatorios.exportar', 'relatorios.alunos', 'relatorios.exportar_pessoais', 'relatorios.atividades', 'configuracoes.ver', 'configuracoes.editar', 'sistema.manutencao', 'qualidade.ver', 'qualidade.resolver', 'obras.unificar', 'aquisicoes.registrar'],
+    'administrador' => ['painel.ver', 'livros.editar', 'livros.arquivar', 'usuarios.gerenciar', 'alunos.importar', 'alunos.ver', 'alunos.editar', 'alunos.inativar', 'categorias.gerenciar', 'emprestimos.ver', 'emprestimos.registrar', 'emprestimos.prazo', 'cdd.ver', 'cdd.sugerir', 'cdd.lote', 'cdd.aprovar', 'cdd.exportar', 'importacao.ver', 'importacao.revisar', 'importacao.executar', 'exemplares.gerenciar', 'exemplares.baixar', 'localizacoes.gerenciar', 'inventario.conferir', 'inventario.gerenciar', 'lotes.gerenciar', 'etiquetas.gerar', 'etiquetas.configurar', 'site.editar', 'relatorios.ver', 'relatorios.exportar', 'relatorios.alunos', 'relatorios.exportar_pessoais', 'relatorios.atividades', 'configuracoes.ver', 'configuracoes.editar', 'sistema.manutencao', 'qualidade.ver', 'qualidade.resolver', 'obras.unificar', 'aquisicoes.registrar'],    // Nível operacional (migração 270): tudo do administrador, menos AUTH_SO_ADMINISTRADOR.
+    'bibliotecaria' => ['painel.ver', 'livros.editar', 'livros.arquivar', 'alunos.importar', 'alunos.ver', 'alunos.editar', 'alunos.inativar', 'categorias.gerenciar', 'emprestimos.ver', 'emprestimos.registrar', 'emprestimos.prazo', 'cdd.ver', 'cdd.sugerir', 'cdd.lote', 'cdd.aprovar', 'cdd.exportar', 'importacao.ver', 'importacao.revisar', 'importacao.executar', 'exemplares.gerenciar', 'exemplares.baixar', 'localizacoes.gerenciar', 'inventario.conferir', 'inventario.gerenciar', 'lotes.gerenciar', 'etiquetas.gerar', 'etiquetas.configurar', 'site.editar', 'relatorios.ver', 'relatorios.exportar', 'relatorios.alunos', 'relatorios.exportar_pessoais', 'relatorios.atividades', 'configuracoes.ver', 'qualidade.ver', 'qualidade.resolver', 'obras.unificar', 'aquisicoes.registrar'],
 ];
 
-/** Único perfil do painel (migração 200). */
+/**
+ * Níveis de acesso (migração 270). "Administrador" faz tudo. "Bibliotecária (operacional)" faz todo o
+ * trabalho da biblioteca (acervo, conferência, exemplares, empréstimos, alunos, relatórios, históricos,
+ * arquivamento) mas não gerencia contas de acesso nem as configurações sensíveis do sistema.
+ * Contas antigas continuam "administrador" (migração 200): nada muda para quem já usa o painel.
+ */
 const AUTH_PERFIS = [
     'administrador' => 'Administrador',
+    'bibliotecaria' => 'Bibliotecária (operacional)',
 ];
+/** O que o nível operacional NÃO pode fazer (o resto é igual ao administrador). */
+const AUTH_SO_ADMINISTRADOR = ['usuarios.gerenciar', 'configuracoes.editar', 'sistema.manutencao'];
 
 /**
  * Descrição de cada permissão, agrupada por módulo (documentação e Central de Ajuda).
@@ -226,9 +235,10 @@ function auth_usuario(): ?array
     unset($sessao['senha'], $sessao['visto']);
     $sessao['id'] = (int)$sessao['id'];
     $sessao['iniciais'] = auth_iniciais($sessao['nome']);
-    // Único perfil (migração 200): mesmo uma conta antiga com outro perfil gravado é administradora.
-    $sessao['perfil'] = 'administrador';
-    $sessao['cargo'] = $sessao['cargo'] ?: AUTH_PERFIS['administrador'];
+    // Migração 270: "administrador" ou "bibliotecaria" (operacional). Valores antigos (auxiliar, consulta)
+    // continuam valendo como administrador, como desde a migração 200.
+    $sessao['perfil'] = ($sessao['perfil'] ?? '') === 'bibliotecaria' ? 'bibliotecaria' : 'administrador';
+    $sessao['cargo'] = $sessao['cargo'] ?: AUTH_PERFIS[$sessao['perfil']];
     return $usuario = $sessao;
 }
 
@@ -243,7 +253,7 @@ function auth_iniciais(string $nome): string
 function auth_pode(string $permissao): bool
 {
     $usuario = auth_usuario();
-    return $usuario !== null && in_array($permissao, AUTH_PERMISSOES['administrador'], true);
+    return $usuario !== null && in_array($permissao, AUTH_PERMISSOES[$usuario['perfil'] ?? 'administrador'] ?? AUTH_PERMISSOES['administrador'], true);
 }
 
 /**

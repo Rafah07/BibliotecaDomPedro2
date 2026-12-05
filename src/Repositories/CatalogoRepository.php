@@ -21,7 +21,15 @@ use PDO;
 final class CatalogoRepository
 {
     /** Exemplares que existem fisicamente no acervo (identificados). */
-    private const IDENTIFICADO = "e.situacao NOT IN ('baixado', 'extraviado')";
+    private const IDENTIFICADO = "e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')";
+    /** Exemplar que pode ser emprestado agora (arquivados nunca contam). */
+    private const DISPONIVEL = "e.arquivado_em IS NULL AND e.situacao = 'disponivel'";
+    private const EMPRESTADO = "e.arquivado_em IS NULL AND e.situacao = 'emprestado'";
+    /**
+     * Obra visível no catálogo público (migração 270): ativa, com título, não ocultada e não marcada como
+     * não localizada. A conferência NÃO conta: obra não conferida também aparece.
+     */
+    public const VISIVEL = 'l.arquivado_em IS NULL AND l.titulo IS NOT NULL AND l.oculto_catalogo = 0 AND l.nao_localizada_em IS NULL';
 
     public const ORDENS = [
         'titulo' => 'l.titulo ASC, l.id ASC',
@@ -40,17 +48,19 @@ final class CatalogoRepository
 
     public function totalLivros(): int
     {
-        return (int)$this->pdo->query('SELECT COUNT(*) FROM livros WHERE arquivado_em IS NULL AND titulo IS NOT NULL')->fetchColumn();
+        return (int)$this->pdo->query('SELECT COUNT(*) FROM livros l WHERE ' . self::VISIVEL)->fetchColumn();
     }
 
     /** Números gerais do acervo para a página inicial. */
     public function estatisticas(): array
     {
         $identificado = self::IDENTIFICADO;
+        $visivel = self::VISIVEL;
+        $disponivel = self::DISPONIVEL;
         return $this->pdo->query(
-            "SELECT (SELECT COUNT(*) FROM livros WHERE arquivado_em IS NULL AND titulo IS NOT NULL) AS titulos,
-                    (SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL WHERE $identificado) AS exemplares,
-                    (SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL WHERE e.situacao = 'disponivel') AS disponiveis"
+            "SELECT (SELECT COUNT(*) FROM livros l WHERE $visivel) AS titulos,
+                    (SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND $visivel WHERE $identificado) AS exemplares,
+                    (SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND $visivel WHERE $disponivel) AS disponiveis"
         )->fetch();
     }
 
@@ -86,7 +96,7 @@ final class CatalogoRepository
     /** Últimos livros cadastrados (página inicial). */
     public function recentes(int $limite): array
     {
-        $stmt = $this->pdo->prepare($this->selectLivros() . ' WHERE l.arquivado_em IS NULL AND l.titulo IS NOT NULL ORDER BY l.criado_em DESC, l.id DESC LIMIT :limite');
+        $stmt = $this->pdo->prepare($this->selectLivros() . ' WHERE ' . self::VISIVEL . ' ORDER BY l.criado_em DESC, l.id DESC LIMIT :limite');
         $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
@@ -101,7 +111,7 @@ final class CatalogoRepository
         $stmt = $this->pdo->prepare(
             'SELECT l.id, l.titulo, l.subtitulo, l.isbn, l.editora, l.ano_publicacao, l.edicao, l.idioma,
                     l.numero_paginas, l.sinopse, l.palavras_chave, l.assunto, l.capa, l.criado_em
-               FROM livros l WHERE l.id = ? AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL'
+               FROM livros l WHERE l.id = ? AND ' . self::VISIVEL
         );
         $stmt->execute([$id]);
         $livro = $stmt->fetch();
@@ -150,7 +160,7 @@ final class CatalogoRepository
             'SELECT c.id, c.nome, c.descricao, COUNT(DISTINCT l.id) AS total
              FROM categorias c
              LEFT JOIN livro_categorias lc ON lc.categoria_id = c.id
-             LEFT JOIN livros l ON l.id = lc.livro_id AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL
+             LEFT JOIN livros l ON l.id = lc.livro_id AND ' . self::VISIVEL . '
              WHERE c.arquivado_em IS NULL
              GROUP BY c.id, c.nome, c.descricao
              ORDER BY c.nome'
@@ -163,7 +173,7 @@ final class CatalogoRepository
         $sql = 'SELECT a.id, a.nome, COUNT(DISTINCT l.id) AS total
                 FROM autores a
                 JOIN livro_autores la ON la.autor_id = a.id
-                JOIN livros l ON l.id = la.livro_id AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL';
+                JOIN livros l ON l.id = la.livro_id AND ' . self::VISIVEL;
         $params = [];
         if ($busca !== '') {
             $sql .= ' WHERE a.nome LIKE CONVERT(:busca USING utf8mb4) COLLATE utf8mb4_unicode_ci';
@@ -183,7 +193,7 @@ final class CatalogoRepository
     public function nomeAutor(int $id): ?string
     {
         $stmt = $this->pdo->prepare('SELECT a.nome FROM autores a WHERE a.id = ?
-                                       AND EXISTS (SELECT 1 FROM livro_autores la JOIN livros l ON l.id = la.livro_id AND l.arquivado_em IS NULL AND l.titulo IS NOT NULL WHERE la.autor_id = a.id)');
+                                       AND EXISTS (SELECT 1 FROM livro_autores la JOIN livros l ON l.id = la.livro_id AND ' . self::VISIVEL . ' WHERE la.autor_id = a.id)');
         $stmt->execute([$id]);
         $nome = $stmt->fetchColumn();
         return $nome === false ? null : (string)$nome;
@@ -196,7 +206,7 @@ final class CatalogoRepository
             return [];
         }
         $marcas = implode(', ', array_fill(0, count($ids), '?'));
-        $sql = $this->selectLivros() . " WHERE l.arquivado_em IS NULL AND l.titulo IS NOT NULL AND l.id <> ?
+        $sql = $this->selectLivros() . " WHERE " . self::VISIVEL . " AND l.id <> ?
                  AND EXISTS (SELECT 1 FROM $tabela r WHERE r.livro_id = l.id AND r.$coluna IN ($marcas))
                ORDER BY l.titulo, l.id LIMIT " . max(1, min(24, $limite));
         $stmt = $this->pdo->prepare($sql);
@@ -217,14 +227,15 @@ final class CatalogoRepository
                        JOIN categorias c ON c.id = lc.categoria_id AND c.arquivado_em IS NULL
                       WHERE lc.livro_id = l.id ORDER BY lc.principal DESC, c.nome LIMIT 1) AS categoria,
                     (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND $identificado) AS exemplares,
-                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.situacao = 'disponivel') AS disponiveis
+                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND " . self::DISPONIVEL . ") AS disponiveis,
+                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND " . self::EMPRESTADO . ") AS emprestados
                 FROM livros l";
     }
 
     /** @return array{0: string, 1: array<string, string|int>} */
     private function filtros(array $f): array
     {
-        $where = ['l.arquivado_em IS NULL AND l.titulo IS NOT NULL'];
+        $where = [self::VISIVEL];
         $params = [];
 
         // Cada palavra pesquisada precisa aparecer em algum dos campos escolhidos (em qualquer ordem).
@@ -266,7 +277,7 @@ final class CatalogoRepository
             $where[] = 'l.ano_publicacao <= ' . $this->param($params, $f['ano_ate']);
         }
         if ($f['disponibilidade'] === 'disponivel') {
-            $where[] = "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.situacao = 'disponivel')";
+            $where[] = 'EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND ' . self::DISPONIVEL . ')';
         } elseif ($f['disponibilidade'] === 'identificado') {
             $where[] = 'EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND ' . self::IDENTIFICADO . ')';
         }

@@ -59,11 +59,11 @@ confere('sem token CSRF: recusado (419) e nada é gravado', $s === 419 && $retra
 confere('token CSRF de outra sessão: recusado (419) e nada é gravado', $s === 419 && $retrato() === $antes);
 [$s, , $loc] = $bib->ir('admin/cadastrar-livro.php', ['csrf' => $tb, 'acao' => 'salvar', 'titulo' => 'Memórias Fictícias da Auditoria', 'subtitulo' => 'Um livro de teste',
     'autores' => ['Autora Fictícia Exemplo'], 'editora' => 'Editora Teste', 'ano_publicacao' => '2024', 'idioma' => 'Português', 'assunto' => 'Teste de integração']);
-$livroId = preg_match('/detalhes-livro\.php\?id=(\d+)/', $loc, $m) ? (int)$m[1] : 0;
-confere('bibliotecária cadastra o livro (303 para os detalhes)', $s === 303 && $livroId > 0, "status $s, $loc");
+$livroId = preg_match('/(?:criada=|detalhes-livro\.php\?id=)(\d+)/', $loc, $m) ? (int)$m[1] : 0;
+confere('bibliotecária cadastra a obra (303 para os próximos passos)', $s === 303 && $livroId > 0, "status $s, $loc");
 confere('livro é um registro bibliográfico: nenhum exemplar físico foi criado', $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livroId]) === 0);
 [, $html] = $anon->ir('biblioteca_php/livro.php?id=' . $livroId);
-confere('site público mostra o livro sem exemplar físico (sem inventar disponibilidade)', str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA') && !preg_match('/\b[1-9]\d* disponíve/', $html));
+confere('site público mostra o livro sem exemplar físico como "Consultar biblioteca" (sem inventar disponibilidade)', str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA') && !preg_match('/Disponível \(\d+\)/', $html) && str_contains($html, 'Consultar biblioteca'));
 
 // ---------------------------------------------------------------
 echo "\n2–5. Exemplar físico, código BDP e localização\n";
@@ -72,25 +72,21 @@ $localId = $num("SELECT id FROM localizacoes WHERE codigo = 'LIT-E9-P2'");
 confere('4. localização criada pela página (estante e prateleira em maiúsculas)', $s === 303 && $localId > 0 && $num("SELECT COUNT(*) FROM localizacoes WHERE id = ? AND estante = 'E9' AND prateleira = 'P2'", [$localId]) === 1);
 [$s] = $aux->ir('admin/localizacao.php', ['csrf' => 'falso', 'setor' => 'Setor do Auxiliar']);
 confere('4. sem o token CSRF não cria localização (419)', $s === 419 && $num("SELECT COUNT(*) FROM localizacoes WHERE setor = 'Setor do Auxiliar'") === 0);
-[$s] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$livroId, 'quantidade' => '1', 'estado_conservacao' => 'bom']);
-confere('2. sem marcar a confirmação física, nenhum exemplar é criado', $s === 200 && $num('SELECT COUNT(*) FROM exemplares WHERE livro_id = ?', [$livroId]) === 0);
 $seqAntes = $num('SELECT ultimo FROM exemplar_codigo_seq');
-[$s, , $loc] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$livroId, 'quantidade' => '2', 'estado_conservacao' => 'bom', 'situacao' => 'disponivel', 'confirmar' => '1']);
+[$s, , $loc] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$livroId, 'quantidade' => '2', 'modo_codigo' => 'gerar', 'estado_conservacao' => 'bom', 'situacao' => 'disponivel']);
 $ex = db_query('SELECT id, codigo_individual, situacao, localizacao_id FROM exemplares WHERE livro_id = ? ORDER BY id', [$livroId])->fetchAll();
-confere('2. dois exemplares físicos cadastrados pela página', $s === 303 && count($ex) === 2, "status $s");
+confere('2. dois exemplares físicos cadastrados pela página (sem inventário nem lote)', $s === 303 && count($ex) === 2, "status $s");
 $codigo = $ex[0]['codigo_individual'] ?? '';
-confere('3. códigos BDP no formato BDP-000000, sequenciais e únicos', (bool)preg_match('/^BDP-\d{6}$/', $codigo) && $ex[1]['codigo_individual'] === sprintf('BDP-%06d', (int)substr($codigo, 4) + 1)
+confere('3. códigos BDP no formato BDP-000000, sequenciais e únicos', (bool)preg_match('/^BDP-\d{6}$/', $codigo) && ($ex[1]['codigo_individual'] ?? '') === sprintf('BDP-%06d', (int)substr($codigo, 4) + 1)
     && $num('SELECT ultimo FROM exemplar_codigo_seq') === $seqAntes + 2);
-$exId = (int)$ex[0]['id'];
-$ex2 = (int)$ex[1]['id'];
+$exId = (int)($ex[0]['id'] ?? 0);
+$ex2 = (int)($ex[1]['id'] ?? 0);
+// Reformulação (migração 270): carimbo e estante são acompanhamento opcional; o exemplar novo já pode ser emprestado.
+confere('5. exemplar novo já fica disponível (carimbo e estante não retêm o empréstimo)', $num("SELECT COUNT(*) FROM exemplares WHERE livro_id = ? AND situacao = 'disponivel'", [$livroId]) === 2);
 [$s] = $bib->ir('admin/detalhes-exemplar.php?id=' . $exId, ['csrf' => $tb, 'acao' => 'transferir', 'localizacao_id' => (string)$localId, 'motivo' => 'Organização inicial']);
 confere('5. exemplar associado à localização', $s === 303 && $num('SELECT localizacao_id FROM exemplares WHERE id = ?', [$exId]) === $localId);
-// Preparo (migração 150): exemplar novo fica "Aguardando carimbo" e só é liberado para empréstimo
-// depois de carimbado E com estante definitiva (regra padrão de Configurações).
-confere('5. exemplar novo entra como "Aguardando carimbo" e ainda não fica disponível', $num("SELECT COUNT(*) FROM exemplares WHERE livro_id = ? AND carimbo_status = 'aguardando' AND situacao = 'aguardando'", [$livroId]) === 2);
-[$s] = $bib->ir('admin/detalhes-exemplar.php?id=' . $ex2, ['csrf' => $tb, 'acao' => 'transferir', 'localizacao_id' => (string)$localId, 'motivo' => 'Organização inicial']);
-[$s] = $bib->ir('admin/planilha-bdp.php', ['csrf' => $tb, 'acao' => 'carimbar', 'ids' => [(string)$exId, (string)$ex2]]);
-confere('5. carimbo confirmado na Planilha de Códigos BDP libera os dois exemplares organizados', $s === 303
+[$s] = $bib->ir('admin/exemplares-acao.php', ['csrf' => $tb, 'acao' => 'carimbar_todos', 'todos' => [(string)$exId, (string)$ex2], 'voltar' => '/admin/exemplares.php']);
+confere('5. "Marcar todos como carimbados" registra o carimbo dos dois', $s === 303
     && $num("SELECT COUNT(*) FROM exemplares WHERE livro_id = ? AND carimbo_status = 'carimbado' AND situacao = 'disponivel'", [$livroId]) === 2, "status $s");
 try {
     $pdo->exec("UPDATE exemplares SET codigo_individual = 'BDP-999999' WHERE id = $exId");
@@ -188,29 +184,13 @@ try {
 confere('11. site público: 2 exemplares disponíveis', str_contains($html, '2 exemplares disponíveis'));
 
 // ---------------------------------------------------------------
-echo "\n12–13. Inventário e conferência pelo código digitado\n";
-[$s, , $loc] = $bib->ir('admin/inventario-editar.php', ['csrf' => $tb, 'titulo' => 'Inventário Fictício de Integração', 'data_inicio' => date('Y-m-d'), 'responsavel_id' => (string)$contas['bibliotecaria'], 'setor' => '']);
-$invId = $num("SELECT id FROM inventarios WHERE titulo = 'Inventário Fictício de Integração'");
-confere('12. inventário criado pela página', $invId > 0, "status $s");
-[$s] = $aux->ir('admin/inventario-detalhes.php?id=' . $invId, ['csrf' => 'falso', 'id' => (string)$invId, 'acao' => 'iniciar']);
-confere('12. sem o token CSRF não inicia inventário (419)', $s === 419 && db_query('SELECT status FROM inventarios WHERE id = ?', [$invId])->fetchColumn() === 'aberto');
-[$s] = $bib->ir('admin/inventario-detalhes.php?id=' . $invId, ['csrf' => $tb, 'id' => (string)$invId, 'acao' => 'iniciar']);
-confere('12. inventário iniciado com os 2 exemplares previstos', db_query('SELECT status FROM inventarios WHERE id = ?', [$invId])->fetchColumn() === 'em_andamento'
-    && $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND previsto = 1', [$invId]) === 2);
-$ta = $token($aux);
-[$s, , $loc] = $aux->ir('admin/inventario-conferencia.php?id=' . $invId, ['csrf' => $ta, 'id' => (string)$invId, 'acao' => 'ler', 'leitura' => $codigo]);
-confere('13. código digitado abre a conferência do exemplar', $s === 303 && str_contains($loc, 'codigo=' . $codigo), $loc);
-[$s] = $aux->ir('admin/inventario-conferencia.php?id=' . $invId, ['csrf' => $ta, 'id' => (string)$invId, 'acao' => 'conferir', 'exemplar_id' => (string)$exId, 'estado_conservacao' => 'bom', 'localizacao_id' => (string)$localId]);
-confere('13. auxiliar confere o exemplar', $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND exemplar_id = ? AND conferido_em IS NOT NULL', [$invId, $exId]) === 1);
-$antes = $retrato();
-[$s, , $loc] = $aux->ir('admin/inventario-conferencia.php?id=' . $invId, ['csrf' => $ta, 'id' => (string)$invId, 'acao' => 'conferir', 'exemplar_id' => (string)$exId, 'estado_conservacao' => 'regular']);
-confere('13. conferência repetida do mesmo código não grava de novo', $retrato() === $antes && $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND exemplar_id = ?', [$invId, $exId]) === 1);
-[$s, $html] = $aux->ir('admin/inventario-conferencia.php?id=' . $invId, ['csrf' => $ta, 'id' => (string)$invId, 'acao' => 'ler', 'leitura' => 'BDP-12']);
-confere('13. código incompleto na conferência mostra o erro e não confere nada', $s === 200 && str_contains($html, 'BDP-12') && $retrato() === $antes);
-[$s] = $bib->ir('admin/inventario-detalhes.php?id=' . $invId, ['csrf' => $tb, 'id' => (string)$invId, 'acao' => 'concluir']);
-$status = db_query('SELECT status FROM inventarios WHERE id = ?', [$invId])->fetchColumn();
-confere('12. inventário com exemplar não conferido não conclui sem decisão (nenhum extravio automático)', $status !== 'concluido' || $num("SELECT COUNT(*) FROM exemplares WHERE situacao = 'extraviado'") === 0);
-confere('12. exemplar não conferido continua com a situação de antes', db_query('SELECT situacao FROM exemplares WHERE id = ?', [$ex2])->fetchColumn() === 'disponivel');
+echo "\n12–13. Conferência da obra (sem inventário)\n";
+$tc = $token($aux);
+[$s] = $aux->ir('admin/obra-acao.php', ['csrf' => $tc, 'id' => (string)$livroId, 'acao' => 'conferir']);
+confere('12. conta antiga "auxiliar" confirma a conferência da obra com um clique', $s === 303 && $num('SELECT COUNT(*) FROM livros WHERE id = ? AND dados_verificados_em IS NOT NULL', [$livroId]) === 1);
+[$s] = $aux->ir('admin/obra-acao.php', ['csrf' => 'falso', 'id' => (string)$livroId, 'acao' => 'retirar_conferencia']);
+confere('13. sem o token CSRF a conferência não é retirada (419)', $s === 419 && $num('SELECT COUNT(*) FROM livros WHERE id = ? AND dados_verificados_em IS NOT NULL', [$livroId]) === 1);
+confere('12. exemplar não emprestado continua com a situação de antes', db_query('SELECT situacao FROM exemplares WHERE id = ?', [$ex2])->fetchColumn() === 'disponivel');
 
 // ---------------------------------------------------------------
 echo "\n14. Relatórios\n";
@@ -220,23 +200,24 @@ confere('14. relatório de empréstimos abre sem erro técnico', $s === 200 && t
 confere('14. conta antiga "consulta" abre o relatório de empréstimos', $s === 200 && teste_sem_erro_tecnico($html));
 [$s, $csvRel, , $tipo, $disp] = $bib->ir('admin/relatorios.php?secao=exemplares&formato=csv&tabela=exemplares');
 confere('14. exportação CSV dos exemplares traz o código BDP', $s === 200 && str_contains($disp, 'attachment') && str_contains($csvRel, $codigo));
-[$s, $html] = $bib->ir('admin/relatorios.php?secao=inventarios');
-confere('14. relatório de inventários mostra o inventário em andamento', $s === 200 && str_contains($html, 'Inventário Fictício de Integração'));
+[$s, $html] = $bib->ir('admin/relatorios.php?secao=acervo&conferencia=conferidas');
+confere('14. relatório do acervo filtra as obras conferidas', $s === 200 && str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA'));
 [$s, $html] = $bib->ir('admin/index.php');
 confere('14. dashboard abre sem erro técnico', $s === 200 && teste_sem_erro_tecnico($html));
 
 // ---------------------------------------------------------------
 echo "\n15. Históricos\n";
 $tipos = db_query('SELECT tipo FROM movimentacoes WHERE exemplar_id = ? ORDER BY id', [$exId])->fetchAll(PDO::FETCH_COLUMN);
-confere('15. movimentações do exemplar: cadastro, transferência, empréstimo, devolução e inventário', !array_diff(['emprestimo', 'devolucao', 'inventario'], $tipos) && count($tipos) >= 5, implode(',', $tipos));
+confere('15. movimentações do exemplar: cadastro, transferência, empréstimo e devolução', !array_diff(['emprestimo', 'devolucao'], $tipos) && count($tipos) >= 4, implode(',', $tipos));
 [$s, $html] = $bib->ir('admin/historico-exemplar.php?id=' . $exId);
 confere('15. página de histórico do exemplar mostra o empréstimo e a aluna (perfil autorizado)', $s === 200 && str_contains($html, $codigo) && str_contains($html, 'Aluna Fictícia Integração'));
 [$s] = $anon->ir('admin/historico-exemplar.php?id=' . $exId);
 confere('15. sem login, o histórico com dados de aluno não abre (302)', $s === 302);
 [$s, $html] = $bib->ir('admin/historico-aluno.php?id=' . $alunoId);
 confere('15. histórico da aluna mostra o empréstimo devolvido', $s === 200 && str_contains($html, 'MEMÓRIAS FICTÍCIAS DA AUDITORIA'));
-confere('15. ações administrativas registradas (livro, exemplar, empréstimo, devolução, inventário)',
-    $num("SELECT COUNT(DISTINCT acao) FROM acoes_administrativas WHERE acao IN ('emprestimo.registrar', 'devolucao.registrar', 'inventario.criar', 'inventario.iniciar')") === 4);
+confere('15. ações administrativas registradas (livro, empréstimo, devolução, conferência)',
+    $num("SELECT COUNT(DISTINCT acao) FROM acoes_administrativas WHERE acao IN ('livro.cadastrar', 'emprestimo.registrar', 'devolucao.registrar', 'livro.verificar')") === 4,
+    implode(',', db_query('SELECT DISTINCT acao FROM acoes_administrativas')->fetchAll(PDO::FETCH_COLUMN)));
 try {
     $pdo->exec('DELETE FROM movimentacoes WHERE exemplar_id = ' . $exId);
     confere('15. movimentações não podem ser apagadas', false);

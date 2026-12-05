@@ -276,30 +276,16 @@ $antesCad = $num('SELECT COUNT(*) FROM exemplares');
 confere('8. cadastro pela página gera o próximo código (BDP-000007) e nada mais', $s === 303 && $num('SELECT COUNT(*) FROM exemplares') === $antesCad + 1
     && $val('SELECT codigo_individual FROM exemplares ORDER BY id DESC LIMIT 1') === 'BDP-000007');
 
-// 9. Conferência no inventário pelo código digitado
-$inv = $invServ->criar(['titulo' => 'Inventário Fictício dos Códigos', 'data_inicio' => $hoje, 'responsavel_id' => $bibId], $bibId);
-$invServ->iniciar($inv, $bibId);
-[$s, $html] = $bib->ir('inventario-conferencia.php?id=' . $inv);
-confere('9. tela de conferência pede para digitar o código (sem leitor ou câmera)', $s === 200 && str_contains($html, 'Pesquisar livro: título, autor, ISBN ou código BDP')
-    && !preg_match('/c[óo]digo de barras|leitor|escane|QR ?Code|c[âa]mera/iu', strip_tags($html)));
-[$s, , $loc] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'ler', 'leitura' => '  bdp-000002  ']);
-[, $html] = $bib->ir($destino($loc));
-confere('9. código digitado (minúsculo, com espaços) mostra o título e o formulário de confirmação', $s === 303 && str_contains($loc, 'codigo=BDP-000002') && str_contains($html, 'Livro Fictício Com CDD Aprovada') && str_contains($html, 'Salvar e marcar como encontrado'));
+// 9. Pesquisa pelo código digitado no Acervo (reformulação: sem inventário)
+$inv = 0;
 $exB2 = (int)$a[1]['id'];
-[$s] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'conferir', 'exemplar_id' => $exB2, 'estado_conservacao' => 'bom', 'localizacao_id' => $local]);
-confere('9. conferência registrada', $s === 303 && $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND exemplar_id = ? AND conferido_em IS NOT NULL', [$inv, $exB2]) === 1);
-[$s] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'conferir', 'exemplar_id' => $exB2, 'estado_conservacao' => 'regular']);
-[, $html] = $bib->ir('inventario-conferencia.php?id=' . $inv . '&codigo=BDP-000002');
-confere('9. conferência repetida não grava de novo', str_contains($html, 'já conferido neste inventário') && $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND exemplar_id = ?', [$inv, $exB2]) === 1
-    && $val('SELECT estado_encontrado FROM inventario_itens WHERE inventario_id = ? AND exemplar_id = ?', [$inv, $exB2]) === 'bom');
-[$s, $html] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'ler', 'leitura' => 'BDP-2']);
-confere('9. código incompleto: mensagem clara e nada gravado', $s === 200 && str_contains($html, 'incompleto') && $num('SELECT COUNT(*) FROM inventario_itens WHERE inventario_id = ? AND conferido_em IS NOT NULL', [$inv]) === 1);
-[, , $loc] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'ler', 'leitura' => 'BDP-888888']);
-[, $html] = $bib->ir($destino($loc));
-confere('9. código inexistente: "não encontrado", nada criado', str_contains($html, 'BDP-888888 não encontrado') && $num("SELECT COUNT(*) FROM exemplares WHERE codigo_individual = 'BDP-888888'") === 0);
-[, , $loc] = $bib->ir('inventario-conferencia.php?id=' . $inv, ['csrf' => $tk, 'id' => $inv, 'acao' => 'ler', 'leitura' => 'Sem Exemplar']);
-[, $html] = $bib->ir($destino($loc));
-confere('9. pesquisa alternativa por título localiza o registro bibliográfico', str_contains($html, 'Obras para') && str_contains($html, 'Livro Fictício Sem Exemplar'));
+[$s, $html] = $bib->ir('exemplares.php?q=' . rawurlencode('  bdp-000002  '));
+confere('9. código digitado (minúsculo, com espaços) encontra o exemplar e a obra', $s === 200 && str_contains($html, 'BDP-000002') && stripos($html, 'Livro Fictício Com CDD Aprovada') !== false
+    && !preg_match('/c[óo]digo de barras|leitor|escane|QR ?Code|c[âa]mera/iu', strip_tags($html)));
+[$s, $html] = $bib->ir('exemplares.php?q=BDP-888888');
+confere('9. código inexistente: nada encontrado, nada criado', $s === 200 && !str_contains($html, 'detalhes-exemplar.php?id=') && $num("SELECT COUNT(*) FROM exemplares WHERE codigo_individual = 'BDP-888888'") === 0);
+[$s, $html] = $bib->ir('cadastrar-exemplar.php?q=' . rawurlencode('Sem Exemplar'));
+confere('9. pesquisa alternativa por título localiza o registro bibliográfico', $s === 200 && stripos($html, 'Livro Fictício Sem Exemplar') !== false);
 
 // 10. Empréstimo: aluno → código → conferir → confirmar
 [$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId);
@@ -473,7 +459,7 @@ confere('migração 100 sem DELIMITER, aplicada pelo migrar.php', !str_contains(
 confere('rodar as migrações de novo não altera nada', $migrar() && $num('SELECT COUNT(*) FROM etiqueta_modelos') === 8);
 $quebradas = [];
 foreach (['exemplares.php', 'exemplares.php?q=BDP-00', 'detalhes-exemplar.php?id=' . $a[0]['id'], 'detalhes-exemplar.php?codigo=bdp-000001', 'etiquetas.php', 'etiqueta-modelos.php', 'etiqueta-modelos.php?novo=1',
-          'inventario.php', 'inventario-detalhes.php?id=' . $inv, 'devolucoes.php', 'emprestimos.php', 'index.php', 'historico-exemplar.php?codigo=BDP-000001'] as $p) {
+          'exemplares.php', 'detalhes-livro.php?id=1', 'devolucoes.php', 'emprestimos.php', 'index.php', 'historico-exemplar.php?codigo=BDP-000001'] as $p) {
     [$s, $html] = $bib->ir($p);
     if ($s !== 200 || preg_match('/Fatal error|Warning:|Notice:|Deprecated:/', $html)) {
         $quebradas[] = "$p ($s)";

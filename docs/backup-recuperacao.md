@@ -4,10 +4,10 @@ Este guia explica como gerar, guardar e **testar** a cópia de segurança do ban
 
 ## 1. O que a cópia contém
 
-A cópia gerada em **Sistema → Manutenção → Cópia de segurança** (arquivo `.sql`, `src/Services/BackupService.php`) contém:
+A cópia gerada em **Configurações → Backup e manutenção → Cópia de segurança** (arquivo `.sql`, `src/Services/BackupService.php`) contém:
 
 - a estrutura de todas as tabelas, com chaves estrangeiras, índices e regras `CHECK`;
-- todos os dados: livros, exemplares, códigos BDP, localizações, alunos, empréstimos, renovações, inventários, histórico CDD, contas de acesso (com o **hash** das senhas, nunca a senha), configurações e registro de ações;
+- todos os dados: obras, exemplares, códigos BDP, localizações, alunos, empréstimos, renovações, históricos das obras e dos exemplares, registros antigos (lotes e inventários), histórico CDD, contas de acesso (com o **hash** das senhas, nunca a senha), configurações e registro de ações;
 - as views, o procedimento `gerar_exemplares` e os gatilhos que protegem os históricos e os códigos BDP (gravados depois dos dados);
 - a sequência dos códigos BDP (`exemplar_codigo_seq`), para que um código nunca seja reaproveitado depois da restauração.
 
@@ -20,7 +20,7 @@ Desde esta etapa a cópia é gerada num **instantâneo consistente** do banco (`
 ## 2. Gerar a cópia pelo painel
 
 1. Entre como **Administrador** (só ele tem a permissão `sistema.manutencao`, que inclui a cópia de segurança).
-2. Abra **Sistema → Manutenção**.
+2. Abra **Configurações → Backup e manutenção**.
 3. Em **Cópia de segurança**, marque a confirmação de que o arquivo será guardado em local protegido e clique em **Baixar cópia de segurança**.
 4. Guarde o arquivo `biblioteca-dom-pedro-ii-AAAA-MM-DD-HHMMSS.sql` conforme a seção 5.
 
@@ -84,7 +84,7 @@ Faça isto pelo menos uma vez por mês e sempre antes de uma atualização.
 
 ### Pelo painel (automático, migração 190)
 
-Em **Configurações → Manutenção e backups**, na lista **Cópias registradas**, clique em
+Em **Configurações → Backup e manutenção**, na lista **Cópias registradas**, clique em
 **Testar recuperação** na linha da cópia salva no servidor. O sistema:
 
 1. confere a soma SHA-256 do arquivo (detecta arquivo alterado ou corrompido);
@@ -114,7 +114,7 @@ Se a importação reclamar de gatilhos ou procedimento (`log_bin_trust_function_
 
 ### Conferir
 
-1. Em **Sistema → Manutenção → Dados guardados**, anote os totais do banco principal (livros, exemplares, alunos, empréstimos, contas, inventários, ações).
+1. Em **Configurações → Backup e manutenção → Dados guardados**, anote os totais do banco principal (livros, exemplares, alunos, empréstimos, contas, inventários, ações).
 2. No banco restaurado, conte as mesmas tabelas (phpMyAdmin mostra o número de linhas, ou rode `SELECT COUNT(*) FROM livros;` etc.). Os números devem bater com os da hora da cópia.
 3. Confira que existem os gatilhos (`SHOW TRIGGERS;`), as views (`SHOW FULL TABLES WHERE Table_type='VIEW';`) e o procedimento (`SHOW PROCEDURE STATUS WHERE Db = DATABASE();`).
 4. Confira a sequência dos códigos BDP: `SELECT ultimo FROM exemplar_codigo_seq;` deve ser igual à do banco principal (o próximo exemplar recebe o número seguinte).
@@ -126,13 +126,13 @@ O teste automático `php admin/tests/backup-restauracao-teste.php` faz tudo isso
 
 Use apenas quando o banco principal estiver perdido ou corrompido, e com o responsável técnico.
 
-1. **Pare o uso do sistema**: avise a equipe para não usar o painel e desligue o Apache no painel do XAMPP (a opção "Site em manutenção" de Sistema → Configurações fecha só o site público).
+1. **Pare o uso do sistema**: avise a equipe para não usar o painel e desligue o Apache no painel do XAMPP (a opção "Site em manutenção" de Configurações fecha só o site público).
 2. Se o banco antigo ainda abre, **não apague**: gere uma cópia dele do jeito que está (pode ser útil para recuperar o que foi feito depois da última cópia boa).
 3. Restaure a última cópia boa **num banco novo** (seção 7), por exemplo `biblioteca_recuperado`, e confira os totais.
 4. Copie de volta a pasta `uploads/capas/` da cópia de arquivos.
 5. Aponte o sistema para o banco novo alterando **somente** `DB_NAME` no `.env`.
 6. Rode `php database/migrar.php --status` (deve dizer que está tudo aplicado; se faltar algo, rode `php database/migrar.php`).
-7. Abra **Sistema → Manutenção** e confira o diagnóstico e os totais. Teste um empréstimo e uma devolução com um exemplar real só depois de conferir.
+7. Abra **Configurações → Backup e manutenção** e confira o diagnóstico e os totais. Teste um empréstimo e uma devolução com um exemplar real só depois de conferir.
 8. Registre por escrito o que aconteceu, o que se perdeu (empréstimos feitos depois da cópia precisam ser lançados de novo a partir do papel) e avise a direção (veja "Incidentes" em [`seguranca-lgpd.md`](seguranca-lgpd.md)).
 9. Só depois de alguns dias funcionando, e com uma cópia nova guardada, o banco antigo pode ser descartado.
 
@@ -140,3 +140,13 @@ Use apenas quando o banco principal estiver perdido ou corrompido, e com o respo
 
 - **Não há botão de restaurar no navegador.** Uma restauração errada pelo navegador poderia apagar o acervo e os empréstimos. A restauração é sempre manual, num banco novo, como acima.
 - O sistema não envia cópias para serviços externos.
+
+## Antes de atualizar o sistema (migrações)
+
+`php database/migrar.php` grava uma cópia automática em `storage/backups/` **antes** de aplicar qualquer
+migração; se a cópia falhar, nada é aplicado. A pasta `storage/` é bloqueada para a web (`.htaccess`): os
+arquivos de backup **nunca** devem ser colocados em pastas públicas do site (`public_html` fora de
+`storage/`, `uploads/` etc.). Baixe a cópia pelo Gerenciador de arquivos da hospedagem e guarde fora do
+servidor.
+
+Para desfazer uma atualização: veja a seção “Backup e reversão” do [manual técnico](manual-tecnico.md).

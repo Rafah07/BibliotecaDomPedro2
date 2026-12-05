@@ -22,6 +22,7 @@ final class ExemplarRepository
     private const COLUNAS = "e.id, e.livro_id, e.codigo_individual, e.situacao, e.estado_conservacao, e.conservacao_avaliada_em, e.localizacao_id, e.criado_em, e.conferido_em,
                              e.observacoes, e.etiqueta_gerada_em, e.inventario_id, e.baixado_em, e.motivo_baixa,
                              e.carimbo_status, e.carimbado_em, e.carimbado_por, e.carimbo_observacao, e.lote_id, e.lote_ordem, e.liberacao_pendente,
+                             e.arquivado_em, e.arquivado_motivo,
                              l.titulo, l.subtitulo, l.isbn, l.arquivado_em AS livro_arquivado_em,
                              (SELECT GROUP_CONCAT(au.nome ORDER BY la.ordem SEPARATOR ', ') FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id) AS autores,
                              lo.setor, lo.estante, lo.prateleira, lo.complemento, lo.codigo AS local_codigo, lo.ativa AS local_ativa, lo.estante_id AS local_estante_id,
@@ -95,8 +96,28 @@ final class ExemplarRepository
                 $where[] = "($cond)";
             }
         }
+        // Arquivados (migração 270) ficam fora por padrão; o código exato sempre encontra o exemplar.
+        $arquivados = (string)($f['arquivados'] ?? '');
+        if ($arquivados === 'sim') {
+            $where[] = 'e.arquivado_em IS NOT NULL';
+        } elseif ($arquivados !== 'todos' && !$codigo && !isset($f['ids'])) {
+            $where[] = 'e.arquivado_em IS NULL';
+        }
+        if (in_array($f['carimbo'] ?? '', ['aguardando', 'carimbado'], true)) {
+            $where[] = 'e.carimbo_status = ?';
+            $params[] = $f['carimbo'];
+            $where[] = "e.situacao NOT IN ('baixado', 'extraviado')";
+        }
+        if (!empty($f['inconsistentes'])) {
+            $where[] = "e.situacao <> 'baixado' AND (
+                (e.situacao = 'emprestado' AND NOT EXISTS (SELECT 1 FROM emprestimos m2 WHERE m2.exemplar_id = e.id AND m2.data_devolucao IS NULL))
+                OR (e.situacao <> 'emprestado' AND EXISTS (SELECT 1 FROM emprestimos m3 WHERE m3.exemplar_id = e.id AND m3.data_devolucao IS NULL))
+                OR (e.arquivado_em IS NULL AND l.arquivado_em IS NOT NULL))";
+        }
         $situacao = (string)($f['situacao'] ?? '');
-        if ($situacao === 'ativos') {
+        if ($situacao === 'indisponiveis') {
+            $where[] = "e.situacao NOT IN ('disponivel', 'emprestado', 'baixado', 'extraviado')";
+        } elseif ($situacao === 'ativos') {
             $where[] = "e.situacao <> 'baixado'";
         } elseif (in_array($situacao, ['disponivel', 'emprestado', 'manutencao', 'extraviado', 'baixado', 'aguardando', 'danificado'], true)) {
             $where[] = 'e.situacao = ?';
@@ -164,10 +185,13 @@ final class ExemplarRepository
                                   COALESCE(SUM(e.situacao NOT IN ('baixado', 'extraviado') AND e.conferido_em IS NULL), 0) AS nunca_conferidos,
                                   COALESCE(SUM(e.situacao NOT IN ('baixado', 'extraviado') AND e.conferido_em IS NOT NULL), 0) AS conferidos,
                                   COALESCE(SUM(e.situacao NOT IN ('baixado', 'extraviado') AND e.etiqueta_gerada_em IS NULL), 0) AS sem_etiqueta
-                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL") ?? [];
+                                  , COALESCE(SUM(e.situacao NOT IN ('baixado', 'extraviado') AND e.carimbo_status = 'aguardando'), 0) AS sem_carimbo
+                                  , COALESCE(SUM(e.situacao NOT IN ('disponivel', 'emprestado', 'baixado', 'extraviado')), 0) AS indisponiveis
+                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.arquivado_em IS NULL") ?? [];
+        $r['arquivados'] = (int)$this->valor('SELECT COUNT(*) FROM exemplares WHERE arquivado_em IS NOT NULL');
         $r['livros_sem_exemplar'] = (int)$this->valor("SELECT COUNT(*) FROM livros l WHERE l.arquivado_em IS NULL
-                                                        AND NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.situacao <> 'baixado')");
-        $r['livros_com_exemplar'] = (int)$this->valor("SELECT COUNT(DISTINCT e.livro_id) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.situacao <> 'baixado'");
+                                                        AND NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao <> 'baixado')");
+        $r['livros_com_exemplar'] = (int)$this->valor("SELECT COUNT(DISTINCT e.livro_id) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.arquivado_em IS NULL AND e.situacao <> 'baixado'");
         return array_map('intval', $r);
     }
 

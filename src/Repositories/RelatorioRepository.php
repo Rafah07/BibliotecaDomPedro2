@@ -55,7 +55,9 @@ final class RelatorioRepository
     private const SEM_EDITORA = "(l.editora IS NULL OR TRIM(l.editora) = '')";
     private const SEM_ISBN = "(l.isbn IS NULL OR l.isbn = '')";
     private const SEM_CATEGORIA = 'NOT EXISTS (SELECT 1 FROM livro_categorias lc JOIN categorias c ON c.id = lc.categoria_id AND c.arquivado_em IS NULL WHERE lc.livro_id = l.id)';
-    private const SEM_EXEMPLAR = "NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.situacao NOT IN ('baixado', 'extraviado'))";
+    private const SEM_EXEMPLAR = "NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado'))";
+    /** Exemplar ativo (migração 270): não arquivado, não baixado nem extraviado. */
+    private const EX_ATIVO = "e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')";
 
     public function __construct(private PDO $pdo)
     {
@@ -97,7 +99,11 @@ final class RelatorioRepository
                                   COALESCE(SUM(l.status_validacao = 'validado'), 0) AS validados,
                                   COALESCE(SUM(l.origem_cadastro = 'planilha'), 0) AS origem_planilha,
                                   COALESCE(SUM(l.origem_cadastro IN ('manual', 'inventario')), 0) AS origem_manual,
-                                  COALESCE(SUM(l.origem_cadastro = 'inventario'), 0) AS origem_conferencia
+                                  COALESCE(SUM(l.origem_cadastro = 'inventario'), 0) AS origem_conferencia,
+                                  COALESCE(SUM(l.dados_verificados_em IS NOT NULL), 0) AS conferidas,
+                                  COALESCE(SUM(l.dados_verificados_em IS NULL), 0) AS nao_conferidas,
+                                  COALESCE(SUM(l.nao_localizada_em IS NOT NULL), 0) AS nao_localizadas,
+                                  COALESCE(SUM(l.oculto_catalogo = 1), 0) AS ocultas
                            FROM livros l WHERE l.arquivado_em IS NULL") ?? [];
         $r = array_map('intval', $r);
         $r['arquivados'] = (int)$this->valor('SELECT COUNT(*) FROM livros WHERE arquivado_em IS NOT NULL');
@@ -115,7 +121,7 @@ final class RelatorioRepository
         $r['registros_associados'] = (int)($g['associados'] ?? 0);
         $r['registros_com_exemplar'] = (int)($g['com_exemplar'] ?? 0);
         $x = $this->linha("SELECT COUNT(*) AS registrados, COALESCE(SUM(e.conferido_em IS NOT NULL), 0) AS encontrados
-                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.situacao NOT IN ('baixado', 'extraviado')") ?? [];
+                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')") ?? [];
         $r['exemplares_registrados'] = (int)($x['registrados'] ?? 0);
         $r['exemplares_encontrados'] = (int)($x['encontrados'] ?? 0);
         // Divergência de quantidade: mesma regra de PendenciasRepository::compararQuantidade (só obras verificadas
@@ -164,6 +170,27 @@ final class RelatorioRepository
         if ($c = self::condicaoOrigem((string)($f['origem'] ?? ''))) {
             $w[] = $c;
         }
+        // Gestão definitiva (migração 270): conferência, localização/catálogo e disponibilidade.
+        $w[] = match ($f['conferencia'] ?? '') {
+            'conferidas' => 'l.dados_verificados_em IS NOT NULL',
+            'nao_conferidas' => 'l.dados_verificados_em IS NULL',
+            default => '1 = 1',
+        };
+        $w[] = match ($f['local'] ?? '') {
+            'nao_localizadas' => 'l.nao_localizada_em IS NOT NULL',
+            'ocultas' => 'l.oculto_catalogo = 1',
+            'no_catalogo' => 'l.oculto_catalogo = 0 AND l.nao_localizada_em IS NULL',
+            default => '1 = 1',
+        };
+        $disp = "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'disponivel')";
+        $emp = "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'emprestado')";
+        $w[] = match ($f['disponibilidade'] ?? '') {
+            'disponiveis' => $disp,
+            'emprestados' => "NOT $disp AND $emp",
+            'indisponiveis' => "NOT $disp AND NOT $emp AND NOT " . self::SEM_EXEMPLAR,
+            'sem_exemplar' => self::SEM_EXEMPLAR,
+            default => '1 = 1',
+        };
         $w[] = match ($f['pendencia'] ?? '') {
             'com_isbn' => 'NOT ' . self::SEM_ISBN,
             'sem_isbn' => self::SEM_ISBN,
@@ -195,9 +222,11 @@ final class RelatorioRepository
         [$w, $p] = $this->filtrosLivros($f);
         $ordem = ($f['pendencia'] ?? '') === 'duplicidade' ? 'l.titulo, l.id' : 'l.titulo, l.id';
         return $this->todas('SELECT l.id, l.titulo, l.subtitulo, l.isbn, l.editora, l.ano_publicacao, l.edicao, l.assunto, l.status_validacao, l.origem_cadastro, l.criado_em,
-                                    ' . self::AUTORES . ' AS autores, ' . self::CATEGORIAS . " AS categorias,
-                                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.situacao NOT IN ('baixado', 'extraviado')) AS exemplares,
-                                    (SELECT SUM(r.quantidade_informada) FROM registros_legados r WHERE r.livro_id = l.id) AS quantidade_historica
+                                    l.dados_verificados_em, l.nao_localizada_em, l.oculto_catalogo,
+                                    ' . self::AUTORES . ' AS autores, ' . self::CATEGORIAS . ' AS categorias,
+                                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND ' . self::EX_ATIVO . ") AS exemplares,
+                                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'disponivel') AS disponiveis,
+                                    (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'emprestado') AS emprestados
                              FROM livros l WHERE $w ORDER BY $ordem" . self::limite($offset, $limite), $p);
     }
 
@@ -312,15 +341,16 @@ final class RelatorioRepository
                                   COALESCE(SUM(e.situacao NOT IN ('baixado', 'extraviado')), 0) AS no_acervo,
                                   COALESCE(SUM(e.localizacao_id IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')), 0) AS sem_localizacao,
                                   COALESCE(SUM(e.conferido_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')), 0) AS nunca_conferidos,
-                                  COALESCE(SUM(e.conferido_em IS NOT NULL AND e.situacao NOT IN ('baixado', 'extraviado')), 0) AS conferidos
-                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL") ?? [];
+                                  COALESCE(SUM(e.conferido_em IS NOT NULL AND e.situacao NOT IN ('baixado', 'extraviado')), 0) AS conferidos,
+                                  COALESCE(SUM(e.carimbo_status = 'aguardando' AND e.situacao NOT IN ('baixado', 'extraviado')), 0) AS sem_carimbo
+                           FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL WHERE e.arquivado_em IS NULL") ?? [];
         return array_map('intval', $r);
     }
 
     public function exemplaresPorConservacao(): array
     {
         return $this->mapa("SELECT e.estado_conservacao AS chave, COUNT(*) AS valor FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
-                            WHERE e.situacao NOT IN ('baixado', 'extraviado') GROUP BY e.estado_conservacao");
+                            WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado') GROUP BY e.estado_conservacao");
     }
 
     /** Exemplares no acervo por setor (sem localização = "Sem localização definida"). */
@@ -329,14 +359,14 @@ final class RelatorioRepository
         return self::inteiros($this->todas("SELECT COALESCE(lo.setor, 'Sem localização definida') AS rotulo, COUNT(*) AS valor
                                             FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
                                             LEFT JOIN localizacoes lo ON lo.id = e.localizacao_id
-                                            WHERE e.situacao NOT IN ('baixado', 'extraviado')
+                                            WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')
                                             GROUP BY rotulo ORDER BY (lo.setor IS NULL), valor DESC, rotulo"));
     }
 
     public function contarLocalizacoesComExemplares(): int
     {
         return (int)$this->valor("SELECT COUNT(*) FROM (SELECT 1 FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
-                                  WHERE e.situacao NOT IN ('baixado', 'extraviado') GROUP BY e.localizacao_id) g");
+                                  WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado') GROUP BY e.localizacao_id) g");
     }
 
     /** Exemplares no acervo por estante/prateleira. */
@@ -349,7 +379,7 @@ final class RelatorioRepository
                                     COALESCE(SUM(e.situacao NOT IN ('disponivel', 'emprestado')), 0) AS outros
                              FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
                              LEFT JOIN localizacoes lo ON lo.id = e.localizacao_id
-                             WHERE e.situacao NOT IN ('baixado', 'extraviado')
+                             WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')
                              GROUP BY lo.id, lo.setor, lo.estante, lo.prateleira, lo.complemento, lo.codigo, lo.ativa
                              ORDER BY (lo.id IS NULL), lo.setor, lo.estante, lo.prateleira, lo.complemento" . self::limite($offset, $limite));
     }
@@ -365,7 +395,10 @@ final class RelatorioRepository
      */
     private function filtrosExemplares(array $f): array
     {
-        $w = ['l.arquivado_em IS NULL'];
+        $w = ['l.arquivado_em IS NULL', 'e.arquivado_em IS NULL'];
+        if (in_array($f['carimbo'] ?? '', ['aguardando', 'carimbado'], true)) {
+            $w[] = "e.carimbo_status = '" . $f['carimbo'] . "' AND e.situacao NOT IN ('baixado', 'extraviado')";
+        }
         $p = [];
         $codigo = trim((string)($f['codigo'] ?? ''));
         if ($codigo !== '') {
@@ -412,7 +445,7 @@ final class RelatorioRepository
     public function exemplares(array $f, int $offset = 0, int $limite = 25): array
     {
         [$w, $p] = $this->filtrosExemplares($f);
-        return $this->todas('SELECT e.id, e.codigo_individual, e.situacao, e.estado_conservacao, e.criado_em, e.conferido_em, e.livro_id,
+        return $this->todas('SELECT e.id, e.codigo_individual, e.situacao, e.estado_conservacao, e.criado_em, e.conferido_em, e.livro_id, e.carimbo_status,
                                     l.titulo, l.isbn, l.origem_cadastro, ' . self::AUTORES . " AS autores,
                                     lo.setor, lo.estante, lo.prateleira, lo.complemento
                              FROM exemplares e JOIN livros l ON l.id = e.livro_id

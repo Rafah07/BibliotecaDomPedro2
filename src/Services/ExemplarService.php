@@ -610,12 +610,46 @@ final class ExemplarService
     /** O preparo (carimbo e localização) está completo, segundo as regras de liberação? */
     public function preparoCompleto(array $ex): bool
     {
-        if (!empty($ex['lote_gerenciado'])) {
-            // Lote gerenciado: só depois de carimbado e guardado na estante, qualquer que seja a configuração.
-            return $ex['carimbo_status'] === 'carimbado' && $ex['localizacao_id'] !== null;
-        }
-        return ($this->emprestarSemCarimbo || $ex['carimbo_status'] === 'carimbado')
-            && ($this->emprestarSemOrganizacao || $ex['localizacao_id'] !== null);
+        // Migração 270: o carimbo e a estante não retêm mais o exemplar (acompanhamento auxiliar).
+        unset($ex);
+        return true;
+    }
+
+    /**
+     * Arquiva o exemplar (some das listas operacionais, do catálogo e da contagem de exemplares, mas fica no
+     * banco com o código BDP e todo o histórico). Recusado com empréstimo ativo. Reversível por restaurar().
+     */
+    public function arquivar(int $id, int $responsavelId, string $motivo = ''): void
+    {
+        $motivo = self::textoLimpo($motivo, 500);
+        $this->transacao(function () use ($id, $responsavelId, $motivo) {
+            $ex = $this->bloquear($id);
+            $this->recusarSeEmprestado($ex);
+            if ($ex['arquivado_em'] !== null) {
+                throw new AcervoException('Este exemplar já está arquivado.');
+            }
+            $this->executar('UPDATE exemplares SET arquivado_em = NOW(), arquivado_por = ?, arquivado_motivo = ? WHERE id = ?', [$responsavelId, $motivo, $id]);
+            $this->movimentacao($id, 'arquivamento', 'Exemplar arquivado' . ($motivo ? ' · ' . $motivo : ''), $responsavelId, null, ['situacao' => $ex['situacao']]);
+            $this->registrarAcao($responsavelId, 'exemplar.arquivar', 'exemplar', $id, ['codigo' => $ex['codigo_individual'], 'motivo' => $motivo]);
+        });
+    }
+
+    /** Restaura um exemplar arquivado (volta às listas com a mesma situação e o mesmo código). */
+    public function restaurar(int $id, int $responsavelId): void
+    {
+        $this->transacao(function () use ($id, $responsavelId) {
+            $ex = $this->bloquear($id);
+            if ($ex['arquivado_em'] === null) {
+                throw new AcervoException('Este exemplar não está arquivado.');
+            }
+            $livroArquivado = $this->valor('SELECT arquivado_em IS NOT NULL FROM livros WHERE id = ?', [$ex['livro_id']]);
+            if ((int)$livroArquivado === 1) {
+                throw new AcervoException('A obra deste exemplar está arquivada. Restaure a obra primeiro.');
+            }
+            $this->executar('UPDATE exemplares SET arquivado_em = NULL, arquivado_por = NULL, arquivado_motivo = NULL WHERE id = ?', [$id]);
+            $this->movimentacao($id, 'restauracao', 'Exemplar restaurado do arquivo', $responsavelId);
+            $this->registrarAcao($responsavelId, 'exemplar.restaurar', 'exemplar', $id, ['codigo' => $ex['codigo_individual']]);
+        });
     }
 
     /**
@@ -755,10 +789,9 @@ final class ExemplarService
      */
     private function situacaoInicial(string $situacao, string $carimbo, ?int $localId, bool $loteGerenciado = false): array
     {
-        if ($situacao !== 'disponivel' || $this->preparoCompleto(['carimbo_status' => $carimbo, 'localizacao_id' => $localId, 'lote_gerenciado' => $loteGerenciado])) {
-            return [$situacao, false];
-        }
-        return ['aguardando', true];
+        // Migração 270: carimbo e estante são acompanhamento auxiliar, não impedem o empréstimo.
+        unset($carimbo, $localId, $loteGerenciado);
+        return [$situacao, false];
     }
 
     private function inserir(int $livroId, string $codigo, ?int $localId, string $estado, int $responsavelId, string $situacao, bool $pendente, ?string $obs, ?int $inventarioId, string $carimbo, ?int $loteId, ?int $ordem): int
@@ -792,23 +825,11 @@ final class ExemplarService
      */
     private function reservarOrdemNoLote(int $responsavelId, int $quantidade): array
     {
+        // Gestão definitiva (migração 270): não há mais lotes de cadastramento. Todo exemplar novo nasce
+        // fora de lote; os lotes antigos e a ordem dos exemplares já gravados continuam como histórico.
         $this->loteFechou = false;
-        $ativoId = $this->valor('SELECT lote_ativo_id FROM administradores WHERE id = ?', [$responsavelId]);
-        if ($ativoId) {
-            $lote = $this->linha('SELECT * FROM cadastro_lotes WHERE id = ? FOR UPDATE', [(int)$ativoId]);
-            if ($lote && $lote['modo'] === 'gerenciado') {
-                return $this->ocuparVagas($lote, $responsavelId, $quantidade);
-            }
-        }
-        if ($this->valor("SELECT 1 FROM cadastro_lotes WHERE modo = 'gerenciado' LIMIT 1")) {
-            return [null, 0, false];
-        }
-        $lote = $this->linha("SELECT id, total FROM cadastro_lotes WHERE responsavel_id = ? AND status = 'aberto' AND modo = 'automatico' ORDER BY id DESC LIMIT 1 FOR UPDATE", [$responsavelId]);
-        if (!$lote) {
-            return [null, 0, false];
-        }
-        $this->executar('UPDATE cadastro_lotes SET total = total + ? WHERE id = ?', [$quantidade, $lote['id']]);
-        return [(int)$lote['id'], (int)$lote['total'], false];
+        unset($responsavelId, $quantidade);
+        return [null, 0, false];
     }
 
     /** Ocupa vagas no lote gerenciado (linha já bloqueada) e fecha o lote quando ficar cheio. */
@@ -951,7 +972,7 @@ final class ExemplarService
     {
         return [
             'disponivel' => 'Disponível', 'emprestado' => 'Emprestado', 'manutencao' => 'Em manutenção', 'extraviado' => 'Extraviado',
-            'baixado' => 'Baixado', 'aguardando' => 'Aguardando liberação', 'danificado' => 'Danificado',
+            'baixado' => 'Baixado', 'aguardando' => 'Fora de circulação', 'danificado' => 'Danificado',
         ][$s] ?? $s;
     }
 

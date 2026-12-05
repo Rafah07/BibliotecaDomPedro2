@@ -121,7 +121,7 @@ page_heading('Explore o acervo', 'Catálogo', 'Pesquise por título, autor, ISBN
     <?php if (!$livros): ?>
         <?php if ($filtrando && $catalogo->disponivel()): ?>
             <div class="empty-state"><span class="empty-icon"><?= icon('search') ?></span><h3>Nenhum livro encontrado</h3>
-                <p>Confira a grafia, use menos palavras ou pesquise em "Todos os campos".<?= $f['disponibilidade'] !== '' ? ' Lembre-se de que o filtro de disponibilidade mostra só livros com exemplares físicos já identificados.' : '' ?></p>
+                <p>Confira a grafia, use menos palavras ou pesquise em "Todos os campos".<?= $f['disponibilidade'] !== '' ? ' Lembre-se de que o filtro de disponibilidade mostra só obras com exemplares cadastrados.' : '' ?></p>
                 <a href="<?= e(url('biblioteca_php/catalogo.php')) ?>" class="btn btn-primary"><?= icon('filter-x') ?> Limpar filtros</a></div>
         <?php elseif ($catalogo->disponivel()): ?>
             <div class="empty-state"><?= icon('inbox') ?><h3>Nenhum livro nesta página</h3><a class="inline-link" href="<?= e($link()) ?>">Voltar ao início do catálogo</a></div>
@@ -156,5 +156,5 @@ page_heading('Explore o acervo', 'Catálogo', 'Pesquise por título, autor, ISBN
         <?php endif; ?>
     <?php endif; ?>
 </section>
-<p class="catalog-note"><?= icon('info') ?> A disponibilidade considera somente os exemplares físicos já identificados pela biblioteca. Para pegar um livro emprestado, procure a equipe no balcão.</p>
+<p class="catalog-note"><?= icon('info') ?> A disponibilidade considera somente os exemplares cadastrados pela biblioteca. "Consultar biblioteca" indica uma obra cuja disponibilidade ainda não foi confirmada. Para pegar um livro emprestado, procure a equipe no balcão.</p>
 <?php page_end(); ?>

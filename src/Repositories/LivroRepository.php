@@ -75,6 +75,19 @@ final class LivroRepository
         return ['itens' => $this->resumos($ids), 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
     }
 
+    /**
+     * Ids de TODAS as obras que atendem aos filtros, na ordem da listagem (até $limite): "Selecionar todos os
+     * resultados filtrados" da conferência sequencial.
+     * @return list<int>
+     */
+    public function idsFiltrados(array $f, int $limite = 2000): array
+    {
+        [$where, $params] = $this->filtros($f);
+        $stmt = $this->pdo->prepare("SELECT l.id FROM livros l LEFT JOIN classificacoes_cdd cc ON cc.livro_id = l.id WHERE $where ORDER BY l.titulo, l.id LIMIT " . max(1, $limite));
+        $stmt->execute($params);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     /** @return array{0: string, 1: list<mixed>} */
     private function filtros(array $f): array
     {
@@ -126,7 +139,9 @@ final class LivroRepository
         // Exemplares físicos cadastrados (sem baixados e extraviados), independentemente da planilha.
         $exemplares = (string)($f['exemplares'] ?? '');
         if ($exemplares === 'com' || $exemplares === 'sem') {
-            $where[] = ($exemplares === 'sem' ? 'NOT ' : '') . "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.situacao NOT IN ('baixado', 'extraviado'))";
+            $where[] = ($exemplares === 'sem' ? 'NOT ' : '') . "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado'))";
+        } elseif ($exemplares === 'disponiveis') {
+            $where[] = "EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'disponivel')";
         }
 
         $situacao = (string)($f['situacao'] ?? '');
@@ -139,6 +154,43 @@ final class LivroRepository
             $where[] = 'l.origem_cadastro = ?';
             $params[] = $origem;
         }
+
+        // Gestão definitiva (migração 270): situações independentes da obra.
+        $conferencia = (string)($f['conferencia'] ?? '');
+        if ($conferencia === 'conferidas') {
+            $where[] = 'l.dados_verificados_em IS NOT NULL';
+        } elseif ($conferencia === 'nao_conferidas') {
+            $where[] = 'l.dados_verificados_em IS NULL';
+        }
+        $local = (string)($f['local'] ?? '');
+        if ($local === 'nao_localizadas') {
+            $where[] = 'l.nao_localizada_em IS NOT NULL';
+        } elseif ($local === 'localizadas') {
+            $where[] = 'l.nao_localizada_em IS NULL';
+        } elseif ($local === 'ocultas') {
+            $where[] = 'l.oculto_catalogo = 1';
+        } elseif ($local === 'visiveis') {
+            $where[] = 'l.oculto_catalogo = 0 AND l.nao_localizada_em IS NULL';
+        }
+        // Pendências da Central de qualidade (atalhos da página Acervo).
+        $pendencia = (string)($f['pendencia'] ?? '');
+        if ($pendencia === 'sem_autor') {
+            $where[] = 'NOT EXISTS (SELECT 1 FROM livro_autores la WHERE la.livro_id = l.id)';
+        } elseif ($pendencia === 'sem_editora') {
+            $where[] = "(l.editora IS NULL OR l.editora = '')";
+        } elseif ($pendencia === 'incompletas') {
+            $where[] = "(l.titulo IS NULL OR l.titulo = '' OR l.editora IS NULL OR l.editora = '' OR l.ano_publicacao IS NULL
+                        OR NOT EXISTS (SELECT 1 FROM livro_autores la WHERE la.livro_id = l.id)
+                        OR NOT EXISTS (SELECT 1 FROM livro_categorias lc WHERE lc.livro_id = l.id))";
+        } elseif ($pendencia === 'duplicadas') {
+            $where[] = "l.titulo IS NOT NULL AND EXISTS (SELECT 1 FROM livros l2 WHERE l2.id <> l.id AND l2.arquivado_em IS NULL AND l2.titulo = l.titulo
+                        AND (l2.edicao <=> l.edicao) AND EXISTS (SELECT 1 FROM livro_autores a1 JOIN livro_autores a2 ON a2.autor_id = a1.autor_id
+                        WHERE a1.livro_id = l.id AND a2.livro_id = l2.id))";
+        }
+        $ids = array_values(array_filter(array_map('intval', (array)($f['ids'] ?? []))));
+        if ($ids) {
+            $where[] = 'l.id IN (' . implode(',', $ids) . ')';
+        }
         return [implode(' AND ', $where), $params];
     }
 
@@ -150,13 +202,13 @@ final class LivroRepository
         }
         $marcas = implode(',', array_fill(0, count($ids), '?'));
         $sql = "SELECT l.id, COALESCE(l.titulo, 'Sem título (a conferir)') AS titulo, l.subtitulo, l.isbn, l.editora, l.ano_publicacao, l.edicao, l.assunto, l.status_validacao,
-                       l.origem_cadastro, l.criado_em, l.arquivado_em,
+                       l.origem_cadastro, l.criado_em, l.arquivado_em, l.arquivado_motivo, l.dados_verificados_em, l.oculto_catalogo, l.nao_localizada_em,
                        (SELECT GROUP_CONCAT(a.nome ORDER BY la.ordem, a.id SEPARATOR '; ') FROM livro_autores la JOIN autores a ON a.id = la.autor_id WHERE la.livro_id = l.id) AS autores,
                        (SELECT GROUP_CONCAT(c.nome ORDER BY lc.principal DESC, c.nome SEPARATOR ', ') FROM livro_categorias lc JOIN categorias c ON c.id = lc.categoria_id AND c.arquivado_em IS NULL WHERE lc.livro_id = l.id) AS categorias,
-                       (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.situacao NOT IN ('baixado', 'extraviado')) AS exemplares,
-                       (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.situacao = 'disponivel') AS disponiveis,
+                       (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado')) AS exemplares,
+                       (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'disponivel') AS disponiveis,
+                       (SELECT COUNT(*) FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao = 'emprestado') AS emprestados,
                        (SELECT r.cdd_original FROM registros_legados r WHERE r.livro_id = l.id ORDER BY r.id DESC LIMIT 1) AS cdd_antiga,
-                       (SELECT SUM(r.quantidade_informada) FROM registros_legados r WHERE r.livro_id = l.id) AS quantidade_planilha,
                        cc.status AS cdd_status, cc.cdd_aprovada, cc.cdd_proposta
                 FROM livros l LEFT JOIN classificacoes_cdd cc ON cc.livro_id = l.id
                 WHERE l.id IN ($marcas)";
@@ -167,6 +219,7 @@ final class LivroRepository
             $l['id'] = (int)$l['id'];
             $l['exemplares'] = (int)$l['exemplares'];
             $l['disponiveis'] = (int)$l['disponiveis'];
+            $l['emprestados'] = (int)$l['emprestados'];
             $l['cdd_status'] = $l['cdd_status'] ?? 'pendente';
             $porId[$l['id']] = $l;
         }
@@ -339,9 +392,9 @@ final class LivroRepository
      * $marcarVerificado: "Salvar e marcar dados como verificados".
      * @return array<string, array{0: mixed, 1: mixed}> campos alterados [antes, depois]
      */
-    public function atualizar(int $id, array $dados, ?string $versao = null, ?int $usuarioId = null, bool $marcarVerificado = false): array
+    public function atualizar(int $id, array $dados, ?string $versao = null, ?int $usuarioId = null, bool $marcarVerificado = false, string $origem = 'editar_livro'): array
     {
-        return $this->transacao(function () use ($id, $dados, $versao, $usuarioId, $marcarVerificado) {
+        return $this->transacao(function () use ($id, $dados, $versao, $usuarioId, $marcarVerificado, $origem) {
             $stmt = $this->pdo->prepare('SELECT * FROM livros WHERE id = ? FOR UPDATE');
             $stmt->execute([$id]);
             $atual = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -390,10 +443,9 @@ final class LivroRepository
                 $this->pdo->prepare('UPDATE livros SET atualizado_em = CURRENT_TIMESTAMP WHERE id = ?')->execute([$id]);
             }
             if ($alteracoes || $marcarVerificado) {
-                // Histórico da obra (campo, antes, depois, quem e quando) e nova versão do registro;
-                // mudar título, autor, ISBN, editora, ano ou edição de uma obra verificada sem marcar de
-                // novo como verificada a devolve para "Dados não verificados" (migração 120).
-                (new ObraVerificacaoService($this->pdo))->registrar($id, $alteracoes, $usuarioId, $marcarVerificado, 'editar_livro');
+                // Histórico da obra (campo, antes, depois, quem e quando) e nova versão do registro.
+                // A edição mantém a situação de conferência (migração 270).
+                (new ObraVerificacaoService($this->pdo))->registrar($id, $alteracoes, $usuarioId, $marcarVerificado, $origem);
             }
             return $alteracoes;
         });

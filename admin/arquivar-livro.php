@@ -30,23 +30,23 @@ $motivo = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     admin_exigir_csrf();
     $motivo = mb_substr(admin_param($_POST, 'motivo'), 0, 500);
+    $minimo = $arquivado ? 0 : 5;
     if (admin_param($_POST, 'acao') !== $acao) {
         $erro = $arquivado ? 'Este livro já está arquivado.' : 'Este livro já está ativo.';
-    } elseif (mb_strlen($motivo) < 5) {
+    } elseif (mb_strlen($motivo) < $minimo) {
         $erro = 'Explique o motivo (pelo menos 5 caracteres). Ele fica registrado no histórico.';
     } elseif (admin_param($_POST, 'confirmar') !== '1') {
         $erro = 'Marque a confirmação para continuar.';
     } else {
         try {
+            $uid = (int)auth_usuario()['id'];
             if ($acao === 'arquivar') {
-                $vinculos = livros_repo()->arquivar($id);
-                registrar_acao('livro.arquivar', 'livro', $id, ['titulo' => $livro['titulo'], 'motivo' => $motivo, 'vinculos' => $vinculos]);
-                admin_flash('sucesso', 'Livro arquivado.', '"' . $livro['titulo'] . '" saiu do acervo e do catálogo público. Ele pode ser restaurado em Acervo → Ver arquivados.');
+                $r = obras_servico()->arquivar($id, $uid, $motivo);
+                admin_flash('sucesso', 'Obra arquivada.', '"' . $livro['titulo'] . '" saiu do acervo e do catálogo público' . ($r['exemplares'] ? ', com ' . $r['exemplares'] . ' exemplar(es) arquivado(s) junto' : '') . '. Ela pode ser restaurada em Acervo → Arquivadas.');
                 admin_redirecionar(admin_url('acervo'));
             }
-            livros_repo()->restaurar($id);
-            registrar_acao('livro.restaurar', 'livro', $id, ['titulo' => $livro['titulo'], 'motivo' => $motivo]);
-            admin_flash('sucesso', 'Livro restaurado.', '"' . $livro['titulo'] . '" voltou ao acervo.');
+            $r = obras_servico()->restaurar($id, $uid);
+            admin_flash('sucesso', 'Obra restaurada.', '"' . $livro['titulo'] . '" voltou ao acervo' . ($r['exemplares'] ? ' com ' . $r['exemplares'] . ' exemplar(es)' : '') . '.');
             admin_redirecionar(admin_url('detalhes-livro') . '?id=' . $id);
         } catch (RuntimeException $e) {
             if ($e instanceof PDOException) {
@@ -64,19 +64,15 @@ $bloqueios = [];
 if (!$arquivado && $v['emprestimos_abertos'] > 0) {
     $bloqueios[] = $v['emprestimos_abertos'] . ' empréstimo(s) em aberto. Registre a devolução antes.';
 }
-if (!$arquivado && $v['exemplares_ativos'] > 0) {
-    $bloqueios[] = $v['exemplares_ativos'] . ' exemplar(es) físico(s) em uso no acervo. Dê baixa nos exemplares antes de arquivar o cadastro.';
-}
 $itens = [
-    ['Exemplares físicos', $v['exemplares_total'], $v['exemplares_ativos'] . ' em uso no acervo'],
+    ['Exemplares físicos', $v['exemplares_total'], $v['exemplares_ativos'] . ' ativo(s): ' . ($arquivado ? 'os arquivados junto com a obra voltam com ela' : 'serão arquivados junto e voltam se a obra for restaurada')],
     ['Empréstimos', $v['emprestimos_total'], $v['emprestimos_abertos'] . ' em aberto'],
     ['Registros de planilha (dados originais)', $v['registros_legados'], 'preservados'],
     ['Linhas de importação ligadas', $v['linhas_importacao'], 'preservadas'],
     ['Classificação CDD', $v['classificacao_cdd'], $v['historico_cdd'] . ' registro(s) no histórico'],
-    ['Conferências de inventário', $v['conferencias'], 'preservadas'],
 ];
 
-admin_page_start('acervo', $arquivado ? 'Restaurar livro' : 'Arquivar livro', 'Acervo', 'Livros, exemplares e categorias da biblioteca', ['assets/css/acervo.css?v=20261115mob']);
+admin_page_start('acervo', $arquivado ? 'Restaurar livro' : 'Arquivar obra', 'Acervo', 'Obras, exemplares e códigos BDP', ['assets/css/acervo.css?v=20261115mob']);
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Acervo', admin_url('acervo')], [$arquivado ? 'Restaurar livro' : 'Arquivar livro']]) ?>
@@ -130,8 +126,8 @@ admin_page_start('acervo', $arquivado ? 'Restaurar livro' : 'Arquivar livro', 'A
                     <input type="hidden" name="id" value="<?= $id ?>">
                     <input type="hidden" name="acao" value="<?= $acao ?>">
                     <label class="adm-field">
-                        <span class="adm-field__label">Motivo <span class="adm-required" aria-hidden="true">*</span><span class="adm-visually-hidden">(obrigatório)</span></span>
-                        <textarea class="adm-textarea" name="motivo" rows="3" maxlength="500" required placeholder="<?= $arquivado ? 'Ex.: arquivado por engano' : 'Ex.: cadastro duplicado do livro nº 123' ?>"><?= e($motivo) ?></textarea>
+                        <span class="adm-field__label">Motivo<?= $arquivado ? ' (opcional)' : ' <span class="adm-required" aria-hidden="true">*</span>' ?></span>
+                        <textarea class="adm-textarea" name="motivo" rows="3" maxlength="500"<?= $arquivado ? "" : " required" ?> placeholder="<?= $arquivado ? 'Ex.: arquivado por engano' : 'Ex.: cadastro duplicado do livro nº 123' ?>"><?= e($motivo) ?></textarea>
                         <span class="adm-field__hint">Fica registrado no histórico de ações, com seu nome e a data.</span>
                     </label>
                     <label class="adm-check-confirm">

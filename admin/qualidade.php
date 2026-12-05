@@ -139,15 +139,15 @@ function qualidade_link(array $p): ?string
         'autor_variacao' => admin_url('qualidade') . '?aba=padronizacao&tipo=autor',
         'editora_variacao' => admin_url('qualidade') . '?aba=padronizacao&tipo=editora',
         'categoria_variacao' => admin_url('qualidade') . '?aba=padronizacao&tipo=categoria',
-        'registro_sem_obra' => admin_url('inventario-comparacao'),
+        'registro_sem_obra' => null,
         'exemplar_obra_invalida' => $id ? admin_url('detalhes-exemplar') . '?id=' . $id . '&acao=obra' : null,
         'localizacao_desativada' => $id ? admin_url('detalhes-exemplar') . '?id=' . $id . '&acao=localizacao' : null,
         'codigo_bdp_invalido', 'situacao_contraditoria', 'disponivel_bloqueado' => $id ? admin_url('detalhes-exemplar') . '?id=' . $id : null,
         'ocorrencia_antiga' => $id ? admin_url('ocorrencias') . '?exemplar=' . $id . '&status=aberta' : null,
-        'lote_inconsistente' => $id ? admin_url('lote') . '?id=' . $id : null,
-        'inventario_sem_decisao' => $id2 ? admin_url('inventario-detalhes') . '?id=' . $id2 : null,
-        'aguardando_carimbo' => admin_url('planilha-bdp') . '?aba=carimbo' . ($id ? '&lote=' . $id : ''),
-        'aguardando_organizacao' => admin_url('planilha-bdp') . '?aba=triagem' . ($id ? '&lote=' . $id : ''),
+        'lote_inconsistente' => null,
+        'inventario_sem_decisao' => null,
+        'aguardando_carimbo' => admin_url('exemplares') . '?carimbo=aguardando',
+        'aguardando_organizacao' => admin_url('exemplares') . '?localizacao=sem',
         'sequencia_bdp' => admin_url('manutencao') . '#titulo-diagnostico',
         default => null,
     };
@@ -174,7 +174,6 @@ admin_page_start('qualidade', 'Qualidade do acervo', 'Acervo', 'Central de Quali
                 <button class="adm-button adm-button--primary" type="submit"><?= icon('refresh-cw') ?> Atualizar análise</button>
             </form>
         <?php endif; ?>
-        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('inventario-comparacao')) ?>"><?= icon('git-compare') ?> Comparar com a planilha original</a>
     </div>
 </section>
 

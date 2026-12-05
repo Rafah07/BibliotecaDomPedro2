@@ -698,7 +698,7 @@
         });
         $('[data-confirmacao-retomar]')?.addEventListener('click', gravar);
 
-        // "Importar todos e revisar no inventário": uma chamada, uma transação no servidor.
+        // "Importar todos e conferir no Acervo": uma chamada, uma transação no servidor.
         $('[data-importar-todos]', modalConfirmar)?.addEventListener('click', async (e) => {
             const botao = e.currentTarget;
             const erro = $('[data-erro-confirmar]', modalConfirmar);

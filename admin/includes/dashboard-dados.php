@@ -86,7 +86,7 @@ function dashboard_dados(): array
         'categorias' => demo_acervo_por_categoria(),
         'atividades' => demo_atividades_recentes(),
         'alertas' => demo_alertas(),
-        'inventario' => demo_inventario(),
+        'conferencia' => ['total' => demo_inventario()['esperado'], 'conferidas' => demo_inventario()['encontrados']],
         'emprestimos_recentes' => [],
     ];
 }
@@ -128,17 +128,20 @@ function dashboard_dados_mysql(): array
     $circ = $relatorios->resumoCirculacao($hoje);
     $circ['devolvidos'] = $circ['concluidos'];
     [$ativos, $atrasados, $devolvidos] = [(int)$circ['ativos'], (int)$circ['atrasados'], (int)$circ['devolvidos']];
-    $semConferencia = $um("SELECT COUNT(*) FROM livros WHERE arquivado_em IS NULL AND status_validacao <> 'validado'");
+    // Obras (migração 270): conferência, localização e catálogo; exemplares arquivados não contam.
+    $obras = db_query("SELECT COUNT(*) AS ativas, COALESCE(SUM(dados_verificados_em IS NOT NULL), 0) AS conferidas,
+                              COALESCE(SUM(nao_localizada_em IS NOT NULL), 0) AS nao_localizadas,
+                              COALESCE(SUM(oculto_catalogo = 1), 0) AS ocultas
+                       FROM livros WHERE arquivado_em IS NULL")->fetch();
+    $obras = array_map('intval', $obras);
+    $semConferencia = $obras['ativas'] - $obras['conferidas'];
     $aguardandoCdd = dashboard_aguardando_cdd();
-    $pendImportacao = dashboard_pendencias_importacao();
-    $inventarios = $um("SELECT COUNT(*) FROM inventarios WHERE status IN ('em_andamento', 'pausado')");
-    // Acervo físico (exemplares de livros ativos, sem baixados e extraviados).
-    $semLocal = $fisico['sem_localizacao'];
     $livrosSemExemplar = $um("SELECT COUNT(*) FROM livros l WHERE l.arquivado_em IS NULL
-                              AND NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.situacao NOT IN ('baixado', 'extraviado'))");
-    $divergenciasPendentes = $um("SELECT COUNT(*) FROM inventario_itens i JOIN inventarios v ON v.id = i.inventario_id
-                                  WHERE v.status IN ('em_andamento', 'pausado') AND i.decisao IS NULL AND i.conferido_em IS NOT NULL
-                                    AND (i.divergencia_local OR i.divergencia_estado OR i.divergencia_situacao)");
+                              AND NOT EXISTS (SELECT 1 FROM exemplares e WHERE e.livro_id = l.id AND e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado'))");
+    $semCarimbo = $um("SELECT COUNT(*) FROM exemplares e JOIN livros l ON l.id = e.livro_id AND l.arquivado_em IS NULL
+                       WHERE e.arquivado_em IS NULL AND e.situacao NOT IN ('baixado', 'extraviado') AND e.carimbo_status = 'aguardando'");
+    $cadastradosMes = $um("SELECT COUNT(*) FROM exemplares WHERE criado_em >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
+    $indisponiveis = max(0, $ex['total'] - $ex['disponiveis'] - $ex['emprestados']);
 
     // Últimos empréstimos registrados (abertos ou devolvidos).
     $recentes = db_query("SELECT m.id, m.data_emprestimo, m.data_prevista, m.data_devolucao, e.codigo_individual, l.id AS livro_id, l.titulo, a.nome AS aluno, a.turma
@@ -205,41 +208,28 @@ function dashboard_dados_mysql(): array
     return [
         'demo' => false,
         'indicadores' => [
-            ['titulo' => 'Títulos cadastrados', 'valor' => $titulos, 'descricao' => 'Registros bibliográficos (obras e edições)', 'icone' => 'library-big', 'tom' => 'blue', 'estado' => $semConferencia . ' aguardando conferência'],
-            ['titulo' => 'Exemplares físicos', 'valor' => $ex['total'], 'descricao' => 'Unidades identificadas com código BDP', 'icone' => 'book-copy', 'tom' => 'blue', 'estado' => $ex['total'] > 0 ? $ex['aguardando'] . ' aguardando liberação' : 'Identificados no inventário físico'],
-            ['titulo' => 'Disponíveis', 'valor' => $ex['disponiveis'], 'descricao' => 'Exemplares disponíveis para empréstimo', 'icone' => 'circle-check', 'tom' => 'green', 'estado' => $pct($ex['disponiveis'])],
-            ['titulo' => 'Emprestados', 'valor' => $ex['emprestados'], 'descricao' => 'Exemplares com empréstimos ativos', 'icone' => 'book-open-check', 'tom' => 'indigo', 'estado' => $pct($ex['emprestados'])],
+            ['titulo' => 'Obras no acervo', 'valor' => $obras['ativas'], 'descricao' => 'Obras ativas (títulos e edições)', 'icone' => 'library-big', 'tom' => 'blue', 'estado' => $obras['conferidas'] . ' conferidas', 'href' => 'acervo'],
+            ['titulo' => 'Exemplares', 'valor' => $ex['total'], 'descricao' => 'Livros físicos com código BDP', 'icone' => 'book-copy', 'tom' => 'blue', 'estado' => $cadastradosMes . ' cadastrados neste mês', 'href' => 'exemplares'],
+            ['titulo' => 'Disponíveis', 'valor' => $ex['disponiveis'], 'descricao' => 'Prontos para empréstimo', 'icone' => 'circle-check', 'tom' => 'green', 'estado' => $pct($ex['disponiveis']), 'href' => 'exemplares?situacao=disponivel'],
+            ['titulo' => 'Emprestados', 'valor' => $ex['emprestados'], 'descricao' => 'Com empréstimo ativo', 'icone' => 'book-open-check', 'tom' => 'indigo', 'estado' => $atrasados . ' atrasado(s)', 'href' => 'emprestimos'],
         ],
         'secundarios' => array_values(array_filter([
-            ['titulo' => 'Empréstimos ativos', 'valor' => $ativos, 'icone' => 'book-open-check', 'tom' => 'indigo', 'href' => 'emprestimos'],
+            ['titulo' => 'Obras não conferidas', 'valor' => $semConferencia, 'icone' => 'hourglass', 'tom' => 'amber', 'href' => 'acervo?conferencia=nao_conferidas'],
             ['titulo' => 'Empréstimos atrasados', 'valor' => $atrasados, 'icone' => 'clock-alert', 'tom' => 'red', 'href' => 'atrasos'],
+            ['titulo' => 'Obras sem exemplar', 'valor' => $livrosSemExemplar, 'icone' => 'book-x', 'tom' => 'amber', 'href' => 'acervo?exemplares=sem'],
+            ['titulo' => 'Não localizadas', 'valor' => $obras['nao_localizadas'], 'icone' => 'map-pin-off', 'tom' => 'red', 'href' => 'acervo?local=nao_localizadas'],
+            ['titulo' => 'Exemplares indisponíveis', 'valor' => $indisponiveis, 'icone' => 'circle-alert', 'tom' => 'amber', 'href' => 'exemplares?situacao=indisponiveis'],
+            ['titulo' => 'Ainda não carimbados', 'valor' => $semCarimbo, 'icone' => 'stamp', 'tom' => 'muted', 'href' => 'exemplares?carimbo=aguardando'],
             ['titulo' => 'Devoluções realizadas', 'valor' => $devolvidos, 'icone' => 'rotate-ccw', 'tom' => 'green', 'href' => 'devolucoes'],
-            ['titulo' => 'Aguardando reclassificação CDD', 'valor' => $aguardandoCdd, 'icone' => 'list-tree', 'tom' => 'amber', 'href' => 'classificacao'],
-            ['titulo' => 'Pendências de importação', 'valor' => $pendImportacao, 'icone' => 'file-spreadsheet', 'tom' => 'amber', 'href' => 'historico-importacoes'],
-            ['titulo' => 'Sem localização confirmada', 'valor' => $semLocal, 'icone' => 'map-pin-off', 'tom' => 'amber', 'href' => 'exemplares?localizacao=sem'],
-            ['titulo' => 'Livros sem exemplar físico', 'valor' => $livrosSemExemplar, 'icone' => 'book-x', 'tom' => 'red', 'href' => 'acervo?exemplares=sem'],
-            ['titulo' => 'Inventários em andamento', 'valor' => $inventarios, 'icone' => 'clipboard-check', 'tom' => 'blue', 'href' => 'inventario'],
-            // Só aparece quando há divergência de inventário esperando decisão.
-            $divergenciasPendentes > 0 ? ['titulo' => 'Divergências de inventário pendentes', 'valor' => $divergenciasPendentes, 'icone' => 'triangle-alert', 'tom' => 'red', 'href' => 'inventario'] : null,
+            $aguardandoCdd > 0 ? ['titulo' => 'Aguardando classificação CDD', 'valor' => $aguardandoCdd, 'icone' => 'list-tree', 'tom' => 'muted', 'href' => 'classificacao'] : null,
         ])),
         'emprestimos_recentes' => $recentes,
         'emprestimos' => ['meses12' => $meses],
         'categorias' => $categorias,
         'atividades' => $atividades,
         'alertas' => $alertas,
-        // Com um inventário em andamento ou pausado, os números são os dele (lista prevista congelada no início).
-        // Sem inventário ativo, o esperado é o total de exemplares e os conferidos são os que já passaram por uma conferência.
-        'inventario' => (function () use ($um, $ex) {
-            $ativo = db_query("SELECT id, titulo FROM inventarios WHERE status IN ('em_andamento', 'pausado') ORDER BY id DESC LIMIT 1")->fetch();
-            if ($ativo) {
-                $r = (new Biblioteca\Repositories\InventarioRepository(db()))->resumo((int)$ativo['id']);
-                $comDivergencia = $r['divergencias'];
-                return ['esperado' => $r['previstos'], 'encontrados' => max(0, $r['previstos_conferidos'] - min($comDivergencia, $r['previstos_conferidos'])),
-                        'pendentes' => $r['nao_conferidos'], 'divergencias' => min($comDivergencia, $r['previstos_conferidos']), 'titulo' => $ativo['titulo'], 'id' => (int)$ativo['id']];
-            }
-            $conferidos = $um("SELECT COUNT(*) FROM exemplares WHERE conferido_em IS NOT NULL AND situacao NOT IN ('baixado', 'extraviado')");
-            return ['esperado' => $ex['total'], 'encontrados' => $conferidos, 'pendentes' => $ex['total'] - $conferidos, 'divergencias' => 0];
-        })(),
+        // Progresso da conferência das obras (informação secundária: nada depende dele).
+        'conferencia' => ['total' => $obras['ativas'], 'conferidas' => $obras['conferidas']],
         // Organização Física (migração 140): exemplares numa prateleira de estante × sem localização definida.
         'organizacao' => (function () use ($um) {
             try {
@@ -269,12 +259,7 @@ function dashboard_alertas(): array
     try {
         $c = db_query("SELECT
                 (SELECT COUNT(*) FROM emprestimos WHERE data_devolucao IS NULL AND data_prevista < ?) AS atrasados,
-                (SELECT COUNT(*) FROM livros WHERE arquivado_em IS NULL AND status_validacao <> 'validado') AS sem_conferencia,
-                (SELECT COUNT(*) FROM exemplares WHERE situacao = 'manutencao') AS manutencao,
-                (SELECT COUNT(*) FROM inventarios WHERE status IN ('em_andamento', 'pausado')) AS inventarios,
-                (SELECT COUNT(*) FROM inventario_itens i JOIN inventarios v ON v.id = i.inventario_id
-                  WHERE v.status IN ('em_andamento', 'pausado') AND i.decisao IS NULL AND i.conferido_em IS NOT NULL
-                    AND (i.divergencia_local OR i.divergencia_estado OR i.divergencia_situacao)) AS divergencias", [dashboard_hoje()])->fetch();
+                (SELECT COUNT(*) FROM exemplares WHERE situacao = 'manutencao' AND arquivado_em IS NULL) AS manutencao", [dashboard_hoje()])->fetch();
         $c['importacao'] = dashboard_pendencias_importacao();
     } catch (Throwable $e) {
         error_log('[biblioteca] Falha ao carregar alertas: ' . $e->getMessage());
@@ -286,15 +271,6 @@ function dashboard_alertas(): array
     }
     if ($c['importacao'] > 0) {
         $alertas[] = ['titulo' => 'Importação com pendências', 'mensagem' => "{$c['importacao']} linha(s) de planilha aguardam decisão ou correção.", 'botao' => 'Revisar importações', 'href' => 'historico-importacoes', 'icone' => 'file-spreadsheet', 'gravidade' => 'media'];
-    }
-    if ($c['inventarios'] > 0) {
-        $alertas[] = ['titulo' => 'Inventário em andamento', 'mensagem' => "{$c['inventarios']} rodada(s) de conferência física em aberto.", 'botao' => 'Abrir inventário', 'href' => 'inventario', 'icone' => 'clipboard-check', 'gravidade' => 'media'];
-    }
-    if ($c['divergencias'] > 0) {
-        $alertas[] = ['titulo' => 'Divergências de inventário', 'mensagem' => "{$c['divergencias']} divergência(s) encontrada(s) na conferência aguardam decisão.", 'botao' => 'Decidir pendências', 'href' => 'inventario', 'icone' => 'triangle-alert', 'gravidade' => 'alta'];
-    }
-    if ($c['sem_conferencia'] > 0) {
-        $alertas[] = ['titulo' => 'Títulos aguardando conferência', 'mensagem' => "{$c['sem_conferencia']} título(s) ainda não passaram pela conferência física.", 'botao' => 'Consultar livros', 'href' => 'acervo', 'icone' => 'clipboard-check', 'gravidade' => 'media'];
     }
     if ($c['manutencao'] > 0) {
         $alertas[] = ['titulo' => 'Exemplares em manutenção', 'mensagem' => "{$c['manutencao']} exemplar(es) indisponível(is) por manutenção.", 'botao' => 'Consultar exemplares', 'href' => 'exemplares', 'icone' => 'wrench', 'gravidade' => 'media'];

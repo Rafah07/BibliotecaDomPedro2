@@ -988,7 +988,9 @@
             if (!editing && DATA.livros.length) {
                 const dupes = findDuplicates();
                 if (dupes.length && (await duplicateDialog(dupes)) !== 'continuar') return;
-            } else {
+            } else if (editing && form.dataset.persistir !== '1') {
+                // Só na demonstração: no sistema real o servidor grava e o histórico guarda o antes e o depois
+                // (sem uma confirmação a mais a cada correção).
                 const now = snapshot();
                 const changes = Object.keys(initial).filter((k) => initial[k] !== now[k]);
                 if (changes.length) {

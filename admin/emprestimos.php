@@ -17,7 +17,7 @@ try {
 }
 $temFiltro = $filtros['q'] !== '' || $filtros['de'] !== '' || $filtros['ate'] !== '';
 
-admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do acervo', ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob']);
+admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do acervo', ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261205b']);
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Empréstimos']]) ?>
@@ -36,6 +36,23 @@ admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do
 </section>
 
 <?= admin_flash_html() ?>
+
+<?php if (auth_pode('emprestimos.registrar')): ?>
+<section class="adm-card adm-panel" aria-labelledby="titulo-rapido">
+    <div class="ag-rapido-duplo">
+        <form method="get" action="<?= e(admin_url('novo-emprestimo')) ?>" class="ag-rapido">
+            <label class="adm-field"><span class="adm-field__label" id="titulo-rapido"><?= icon('book-open-check') ?> Emprestar: pesquise o aluno</span>
+                <input class="adm-input" type="search" name="qa" placeholder="Nome, e-mail, turma ou matrícula" autocomplete="off"></label>
+            <button type="submit" class="adm-button adm-button--primary"><?= icon('search') ?> Pesquisar aluno</button>
+        </form>
+        <form method="get" action="<?= e(admin_url('devolucoes')) ?>" class="ag-rapido">
+            <label class="adm-field"><span class="adm-field__label"><?= icon('rotate-ccw') ?> Devolver: código BDP do livro</span>
+                <input class="adm-input adm-mono" type="search" name="q" placeholder="BDP-000123" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <button type="submit" class="adm-button adm-button--ghost"><?= icon('rotate-ccw') ?> Registrar devolução</button>
+        </form>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="adm-stats" aria-label="Resumo dos empréstimos">
     <?php foreach ([

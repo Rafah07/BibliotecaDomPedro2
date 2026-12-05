@@ -34,7 +34,7 @@ if ($naoEncontrado) {
 $resultados = $q !== '' && !$tutorial ? ajuda_pesquisar($q) : null;
 
 $tituloPagina = $tutorial['titulo'] ?? ($resultados !== null ? 'Pesquisa na ajuda' : ($modulo['nome'] ?? 'Central de Ajuda'));
-$sugestoes = ['Empréstimo', 'Devolução', 'Renovação', 'Aluno', 'Exemplar', 'BDP', 'Inventário', 'CDD', 'Etiqueta', 'Relatório', 'Backup'];
+$sugestoes = ['Empréstimo', 'Devolução', 'Renovação', 'Aluno', 'Exemplar', 'BDP', 'Conferir', 'CDD', 'Etiqueta', 'Relatório', 'Backup'];
 $primeiros = array_filter(array_map('ajuda_tutorial', ['o-que-e-o-sistema', 'menu-lateral', 'registrar-emprestimo', 'registrar-devolucao', 'codigos-bdp', 'faq-funcao-nao-aparece']));
 
 /** Selo de permissão de um tutorial para o perfil atual. */

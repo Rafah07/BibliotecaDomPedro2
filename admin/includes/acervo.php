@@ -14,9 +14,9 @@ const ACERVO_STATUS = [
 ];
 
 const ACERVO_ORIGENS = [
-    'manual' => 'Cadastrada manualmente (acervo)',
-    'planilha' => 'Importada da planilha',
-    'inventario' => 'Cadastrada manualmente (conferência)',
+    'manual' => 'Cadastrada no painel',
+    'planilha' => 'Importada das planilhas antigas',
+    'inventario' => 'Cadastrada na reorganização do acervo',
 ];
 
 const ACERVO_SITUACOES = [
@@ -25,7 +25,7 @@ const ACERVO_SITUACOES = [
     'manutencao' => ['label' => 'Em manutenção', 'tom' => 'amber'],
     'extraviado' => ['label' => 'Extraviado', 'tom' => 'red'],
     'baixado' => ['label' => 'Baixado', 'tom' => 'muted'],
-    'aguardando' => ['label' => 'Aguardando liberação', 'tom' => 'teal'],
+    'aguardando' => ['label' => 'Fora de circulação', 'tom' => 'teal'],
     'danificado' => ['label' => 'Danificado', 'tom' => 'red'],
 ];
 
@@ -55,6 +55,9 @@ const ACERVO_MOVIMENTOS = [
     'situacao' => ['label' => 'Situação', 'icone' => 'refresh-cw', 'tom' => 'blue'],
     'carimbo' => ['label' => 'Carimbo', 'icone' => 'stamp', 'tom' => 'indigo'],
     'ocorrencia' => ['label' => 'Ocorrência', 'icone' => 'circle-alert', 'tom' => 'amber'],
+    'obra' => ['label' => 'Obra', 'icone' => 'book-open', 'tom' => 'blue'],
+    'arquivamento' => ['label' => 'Arquivamento', 'icone' => 'archive', 'tom' => 'muted'],
+    'restauracao' => ['label' => 'Restauração', 'icone' => 'archive-restore', 'tom' => 'green'],
 ];
 
 // ---------------------------------------------------------------
@@ -131,6 +134,9 @@ function acervo_livros(): array
     $contagem = [];
     $conferidos = [];
     foreach (acervo_fonte('exemplares') as $ex) {
+        if (!empty($ex['arquivado_em'])) {
+            continue; // exemplar arquivado (migração 270) não conta
+        }
         $contagem[$ex['livro_id']][$ex['situacao']] = ($contagem[$ex['livro_id']][$ex['situacao']] ?? 0) + 1;
         if ($ex['conferido_em'] !== null) {
             $conferidos[$ex['livro_id']] = ($conferidos[$ex['livro_id']] ?? 0) + 1;
@@ -268,7 +274,7 @@ function acervo_categorias(): array
 function acervo_resumo(): array
 {
     $livros = acervo_livros();
-    $exemplares = acervo_fonte('exemplares');
+    $exemplares = array_filter(acervo_fonte('exemplares'), fn ($e) => empty($e['arquivado_em']));
     $porSituacao = array_count_values(array_column($exemplares, 'situacao'));
     return [
         'titulos' => count($livros),
@@ -461,7 +467,7 @@ function acervo_badges_importacao(array $livro): string
         $html .= '<span class="adm-status adm-status--soft adm-tone--indigo">Aguardando reclassificação CDD</span>';
     }
     if ($livro['aguarda_inventario']) {
-        $html .= '<span class="adm-status adm-status--soft adm-tone--teal">Aguardando inventário físico</span>';
+        $html .= '<span class="adm-status adm-status--soft adm-tone--teal">Sem exemplar cadastrado</span>';
     }
     return $html === '' ? '' : '<span class="adm-badge-stack">' . $html . '</span>';
 }

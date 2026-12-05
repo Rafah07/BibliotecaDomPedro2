@@ -75,25 +75,26 @@ return [
     [
         'id' => 'faq-livro-nao-aparece-catalogo',
         'titulo' => 'O livro não aparece no catálogo',
-        'resumo' => 'O catálogo público mostra os livros ativos do acervo. Livros arquivados ou não cadastrados não aparecem.',
+        'resumo' => 'O catálogo público mostra todas as obras ativas, conferidas ou não. Obras arquivadas, ocultas ou não localizadas não aparecem.',
         'palavras' => ['livro não aparece', 'catálogo', 'site público', 'catálogo online', 'livro sumiu', 'arquivado'],
         'objetivo' => 'Descobrir por que um livro não está no catálogo.',
         'quando' => ['Um aluno ou professor não encontra o livro no site.'],
         'requisitos' => ['Nenhum.'],
         'passos' => [
             ['titulo' => 'Pesquise no Acervo do painel', 'texto' => 'Pesquise pelo título e pelo ISBN. Se não existir, cadastre o livro.'],
-            ['titulo' => 'Veja se está arquivado', 'texto' => 'Em **Acervo**, clique em **Ver arquivados**. Livros arquivados não aparecem no catálogo; quem tem a permissão pode restaurá-los.'],
-            ['titulo' => 'Confira a grafia', 'texto' => 'O catálogo pesquisa pelo título, autor e ISBN. Um título digitado de outro jeito no cadastro pode não ser achado; corrija em **Editar**.'],
-            ['titulo' => 'Sem exemplar', 'texto' => 'Um livro sem exemplar cadastrado aparece no catálogo, mas indicado como sem unidade física identificada.'],
+            ['titulo' => 'Veja se está arquivada', 'texto' => 'Em **Acervo**, abra a aba **Arquivadas**. Obras arquivadas não aparecem no catálogo; quem tem a permissão pode restaurá-las.'],
+            ['titulo' => 'Veja a situação da obra', 'texto' => 'Na página da obra, o bloco **Catálogo público** diz se ela está oculta ou não localizada, com o botão para mostrar de novo.'],
+            ['titulo' => 'Confira a grafia', 'texto' => 'O catálogo pesquisa pelo título, autor e ISBN. Um título digitado de outro jeito no cadastro pode não ser achado; corrija em **Editar dados**.'],
+            ['titulo' => 'Sem exemplar', 'texto' => 'Uma obra sem exemplar cadastrado aparece no catálogo como "Consultar biblioteca".'],
         ],
-        'exemplo' => '"A Hora da Estrela" foi arquivado por engano. A bibliotecária abre Ver arquivados, restaura o livro e ele volta ao catálogo.',
+        'exemplo' => '"A Hora da Estrela" foi arquivado por engano. A bibliotecária abre a aba Arquivadas, restaura a obra e ela volta ao catálogo.',
         'resultado' => ['O livro aparece no catálogo.'],
         'problemas' => [
             ['O catálogo está todo vazio.', 'O site não está conseguindo ler o banco de dados.', 'Veja [[tutorial:faq-pagina-nao-carrega|A página não carrega]] e avise o responsável técnico.'],
         ],
         'cuidados' => ['O site público nunca mostra livros fictícios.'],
-        'relacionados' => ['pesquisar-livros', 'arquivar-livro', 'textos-site-publico'],
-        'confere' => ['livros.php' => ['Ver arquivados'], '../src/Services/CatalogoService.php' => ['O site público nunca mostra livros fictícios.']],
+        'relacionados' => ['pesquisar-livros', 'arquivar-livro', 'catalogo-publico-estados', 'obra-nao-localizada'],
+        'confere' => ['livros.php' => ['Arquivadas'], '../src/Services/CatalogoService.php' => ['O site público nunca mostra livros fictícios.']],
     ],
     [
         'id' => 'faq-codigo-bdp-nao-encontrado',
@@ -149,7 +150,6 @@ return [
         'quando' => ['O botão Confirmar empréstimo não grava.'],
         'requisitos' => ['Aluno e exemplar escolhidos.'],
         'passos' => [
-            ['titulo' => 'Marque a confirmação', 'texto' => 'A caixa **Conferi o aluno, o livro e o código do exemplar.** precisa estar marcada.'],
             ['titulo' => 'Confira a data', 'texto' => 'A **Devolução prevista** não pode estar no passado nem passar do prazo máximo configurado.'],
             ['titulo' => 'Leia o motivo', 'texto' => 'A mensagem **O empréstimo não foi registrado.** vem com o motivo: aluno inativo, aluno com atraso, limite de livros, exemplar indisponível ou outra pessoa usando o mesmo registro.'],
             ['titulo' => '"Formulário expirado"', 'texto' => 'A página ficou aberta muito tempo. Recarregue e faça de novo.'],
@@ -161,7 +161,7 @@ return [
         ],
         'cuidados' => ['Não confirme duas vezes seguidas: confira a lista de empréstimos ativos antes.'],
         'relacionados' => ['registrar-emprestimo', 'limites-emprestimo', 'faq-mensagem-erro'],
-        'confere' => ['novo-emprestimo.php' => ['O empréstimo não foi registrado.', 'Conferi o aluno, o livro e o código do exemplar.'], 'includes/componentes.php' => ['Formulário expirado'], '../src/Services/EmprestimoService.php' => ['Outra operação estava usando este registro.']],
+        'confere' => ['novo-emprestimo.php' => ['O empréstimo não foi registrado.'], 'includes/componentes.php' => ['Formulário expirado'], '../src/Services/EmprestimoService.php' => ['Outra operação estava usando este registro.']],
     ],
     [
         'id' => 'faq-nao-consigo-renovar',
@@ -240,7 +240,7 @@ return [
         'requisitos' => ['Nenhum.'],
         'passos' => [
             ['titulo' => 'Todas as contas têm acesso total', 'texto' => 'Não há perfis diferentes: o que um colega vê, você também vê. Veja [[tutorial:perfis-existentes|quem pode usar o painel]].'],
-            ['titulo' => '"Acesso não permitido"', 'texto' => 'Aparece quando o endereço não corresponde a uma página disponível. Volte ao Dashboard e use o menu.'],
+            ['titulo' => '"Acesso não permitido"', 'texto' => 'Aparece quando o endereço não corresponde a uma página disponível. Volte ao Início e use o menu.'],
             ['titulo' => '"Em breve"', 'texto' => 'Itens do menu com **Em breve** ainda não estão prontos. Hoje todos os itens do menu estão prontos.'],
             ['titulo' => 'Menu recolhido', 'texto' => 'Com o menu recolhido, os subitens (como Localizações, Classificação CDD e Manutenção) não aparecem. Expanda o menu.'],
             ['titulo' => 'Modo demonstrativo', 'texto' => 'Com o MySQL desligado, o painel entra no modo demonstrativo e telas como **Administradores** não funcionam. Ligue o MySQL no XAMPP.'],
@@ -288,7 +288,7 @@ return [
         'passos' => [
             ['titulo' => 'Amplie o período', 'texto' => 'Escolha **Todo o período** para ver se existem dados.'],
             ['titulo' => 'Limpe os filtros', 'texto' => 'Clique em **Limpar** e aplique um filtro de cada vez.'],
-            ['titulo' => 'Confira a origem', 'texto' => 'Alguns gráficos dependem de dados que ainda não existem, como CDD aprovada ou inventários concluídos.'],
+            ['titulo' => 'Confira a origem', 'texto' => 'Alguns gráficos dependem de dados que ainda não existem, como CDD aprovada ou empréstimos no período.'],
             ['titulo' => 'Modo demonstrativo', 'texto' => 'Sem o banco de dados, os relatórios aparecem como "Disponível só com o banco de dados".'],
         ],
         'exemplo' => '"Registros por classe CDD aprovada" está vazio porque nenhuma CDD foi aprovada ainda.',

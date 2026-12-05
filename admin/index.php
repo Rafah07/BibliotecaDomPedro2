@@ -24,19 +24,20 @@ $verEmprestimos = auth_pode('emprestimos.ver');
 $recentes = $verEmprestimos ? $dados['emprestimos_recentes'] : [];
 // Atalhos para as páginas que já funcionam, conforme o perfil de quem entrou.
 $acoes = array_values(array_filter([
-    auth_pode('emprestimos.registrar') ? ['titulo' => 'Novo empréstimo', 'descricao' => 'Emprestar um exemplar a um aluno cadastrado.', 'icone' => 'book-open-check', 'href' => 'novo-emprestimo'] : null,
-    auth_pode('emprestimos.registrar') ? ['titulo' => 'Registrar devolução', 'descricao' => 'Digitar o código BDP do exemplar e confirmar a devolução.', 'icone' => 'rotate-ccw', 'href' => 'devolucoes'] : null,
-    auth_pode('emprestimos.ver') ? ['titulo' => 'Consultar atrasos', 'descricao' => 'Empréstimos com o prazo vencido.', 'icone' => 'clock-alert', 'href' => 'atrasos'] : null,
-    auth_pode('emprestimos.ver') ? ['titulo' => 'Histórico de empréstimos', 'descricao' => 'Ativos, devolvidos e histórico completo.', 'icone' => 'history', 'href' => 'emprestimos'] : null,
-    auth_pode('livros.editar') ? ['titulo' => 'Cadastrar livro', 'descricao' => 'Adicionar uma nova obra ao acervo.', 'icone' => 'book-plus', 'href' => 'cadastrar-livro'] : null,
-    ['titulo' => 'Consultar acervo', 'descricao' => 'Pesquisar livros por título, autor ou ISBN.', 'icone' => 'library-big', 'href' => 'acervo'],
-    auth_pode('relatorios.ver') && !$demo ? ['titulo' => 'Relatórios', 'descricao' => 'Estatísticas, gráficos e exportação em PDF, CSV e XLSX.', 'icone' => 'chart-column', 'href' => 'relatorios'] : null,
-    ['titulo' => 'Classificação CDD', 'descricao' => 'Pesquisar, sugerir e aprovar classificações.', 'icone' => 'list-tree', 'href' => 'classificacao'],
-    auth_pode('importacao.ver') ? ['titulo' => 'Importações', 'descricao' => 'Revisar planilhas e pendências da importação.', 'icone' => 'file-spreadsheet', 'href' => 'historico-importacoes'] : null,
-    auth_pode('usuarios.gerenciar') ? ['titulo' => 'Administradores', 'descricao' => 'Gerenciar as contas de acesso ao painel.', 'icone' => 'users', 'href' => 'administradores'] : null,
-    ['titulo' => 'Meu perfil', 'descricao' => 'Ver seus dados e trocar a senha.', 'icone' => 'user-round', 'href' => 'perfil'],
+    auth_pode('emprestimos.registrar') ? ['titulo' => 'Novo empréstimo', 'descricao' => 'Pesquisar o aluno e o livro e emprestar.', 'icone' => 'book-open-check', 'href' => 'novo-emprestimo'] : null,
+    auth_pode('emprestimos.registrar') ? ['titulo' => 'Registrar devolução', 'descricao' => 'Digitar o código BDP do livro devolvido.', 'icone' => 'rotate-ccw', 'href' => 'devolucoes'] : null,
+    ['titulo' => 'Pesquisar no acervo', 'descricao' => 'Obras e exemplares por título, autor, ISBN ou código BDP.', 'icone' => 'library-big', 'href' => 'acervo'],
+    auth_pode('exemplares.gerenciar') && !$demo ? ['titulo' => 'Cadastrar exemplar', 'descricao' => 'Um livro físico, com código novo ou o que já está no livro.', 'icone' => 'book-plus', 'href' => 'cadastrar-exemplar'] : null,
+    auth_pode('livros.editar') ? ['titulo' => 'Cadastrar obra', 'descricao' => 'Uma obra nova no acervo (já fica conferida).', 'icone' => 'book-marked', 'href' => 'cadastrar-livro'] : null,
+    auth_pode('livros.editar') && !$demo ? ['titulo' => 'Conferir obras', 'descricao' => 'Obras ainda não conferidas, uma de cada vez.', 'icone' => 'clipboard-check', 'href' => 'acervo?conferencia=nao_conferidas'] : null,
+    auth_pode('emprestimos.ver') ? ['titulo' => 'Atrasos', 'descricao' => 'Empréstimos com o prazo vencido.', 'icone' => 'clock-alert', 'href' => 'atrasos'] : null,
+    auth_pode('alunos.ver') ? ['titulo' => 'Alunos', 'descricao' => 'Cadastro e histórico dos alunos.', 'icone' => 'graduation-cap', 'href' => 'alunos'] : null,
+    auth_pode('relatorios.ver') && !$demo ? ['titulo' => 'Relatórios', 'descricao' => 'Acervo e circulação, com exportação.', 'icone' => 'chart-column', 'href' => 'relatorios'] : null,
+    ['titulo' => 'Manual e ajuda', 'descricao' => 'Passo a passo das tarefas do dia a dia.', 'icone' => 'circle-help', 'href' => 'ajuda'],
 ]));
-$inventario = $dados['inventario'];
+
+$conf = $dados['conferencia'];
+$pctConf = $conf['total'] > 0 ? $conf['conferidas'] / $conf['total'] * 100 : 0;
 
 function numero_br(float $valor, int $casas = 0): string
 {
@@ -59,8 +60,6 @@ $situacoes = [
     'pendente' => ['label' => 'Pendente', 'tom' => 'red'],
 ];
 
-$conferidos = $inventario['encontrados'] + $inventario['divergencias'];
-$pct = fn (int $parte): float => $inventario['esperado'] > 0 ? $parte / $inventario['esperado'] * 100 : 0;
 
 // Data atual em português (o JavaScript atualiza com a data do navegador).
 $meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -74,21 +73,21 @@ $dadosGraficos = [
     'categorias' => $dados['categorias'],
 ];
 
-admin_page_start('dashboard', 'Dashboard', 'Painel Administrativo', 'Visão geral da Biblioteca Dom Pedro II');
+admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
 ?>
 
 <?php if ($ajudaLink = ajuda_link_contextual()): ?><div class="adm-context-bar adm-context-bar--solo"><?= $ajudaLink ?></div><?php endif; ?>
 <section class="adm-welcome">
     <div>
-        <h1>Visão geral da biblioteca</h1>
-        <p>Acompanhe o acervo, os empréstimos e as principais atividades da Biblioteca Dom Pedro II.</p>
+        <h1>Início</h1>
+        <p>O acervo e os empréstimos da Biblioteca Dom Pedro II em números, com os atalhos do dia a dia.</p>
     </div>
     <div class="adm-welcome__aside">
         <span class="adm-date"><?= icon('calendar') ?> <time data-today datetime="<?= $hoje->format('Y-m-d') ?>"><?= htmlspecialchars($dataExtenso) ?></time></span>
         <?php if (auth_pode('emprestimos.registrar') && !$demo): ?>
             <a class="adm-button adm-button--primary" href="<?= e(admin_url('novo-emprestimo')) ?>"><?= icon('plus') ?> Novo empréstimo</a>
         <?php elseif (auth_pode('livros.editar')): ?>
-            <a class="adm-button adm-button--primary" href="<?= e(admin_url('cadastrar-livro')) ?>"><?= icon('plus') ?> Cadastrar livro</a>
+            <a class="adm-button adm-button--primary" href="<?= e(admin_url('cadastrar-livro')) ?>"><?= icon('plus') ?> Cadastrar obra</a>
         <?php endif; ?>
     </div>
 </section>
@@ -336,39 +335,28 @@ admin_page_start('dashboard', 'Dashboard', 'Painel Administrativo', 'Visão gera
             </ul>
         </section>
 
-        <section class="adm-card adm-panel adm-inventory" aria-labelledby="titulo-inventario">
+        <section class="adm-card adm-panel adm-inventory" aria-labelledby="titulo-conferencia">
             <div class="adm-panel__header">
                 <div>
-                    <h2 id="titulo-inventario">Inventário do acervo</h2>
-                    <p>Acompanhamento da conferência física dos livros</p>
+                    <h2 id="titulo-conferencia">Conferência das obras</h2>
+                    <p>Acompanhamento secundário: obras não conferidas funcionam normalmente.</p>
                 </div>
             </div>
-
             <div class="adm-inventory__progress">
                 <div class="adm-inventory__label">
-                    <span>Exemplares já conferidos</span>
-                    <strong><?= numero_br($pct($conferidos), 1) ?>%</strong>
+                    <span>Obras conferidas</span>
+                    <strong><?= numero_br($pctConf, 1) ?>%</strong>
                 </div>
-                <div class="adm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="<?= (int)$inventario['esperado'] ?>" aria-valuenow="<?= (int)$conferidos ?>" aria-valuetext="<?= numero_br($conferidos) ?> de <?= numero_br($inventario['esperado']) ?> exemplares conferidos">
-                    <span class="adm-progress__bar adm-progress__bar--ok" style="width: <?= round($pct($inventario['encontrados']), 2) ?>%"></span>
-                    <span class="adm-progress__bar adm-progress__bar--warn" style="width: <?= round($pct($inventario['divergencias']), 2) ?>%"></span>
+                <div class="adm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="<?= (int)$conf['total'] ?>" aria-valuenow="<?= (int)$conf['conferidas'] ?>" aria-valuetext="<?= numero_br($conf['conferidas']) ?> de <?= numero_br($conf['total']) ?> obras conferidas">
+                    <span class="adm-progress__bar adm-progress__bar--ok" style="width: <?= round($pctConf, 2) ?>%"></span>
                 </div>
-                <p class="adm-inventory__caption"><?= numero_br($conferidos) ?> de <?= numero_br($inventario['esperado']) ?> exemplares esperados já passaram pela conferência física (encontrados + divergências).</p>
+                <p class="adm-inventory__caption"><?= numero_br($conf['conferidas']) ?> de <?= numero_br($conf['total']) ?> obras ativas já foram conferidas.</p>
             </div>
-
-            <dl class="adm-inventory__stats">
-                <div><dt>Total esperado</dt><dd><?= numero_br($inventario['esperado']) ?></dd></div>
-                <div><dt><span class="adm-dot adm-dot--ok"></span>Encontrados</dt><dd><?= numero_br($inventario['encontrados']) ?></dd></div>
-                <div><dt><span class="adm-dot adm-dot--muted"></span>Pendentes de conferência</dt><dd><?= numero_br($inventario['pendentes']) ?></dd></div>
-                <div><dt><span class="adm-dot adm-dot--warn"></span>Divergências</dt><dd><?= numero_br($inventario['divergencias']) ?></dd></div>
-            </dl>
-
-            <p class="adm-inventory__message"><?= icon('info') ?> <?= $dados['demo'] ? 'Continue a conferência física para validar os exemplares existentes na biblioteca.' : (isset($inventario['titulo']) ? 'Inventário em andamento: ' . htmlspecialchars($inventario['titulo']) . '.' : 'Nenhum inventário em andamento. Os números mostram os exemplares que já passaram por alguma conferência.') ?></p>
-            <a class="adm-button adm-button--primary adm-button--block" href="<?= htmlspecialchars(admin_url('inventario')) ?>"><?= icon('clipboard-check') ?> Continuar inventário</a>
+            <?php if (auth_pode('livros.editar') && $conf['total'] > $conf['conferidas']): ?>
+                <a class="adm-button adm-button--primary adm-button--block" href="<?= e(admin_url_filtros(admin_url('acervo'), ['conferencia' => 'nao_conferidas'])) ?>"><?= icon('clipboard-check') ?> Conferir obras pendentes</a>
+            <?php endif; ?>
             <?php if (!empty($dados['organizacao'])): $org = $dados['organizacao']; $semLocal = max(0, $org['total'] - $org['com_localizacao']); ?>
-                <p class="adm-inventory__message adm-inventory__message--org"><?= icon('columns-3') ?> <span>Organização física: <strong><?= numero_br($org['com_localizacao']) ?></strong> exemplar(es) com localização definida
-                    (<?= numero_br($org['total'] > 0 ? $org['com_localizacao'] / $org['total'] * 100 : 0, 1) ?>%), <?= numero_br($semLocal) ?> sem localização, <?= numero_br($org['estantes']) ?> estante(s) ativa(s).</span></p>
-                <a class="adm-button adm-button--ghost adm-button--block" href="<?= htmlspecialchars(admin_url('organizacao-fisica')) ?>"><?= icon('columns-3') ?> Organização Física</a>
+                <p class="adm-inventory__message adm-inventory__message--org"><?= icon('columns-3') ?> <span>Estantes: <strong><?= numero_br($org['com_localizacao']) ?></strong> exemplar(es) com estante definida, <?= numero_br($semLocal) ?> sem estante (opcional).</span></p>
             <?php endif; ?>
         </section>
     </aside>

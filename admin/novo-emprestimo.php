@@ -94,7 +94,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
 <section class="adm-page-head">
     <div>
         <h1>Novo empréstimo</h1>
-        <p>Escolha o aluno, depois o exemplar físico, confira o resumo e confirme.</p>
+        <p>Pesquise o aluno (nome, e-mail, turma ou matrícula), depois o livro (código BDP ou título) e confirme. Livro sem cadastro? Cadastre na hora: o aluno continua escolhido.</p>
     </div>
     <div class="adm-page-head__actions">
         <a class="adm-button adm-button--ghost" href="<?= e(admin_url('emprestimos')) ?>"><?= icon('arrow-left') ?> Voltar aos empréstimos</a>
@@ -135,7 +135,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
             <label class="adm-field-search adm-toolbar__q">
                 <?= icon('search') ?>
                 <span class="adm-visually-hidden">Pesquisar aluno</span>
-                <input type="search" name="qa" value="<?= e($qa) ?>" placeholder="Matrícula, nome ou e-mail do aluno..." autocomplete="off" autofocus>
+                <input type="search" name="qa" value="<?= e($qa) ?>" placeholder="Nome, e-mail, turma ou matrícula do aluno..." autocomplete="off" autofocus>
             </label>
             <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> <span>Pesquisar</span></button>
         </form>
@@ -207,7 +207,8 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
         <?php if ($codigoInvalido): ?>
             <?= admin_aviso('erro', 'Código incompleto.', CodigoBdp::mensagemInvalido($qe)) ?>
         <?php elseif ($codigoInexistente): ?>
-            <?= admin_aviso('erro', 'O código ' . $codigoInexistente . ' não existe.', 'Nenhum exemplar tem este código. Confira se ele foi digitado exatamente como está na etiqueta, ou pesquise pelo título.') ?>
+            <?= admin_aviso('erro', 'O código ' . $codigoInexistente . ' não existe.', 'Nenhum exemplar tem este código. Confira a digitação, pesquise pelo título ou cadastre o exemplar com este código (o aluno continua escolhido).') ?>
+            <?php if (auth_pode('exemplares.gerenciar')): ?><p><a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url_filtros(admin_url('cadastrar-exemplar'), ['aluno' => $aluno['id'], 'codigo' => $codigoInexistente])) ?>"><?= icon('book-plus') ?> Cadastrar exemplar com o código <?= e($codigoInexistente) ?></a></p><?php endif; ?>
         <?php endif; ?>
         <?php if ($exemplares !== null): ?>
             <?php if ($exemplares['disponiveis']): ?>
@@ -233,7 +234,8 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
                                 <strong><?= e($l['titulo']) ?></strong>
                                 <small><?= $l['autores'] ? e($l['autores']) : 'Autor não informado' ?><?= $l['isbn'] ? ' · ISBN ' . e($l['isbn']) : '' ?></small>
                                 <?php if ($l['total_exemplares'] === 0): ?>
-                                    <small class="adm-text-warn">Nenhum exemplar físico identificado. <?= $l['origem_cadastro'] === 'planilha' ? 'Este livro veio das planilhas antigas e ainda não passou pelo inventário físico.' : 'Cadastre o exemplar no inventário antes de emprestar.' ?></small>
+                                    <small class="adm-text-warn">Nenhum exemplar cadastrado para esta obra.</small>
+                                    <?php if (auth_pode('exemplares.gerenciar')): ?><a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url_filtros(admin_url('cadastrar-exemplar'), ['livro' => $l['id'], 'aluno' => $aluno['id']])) ?>"><?= icon('book-plus') ?> Cadastrar exemplar agora</a><?php endif; ?>
                                 <?php else: ?>
                                     <small class="adm-text-warn">
                                         <?php if ($l['exemplar_procurado']): ?>
@@ -242,6 +244,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
                                             <?= e(implode(', ', array_map(fn ($s, $n) => $n . ' ' . mb_strtolower(emprestimos_situacao_exemplar($s)), array_keys($l['situacoes']), $l['situacoes']))) ?>. Nenhum disponível agora.
                                         <?php endif; ?>
                                     </small>
+                                    <?php if (auth_pode('exemplares.gerenciar') && !$l['exemplar_procurado']): ?><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url_filtros(admin_url('cadastrar-exemplar'), ['livro' => $l['id'], 'aluno' => $aluno['id']])) ?>"><?= icon('book-plus') ?> O livro está aqui? Cadastrar exemplar</a><?php endif; ?>
                                 <?php endif; ?>
                             </div>
                         </li>
@@ -253,6 +256,9 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
                     <?= icon('triangle-alert') ?>
                     <div><strong>Nenhum livro ou exemplar encontrado.</strong><p>Confira o título, o ISBN ou o código do exemplar.</p></div>
                 </div>
+                <?php if (auth_pode('exemplares.gerenciar')): ?>
+                    <p><a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url_filtros(admin_url('cadastrar-exemplar'), ['aluno' => $aluno['id'], 'q' => $codigoInexistente ? '' : $qe])) ?>"><?= icon('book-plus') ?> Livro em mãos sem cadastro? Cadastrar agora</a></p>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($exemplares['mais']): ?><p class="adm-field__hint">Há mais livros com esse termo. Refine a pesquisa.</p><?php endif; ?>
         <?php endif; ?>
@@ -296,10 +302,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
                 <span class="adm-field__label">Observação <span class="adm-optional">(opcional)</span></span>
                 <textarea class="adm-textarea" name="observacao" rows="2" maxlength="500" placeholder="Ex.: capa com marca de uso"><?= e($observacao) ?></textarea>
             </label>
-            <label class="adm-check-confirm">
-                <input type="checkbox" name="confirmar" value="1" required>
-                <span>Conferi o aluno, o livro e o código do exemplar.</span>
-            </label>
+            <input type="hidden" name="confirmar" value="1">
             <button type="submit" class="adm-button adm-button--primary adm-button--block"><?= icon('book-open-check') ?> Confirmar empréstimo</button>
         </form>
     <?php elseif ($passo === 3): ?>

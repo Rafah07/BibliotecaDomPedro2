@@ -248,7 +248,8 @@ confere('valores do painel: 30 minutos e 3 tentativas', auth_inatividade_minutos
 $descritas = array_merge(...array_values(array_map('array_keys', AUTH_PERMISSOES_DESCRICOES)));
 $usadas = array_unique(array_merge(...array_values(AUTH_PERMISSOES)));
 confere('toda permissão dos perfis tem descrição (e nenhuma descrição sobra)', !array_diff($usadas, $descritas) && !array_diff($descritas, $usadas), implode(', ', array_merge(array_diff($usadas, $descritas), array_diff($descritas, $usadas))));
-confere('único perfil (migração 200): sistema.manutencao e configuracoes.editar valem para o Administrador', array_keys(AUTH_PERMISSOES) === ['administrador']
+confere('dois níveis (migração 270): sistema.manutencao e configuracoes.editar só para o Administrador', array_keys(AUTH_PERMISSOES) === ['administrador', 'bibliotecaria']
+    && !in_array('sistema.manutencao', AUTH_PERMISSOES['bibliotecaria'], true) && !in_array('configuracoes.editar', AUTH_PERMISSOES['bibliotecaria'], true)
     && in_array('sistema.manutencao', AUTH_PERMISSOES['administrador'], true) && in_array('configuracoes.editar', AUTH_PERMISSOES['administrador'], true));
 
 // ---------------------------------------------------------------
@@ -367,10 +368,10 @@ foreach (['administrador' => 'admin@teste.br', 'bibliotecaria' => 'bib@teste.br'
     $nav[$perfil] = new Navegador($base);
     $nav[$perfil]->entrar($email, $senhaPadrao);
 }
-// Único perfil (migração 200): contas antigas com outro perfil gravado entram como administradoras.
+// Migração 270: "auxiliar" e "consulta" antigos entram como Administrador; "Bibliotecária" é o nível operacional.
 $esperado = [
     'configuracoes.php' => ['administrador' => 200, 'bibliotecaria' => 200, 'auxiliar' => 200, 'consulta' => 200],
-    'manutencao.php' => ['administrador' => 200, 'bibliotecaria' => 200, 'auxiliar' => 200, 'consulta' => 200],
+    'manutencao.php' => ['administrador' => 200, 'bibliotecaria' => 403, 'auxiliar' => 200, 'consulta' => 200],
     'permissoes.php' => ['administrador' => 404, 'bibliotecaria' => 404, 'auxiliar' => 404, 'consulta' => 404],   // página removida
 ];
 foreach ($esperado as $pagina => $porPerfil) {
@@ -386,23 +387,28 @@ confere('administrador vê as configurações técnicas, sem a senha do banco', 
     && (bool)preg_match('#DB_PASSWORD</td>\s*<td[^>]*>(definida \(oculta\)|não definida)</td>#', $html));
 confere('página mostra a origem do valor em uso (.env e padrão)', str_contains($html, 'Definido no .env') && str_contains($html, 'Padrão do sistema'));
 [, $htmlBib] = $nav['bibliotecaria']->ir('admin/configuracoes.php');
-confere('conta antiga "bibliotecária" vê as configurações técnicas, sem a senha do banco', str_contains($htmlBib, 'Configurações técnicas') && !str_contains($htmlBib, (string)getenv('DB_PASSWORD') ?: 'senha-inexistente-no-html'));
-confere('segurança e manutenção editáveis (campos habilitados)', !preg_match('/name="LOGIN_MAX_TENTATIVAS"[^>]*disabled/', $htmlBib) && !preg_match('/name="SITE_MANUTENCAO"[^>]*disabled/', $htmlBib));
+confere('nível "Bibliotecária" vê as configurações sem a senha do banco', !str_contains($htmlBib, (string)getenv('DB_PASSWORD') ?: 'senha-inexistente-no-html'));
+confere('nível "Bibliotecária": campos de segurança e manutenção só para leitura', (bool)preg_match('/name="LOGIN_MAX_TENTATIVAS"[^>]*disabled/', $htmlBib));
+$tb = $nav['bibliotecaria']->csrf('admin/configuracoes.php');
+[$s] = $nav['bibliotecaria']->ir('admin/configuracoes.php', ['csrf' => $tb, 'EMPRESTIMO_PRAZO_DIAS' => '22']);
+confere('nível "Bibliotecária": gravar configurações é recusado no servidor (403)', $s === 403 && $num("SELECT COUNT(*) FROM configuracoes_sistema WHERE chave = 'EMPRESTIMO_PRAZO_DIAS'") === 0);
+[, $htmlAdm] = $nav['administrador']->ir('admin/configuracoes.php');
+confere('segurança e manutenção editáveis pelo Administrador (campos habilitados)', !preg_match('/name="LOGIN_MAX_TENTATIVAS"[^>]*disabled/', $htmlAdm) && !preg_match('/name="SITE_MANUTENCAO"[^>]*disabled/', $htmlAdm));
 confere('menu: Configurações aparece para todas as contas e "Perfis e permissões" não existe mais', str_contains($nav['consulta']->ir('admin/index.php')[1], 'configuracoes.php') && !str_contains($htmlBib, 'permissoes.php'));
-confere('Configurações tem atalho para Administradores', str_contains($htmlBib, 'administradores.php'));
+confere('Configurações tem atalho para Administradores', str_contains($htmlAdm, 'administradores.php'));
 
-$t = $nav['bibliotecaria']->csrf('admin/configuracoes.php');
-[$s] = $nav['bibliotecaria']->ir('admin/configuracoes.php', ['EMPRESTIMO_PRAZO_DIAS' => '21']);
+$t = $nav['administrador']->csrf('admin/configuracoes.php');
+[$s] = $nav['administrador']->ir('admin/configuracoes.php', ['EMPRESTIMO_PRAZO_DIAS' => '21']);
 confere('POST sem CSRF é recusado (419) e nada é gravado', $s === 419 && $num("SELECT COUNT(*) FROM configuracoes_sistema WHERE chave = 'EMPRESTIMO_PRAZO_DIAS'") === 0);
-[$s, $html] = $nav['bibliotecaria']->ir('admin/configuracoes.php', ['csrf' => $t, 'EMPRESTIMO_PRAZO_DIAS' => '400']);
+[$s, $html] = $nav['administrador']->ir('admin/configuracoes.php', ['csrf' => $t, 'EMPRESTIMO_PRAZO_DIAS' => '400']);
 confere('valor inválido: mostra o erro e não grava', $s === 200 && str_contains($html, 'Confira os campos') && $num("SELECT COUNT(*) FROM configuracoes_sistema WHERE chave = 'EMPRESTIMO_PRAZO_DIAS'") === 0);
-[$s, , $loc] = $nav['bibliotecaria']->ir('admin/configuracoes.php', ['csrf' => $t, 'EMPRESTIMO_PRAZO_DIAS' => '21']);
+[$s, , $loc] = $nav['administrador']->ir('admin/configuracoes.php', ['csrf' => $t, 'EMPRESTIMO_PRAZO_DIAS' => '21']);
 confere('salva o prazo e não mexe no que não foi enviado', $s === 303
     && $num("SELECT COUNT(*) FROM configuracoes_sistema WHERE chave = 'EMPRESTIMO_PRAZO_DIAS' AND valor = '21'") === 1
     && $num("SELECT COUNT(*) FROM configuracoes_sistema WHERE chave IN ('SITE_MANUTENCAO','LOGIN_MAX_TENTATIVAS')") === 0);
-confere('alteração registrada nas ações administrativas (sem valores pessoais)', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'configuracao.editar' AND usuario_id = ?", [$contas['bibliotecaria']]) === 1);
-[, $html] = $nav['bibliotecaria']->ir('admin/configuracoes.php');
-confere('depois de salvar: mensagem de sucesso, valor em uso e histórico com o nome de quem alterou', str_contains($html, 'Configurações salvas') && str_contains($html, 'Prazo padrão: 21 dia(s)') && str_contains($html, 'Bia Bibliotecária Teste'));
+confere('alteração registrada nas ações administrativas (sem valores pessoais)', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'configuracao.editar' AND usuario_id = ?", [$contas['administrador']]) === 1);
+[, $html] = $nav['administrador']->ir('admin/configuracoes.php');
+confere('depois de salvar: mensagem de sucesso, valor em uso e histórico com o nome de quem alterou', str_contains($html, 'Configurações salvas') && str_contains($html, 'Prazo padrão: 21 dia(s)') && str_contains($html, 'Ana Admin Teste'));
 [, $html] = $nav['bibliotecaria']->ir('admin/novo-emprestimo.php?aluno=' . $alunos['CFG-002']);
 confere('novo empréstimo avisa já na escolha do aluno que ele tem livro atrasado', str_contains($html, 'devolução atrasada') && $semErro($html));
 

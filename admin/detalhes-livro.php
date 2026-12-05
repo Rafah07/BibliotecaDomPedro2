@@ -4,15 +4,19 @@ require_once __DIR__ . '/includes/livros.php';
 
 acervo_escopo_livro((int)($_GET['id'] ?? 0)); // só esta obra é lida do banco (desempenho)
 $livro = acervo_livro((int)($_GET['id'] ?? 0));
+// Obra arquivada: abre a tela de restauração (nada é apagado).
+if (!$livro && livros_persistem() && ($arq = livros_repo()->buscar((int)($_GET['id'] ?? 0))) && $arq['arquivado_em'] !== null) {
+    admin_redirecionar(admin_url('arquivar-livro') . '?id=' . (int)$arq['id']);
+}
 
-admin_page_start('acervo', $livro ? $livro['titulo'] : 'Livro não encontrado', 'Acervo', 'Livros, exemplares e categorias da biblioteca', ['assets/css/acervo.css?v=20261115mob', 'assets/css/classificacao.css?v=20261115mob', 'assets/css/inventario.css?v=20261115mob']);
+admin_page_start('acervo', $livro ? $livro['titulo'] : 'Obra não encontrada', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(ACERVO_CSS, ['assets/css/classificacao.css?v=20261115mob']));
 
-echo acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Detalhes']]);
+echo acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', acervo_voltar_url()], ['Obra']]);
 
 if (!$livro): ?>
     <section class="adm-card adm-wip">
         <span class="adm-icon-box adm-icon-box--lg adm-tone--amber"><?= icon('book-x') ?></span>
-        <h1>Livro não encontrado</h1>
+        <h1>Obra não encontrada</h1>
         <p>O cadastro solicitado não existe ou foi arquivado.</p>
         <div class="adm-wip__actions">
             <a class="adm-button adm-button--primary" href="<?= htmlspecialchars(admin_url('acervo')) ?>"><?= icon('arrow-left') ?> Voltar ao acervo</a>
@@ -24,48 +28,52 @@ if (!$livro): ?>
 endif;
 
 $id = $livro['id'];
-$exemplares = acervo_exemplares($id);
+$persistir = livros_persistem();
+$obra = $persistir ? (livros_repo()->buscar($id) ?? []) : [];
+$exemplares = array_filter(acervo_exemplares($id), fn ($ex) => empty($ex['arquivado_em']));
+$exemplaresArquivados = array_filter(acervo_exemplares($id), fn ($ex) => !empty($ex['arquivado_em']));
 $movimentacoes = acervo_movimentacoes($id);
-$conferencias = acervo_conferencias($id);
 $situacoes = $livro['exemplares_por_situacao'];
 $emprestados = $situacoes['emprestado'] ?? 0;
-$manutencao = $situacoes['manutencao'] ?? 0;
-$outras = $livro['total_exemplares'] - $livro['disponiveis'] - $emprestados - $manutencao;
+$indisponiveis = $livro['total_exemplares'] - $livro['disponiveis'] - $emprestados;
 $planilha = $livro['planilha'];
-$qtdPlanilha = $planilha && $planilha['quantidade_informada'] !== null ? (int)$planilha['quantidade_informada'] : null;
-$precisaConferir = in_array($livro['status_validacao'], ['aguardando_conferencia', 'com_divergencia'], true);
-$persistir = livros_persistem();
-// Linhas das planilhas que originaram o cadastro, com os valores exatamente como vieram.
+// Linhas das planilhas que originaram o cadastro, com os valores exatamente como vieram (só referência).
 $origem = $persistir && $planilha ? livros_repo()->origemImportacao($id) : [];
-// Gestão permanente (migração 190): histórico bibliográfico, edição simultânea e unificação.
 $historicoObra = [];
 $editandoAgora = [];
 $unificacoes = [];
 $unificadoEm = null;
 if ($persistir) {
     try {
-        $historicoObra = (new Biblioteca\Services\ObraVerificacaoService(db()))->historico($id, 50);
+        $historicoObra = obras_servico()->historico($id, 100);
         $editandoAgora = (new Biblioteca\Services\ObraEdicaoService(db()))->outros($id, (int)(auth_usuario()['id'] ?? 0));
         $unificacoes = db_query('SELECT u.*, a.nome AS administrador_nome, lm.titulo AS mantido_titulo FROM obra_unificacoes u
                                  JOIN livros lm ON lm.id = u.livro_mantido_id LEFT JOIN administradores a ON a.id = u.administrador_id
                                  WHERE u.livro_mantido_id = ? OR u.livro_unificado_id = ? ORDER BY u.id DESC', [$id, $id])->fetchAll();
-        $unificadoEm = db_query('SELECT unificado_em_id FROM livros WHERE id = ?', [$id])->fetchColumn() ?: null;
+        $unificadoEm = $obra['unificado_em_id'] ?? null;
     } catch (PDOException) {
-        // Antes da migração 190: a página continua sem essas seções.
     }
 }
+$nomeAdmin = function ($adminId): string {
+    return $adminId ? (string)(db_query('SELECT nome FROM administradores WHERE id = ?', [(int)$adminId])->fetchColumn() ?: '') : '';
+};
 
-// Os três números ficam separados: quantidade da planilha (referência), exemplares físicos e disponíveis.
-$podeCadastrarExemplar = $persistir && auth_pode('exemplares.gerenciar') && empty($livro['arquivado_em']);
+$podeEditar = $persistir && auth_pode('livros.editar');
+$podeCadastrarExemplar = $persistir && auth_pode('exemplares.gerenciar');
 $podeEtiquetas = $persistir && auth_pode('etiquetas.gerar') && $exemplares;
+$disp = obra_disponibilidade((int)$livro['total_exemplares'], (int)$livro['disponiveis'], (int)$emprestados);
 $kpis = [
-    ...($persistir ? [['titulo' => 'Quantidade na planilha', 'valor' => $qtdPlanilha ?? '—', 'icone' => 'file-spreadsheet', 'tom' => 'muted', 'dica' => 'Valor histórico das planilhas: só referência, não gera exemplares']] : []),
-    ['titulo' => 'Exemplares identificados', 'valor' => $livro['total_exemplares'], 'icone' => 'book-copy', 'tom' => 'blue'],
+    ['titulo' => 'Exemplares', 'valor' => $livro['total_exemplares'], 'icone' => 'book-copy', 'tom' => 'blue'],
     ['titulo' => 'Disponíveis', 'valor' => $livro['disponiveis'], 'icone' => 'circle-check', 'tom' => 'green'],
     ['titulo' => 'Emprestados', 'valor' => $emprestados, 'icone' => 'book-open-check', 'tom' => 'indigo'],
-    ['titulo' => 'Em manutenção', 'valor' => $manutencao, 'icone' => 'wrench', 'tom' => 'amber'],
-    ['titulo' => 'Outras situações', 'valor' => $outras, 'icone' => 'circle-alert', 'tom' => 'red', 'dica' => 'Extraviados, baixados ou aguardando identificação'],
+    ['titulo' => 'Indisponíveis', 'valor' => $indisponiveis, 'icone' => 'circle-alert', 'tom' => 'amber', 'dica' => 'Em manutenção, danificados, extraviados ou fora de circulação'],
 ];
+$voltarObra = admin_url('detalhes-livro') . '?id=' . $id;
+$formAcao = function (string $acao, string $rotulo, string $icone, string $classe = 'adm-button--ghost', string $extra = '') use ($id, $voltarObra): string {
+    return '<form method="post" action="' . e(admin_url('obra-acao')) . '" class="ag-form-inline">' . csrf_campo()
+        . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="acao" value="' . e($acao) . '"><input type="hidden" name="voltar" value="' . e($voltarObra) . '">'
+        . $extra . '<button type="submit" class="adm-button ' . $classe . ' adm-button--sm">' . icon($icone) . ' ' . e($rotulo) . '</button></form>';
+};
 $meta = [
     'Categoria' => implode(', ', $livro['categorias_nomes']),
     'ISBN' => $livro['isbn'],
@@ -84,8 +92,7 @@ $meta = [
     <div class="adm-book-hero__cover"><?= acervo_capa($livro, 'lg') ?></div>
     <div class="adm-book-hero__body">
         <div class="adm-book-hero__tags">
-            <?= acervo_badge_status($livro['status_validacao']) ?>
-            <?= acervo_badges_importacao($livro) ?>
+            <?= $persistir ? obra_badges($obra) : acervo_badge_status($livro['status_validacao']) ?>
             <?php if (!acervo_usa_mysql()): ?><span class="adm-demo-tag">Dados demonstrativos</span><?php endif; ?>
         </div>
         <h1><?= htmlspecialchars($livro['titulo']) ?></h1>
@@ -100,32 +107,78 @@ $meta = [
             <?php endforeach; ?>
         </dl>
         <div class="adm-book-hero__actions">
-            <?php if (auth_pode('livros.editar')): ?>
-                <a class="adm-button adm-button--primary" href="<?= e(admin_url('editar-livro') . '?id=' . $id) ?>"><?= icon('pencil') ?> Editar dados da obra</a>
-                <?php if ($persistir && empty($livro['arquivado_em'])): ?>
-                    <a class="adm-button adm-button--ghost" href="<?= e(admin_url('capa-livro') . '?id=' . $id) ?>"><?= icon('image') ?> Capa</a>
-                <?php endif; ?>
+            <?php if ($podeCadastrarExemplar): ?>
+                <a class="adm-button adm-button--primary" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . $id) ?>"><?= icon('book-plus') ?> Cadastrar exemplar</a>
+                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . $id . '&quantidade=2') ?>"><?= icon('book-copy') ?> Vários exemplares</a>
+            <?php elseif (!$persistir): ?>
+                <button type="button" class="adm-button adm-button--ghost" data-add-exemplares="<?= $id ?>"><?= icon('plus') ?> Adicionar exemplares</button>
             <?php endif; ?>
-            <?php if ($persistir && empty($livro['arquivado_em'])): ?>
+            <?php if (auth_pode('livros.editar')): ?>
+                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('editar-livro') . '?id=' . $id) ?>"><?= icon('pencil') ?> Editar dados</a>
+            <?php endif; ?>
+            <?php if ($persistir): ?>
+                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('capa-livro') . '?id=' . $id) ?>"><?= icon('image') ?> Capa</a>
                 <a class="adm-button adm-button--ghost" href="<?= e(url('biblioteca_php/livro.php?id=' . $id)) ?>" target="_blank" rel="noopener"><?= icon('external-link') ?> Ver no site</a>
             <?php endif; ?>
-            <?php if (!$persistir): ?>
-                <button type="button" class="adm-button adm-button--ghost" data-add-exemplares="<?= $id ?>"><?= icon('plus') ?> Adicionar exemplares</button>
-            <?php elseif ($podeCadastrarExemplar): ?>
-                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . $id) ?>"><?= icon('plus') ?> Registrar exemplar</a>
-                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('cadastrar-exemplar') . '?livro=' . $id . '&modo=varios') ?>"><?= icon('book-copy') ?> Registrar vários exemplares</a>
-            <?php endif; ?>
             <?php if ($podeEtiquetas): ?>
-                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('etiquetas') . '?origem=filtro&livro=' . $id) ?>"><?= icon('printer') ?> Imprimir etiquetas</a>
+                <a class="adm-button adm-button--ghost" href="<?= e(admin_url('etiquetas') . '?origem=filtro&livro=' . $id) ?>"><?= icon('printer') ?> Etiquetas</a>
             <?php endif; ?>
-            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('classificar-livro') . '?id=' . $id) ?>"><?= icon('list-tree') ?> Classificação CDD</a>
-            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('acervo')) ?>"><?= icon('arrow-left') ?> Voltar ao acervo</a>
-            <?php if ($persistir && auth_pode('livros.arquivar')): ?>
-                <a class="adm-button adm-button--ghost adm-button--danger-text" href="<?= e(admin_url('arquivar-livro') . '?id=' . $id) ?>"><?= icon('archive') ?> Arquivar</a>
-            <?php endif; ?>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('classificar-livro') . '?id=' . $id) ?>"><?= icon('list-tree') ?> CDD</a>
+            <a class="adm-button adm-button--ghost" href="<?= e(acervo_voltar_url()) ?>"><?= icon('arrow-left') ?> Voltar</a>
         </div>
     </div>
 </section>
+
+<?php if ($podeEditar): ?>
+<section class="adm-card adm-panel" aria-labelledby="titulo-situacao-obra">
+    <div class="adm-panel__header"><div><h2 id="titulo-situacao-obra">Situação da obra</h2>
+        <p>Conferência, localização e catálogo são independentes: mudar um não altera os outros nem os empréstimos.</p></div></div>
+    <div class="ag-situacao-grid">
+        <div class="ag-situacao-item">
+            <h3><?= icon('clipboard-check') ?> Conferência</h3>
+            <?php if (!empty($obra['dados_verificados_em'])): ?>
+                <p><strong>Conferida</strong> em <?= e(admin_data_hora($obra['dados_verificados_em'])) ?><?= ($n = $nomeAdmin($obra['dados_verificados_por'] ?? null)) ? ' por ' . e($n) : '' ?>.</p>
+                <div class="ag-acoes">
+                    <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('conferir-obra') . '?id=' . $id) ?>"><?= icon('pencil') ?> Conferir de novo</a>
+                    <?= $formAcao('retirar_conferencia', 'Voltar para não conferida', 'undo-2') ?>
+                </div>
+            <?php else: ?>
+                <p><strong>Não conferida.</strong> Abra a obra, compare com o livro em mãos e confirme.</p>
+                <div class="ag-acoes">
+                    <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('conferir-obra') . '?id=' . $id) ?>"><?= icon('clipboard-check') ?> Conferir obra</a>
+                    <?= $formAcao('conferir', 'Confirmar sem alterar', 'check') ?>
+                </div>
+            <?php endif; ?>
+        </div>
+        <div class="ag-situacao-item">
+            <h3><?= icon('map-pin') ?> Localização física</h3>
+            <?php if (!empty($obra['nao_localizada_em'])): ?>
+                <p><strong>Não localizada</strong> desde <?= e(admin_data_hora($obra['nao_localizada_em'])) ?><?= ($n = $nomeAdmin($obra['nao_localizada_por'] ?? null)) ? ' (' . e($n) . ')' : '' ?>.<?= !empty($obra['nao_localizada_obs']) ? '<br><small>' . e($obra['nao_localizada_obs']) . '</small>' : '' ?></p>
+                <div class="ag-acoes"><?= $formAcao('localizada', 'Restaurar localização', 'map-pin', 'adm-button--primary') ?></div>
+            <?php else: ?>
+                <p>Localizada. Se a obra não foi encontrada na biblioteca, marque abaixo: ela sai do catálogo público.</p>
+                <details class="ag-detalhes">
+                    <summary class="adm-button adm-button--ghost adm-button--sm"><?= icon('map-pin-off') ?> Marcar como não localizada</summary>
+                    <form method="post" action="<?= e(admin_url('obra-acao')) ?>" class="ag-form" style="margin-top:8px">
+                        <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="nao_localizada"><input type="hidden" name="voltar" value="<?= e($voltarObra) ?>">
+                        <label class="adm-field"><span class="adm-field__label">Observação (opcional)</span><input class="adm-input" name="observacao" maxlength="500" placeholder="Ex.: não encontrada na estante 3"></label>
+                        <button type="submit" class="adm-button adm-button--ghost adm-button--sm"><?= icon('map-pin-off') ?> Confirmar</button>
+                    </form>
+                </details>
+            <?php endif; ?>
+        </div>
+        <div class="ag-situacao-item">
+            <h3><?= icon('globe') ?> Catálogo público</h3>
+            <?php $noCatalogo = empty($obra['oculto_catalogo']) && empty($obra['nao_localizada_em']); ?>
+            <p><?= $noCatalogo ? '<strong>Aparece no catálogo</strong> como: ' . e(Biblioteca\Services\CatalogoService::rotuloDisponibilidade((int)$livro['total_exemplares'], (int)$livro['disponiveis'], (int)$emprestados)) . '.' : '<strong>Não aparece no catálogo</strong>' . (!empty($obra['oculto_catalogo']) ? ' (oculta' . (!empty($obra['oculto_motivo']) ? ': ' . e($obra['oculto_motivo']) : '') . ')' : ' (não localizada)') . '.' ?></p>
+            <div class="ag-acoes">
+                <?= !empty($obra['oculto_catalogo']) ? $formAcao('mostrar', 'Mostrar no catálogo', 'eye', 'adm-button--primary') : $formAcao('ocultar', 'Ocultar do catálogo', 'eye') ?>
+                <?php if (auth_pode('livros.arquivar')): ?><a class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text" href="<?= e(admin_url('arquivar-livro') . '?id=' . $id) ?>"><?= icon('archive') ?> Arquivar obra</a><?php endif; ?>
+            </div>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <?php if ($unificadoEm): ?>
     <?= admin_aviso('aviso', 'Este cadastro foi unificado em outra obra.', 'Os exemplares e as linhas da planilha passaram para a obra nº ' . (int)$unificadoEm . '. Este registro fica arquivado só como histórico.') ?>
@@ -136,28 +189,7 @@ $meta = [
         <p><?= e(Biblioteca\Services\ObraEdicaoService::aviso($editandoAgora, auth_pode('livros.editar'))) ?> A consulta e o registro de exemplares continuam normais.</p></div>
 <?php endif; ?>
 
-<?php if ($precisaConferir): ?>
-    <section class="adm-notice adm-notice--amber adm-notice--action" aria-labelledby="aviso-conferencia">
-        <?= icon('clipboard-check') ?>
-        <div class="adm-notice__content">
-            <strong id="aviso-conferencia">
-                <?= $livro['status_validacao'] === 'com_divergencia'
-                    ? 'A última conferência encontrou diferença entre o registro e o acervo físico.'
-                    : 'Este registro ainda precisa passar pela conferência física do acervo.' ?>
-            </strong>
-            <dl class="adm-notice__numbers">
-                <div><dt>Situação do cadastro</dt><dd><?= htmlspecialchars(ACERVO_STATUS[$livro['status_validacao']]['label']) ?></dd></div>
-                <div><dt>Quantidade informada na planilha</dt><dd><?= $qtdPlanilha ?? '—' ?></dd></div>
-                <div><dt>Exemplares identificados</dt><dd><?= $livro['total_exemplares'] ?></dd></div>
-                <div><dt>Disponíveis para empréstimo</dt><dd><?= $livro['disponiveis'] ?></dd></div>
-            </dl>
-            <p>A quantidade da planilha serve apenas como referência e não gera exemplares disponíveis. Os exemplares são criados durante a conferência física.</p>
-        </div>
-        <a class="adm-button adm-button--primary" href="<?= htmlspecialchars(admin_url('inventario')) ?>"><?= icon('clipboard-check') ?> Conferir no inventário</a>
-    </section>
-<?php endif; ?>
-
-<section class="adm-kpis<?= count($kpis) === 6 ? ' adm-kpis--6' : '' ?>" aria-label="Exemplares deste livro">
+<section class="adm-kpis" aria-label="Exemplares desta obra">
     <?php foreach ($kpis as $kpi): ?>
         <article class="adm-card adm-kpi"<?= isset($kpi['dica']) ? ' title="' . htmlspecialchars($kpi['dica']) . '"' : '' ?>>
             <span class="adm-icon-box adm-icon-box--sm adm-tone--<?= $kpi['tom'] ?>"><?= icon($kpi['icone']) ?></span>
@@ -174,9 +206,9 @@ $meta = [
 <section class="adm-card adm-panel" data-tabs>
     <div class="adm-tabs" role="tablist" aria-label="Informações do livro">
         <button type="button" role="tab" id="aba-informacoes" aria-controls="painel-informacoes" aria-selected="true" data-tab="informacoes"><?= icon('file-text') ?> Informações</button>
-        <button type="button" role="tab" id="aba-exemplares" aria-controls="painel-exemplares" aria-selected="false" tabindex="-1" data-tab="exemplares"><?= icon('book-copy') ?> Exemplares <span class="adm-tabs__count" data-exemplares-count><?= count($exemplares) ?></span></button>
-        <button type="button" role="tab" id="aba-movimentacoes" aria-controls="painel-movimentacoes" aria-selected="false" tabindex="-1" data-tab="movimentacoes"><?= icon('history') ?> Movimentações</button>
-        <button type="button" role="tab" id="aba-inventario" aria-controls="painel-inventario" aria-selected="false" tabindex="-1" data-tab="inventario"><?= icon('clipboard-check') ?> Inventário</button>
+        <button type="button" role="tab" id="aba-exemplares" aria-controls="painel-exemplares" aria-selected="false" tabindex="-1" data-tab="exemplares"><?= icon('book-copy') ?> Exemplares e códigos BDP <span class="adm-tabs__count" data-exemplares-count><?= count($exemplares) ?></span></button>
+        <button type="button" role="tab" id="aba-movimentacoes" aria-controls="painel-movimentacoes" aria-selected="false" tabindex="-1" data-tab="movimentacoes"><?= icon('arrow-right-left') ?> Movimentações dos exemplares</button>
+        <?php if ($persistir): ?><button type="button" role="tab" id="aba-historico" aria-controls="painel-historico" aria-selected="false" tabindex="-1" data-tab="historico"><?= icon('history') ?> Histórico da obra</button><?php endif; ?>
         <?php if ($origem): ?>
             <button type="button" role="tab" id="aba-origem" aria-controls="painel-origem" aria-selected="false" tabindex="-1" data-tab="origem"><?= icon('file-spreadsheet') ?> Origem da importação <span class="adm-tabs__count"><?= count($origem) ?></span></button>
         <?php endif; ?>
@@ -217,7 +249,7 @@ $meta = [
 
     <div class="adm-tabpanel" role="tabpanel" id="painel-exemplares" aria-labelledby="aba-exemplares" hidden>
         <div class="adm-tabpanel__header">
-            <p>Cada linha é uma unidade física com código próprio.<?= $persistir ? ' Os exemplares são registrados na conferência física (inventário).' : '' ?></p>
+            <p>Cada linha é um livro físico com o seu código BDP.<?php if ($exemplares): ?> <button type="button" class="adm-link" data-copiar-lista="#exemplares-obra"><?= icon('copy') ?> Copiar todos os códigos</button><?php endif; ?></p>
             <?php if (!$persistir): ?>
                 <button type="button" class="adm-button adm-button--primary adm-button--sm" data-add-exemplares="<?= $id ?>"><?= icon('plus') ?> Adicionar exemplares</button>
             <?php elseif ($podeCadastrarExemplar): ?>
@@ -233,7 +265,7 @@ $meta = [
                         <th scope="col">Localização</th>
                         <th scope="col">Conservação</th>
                         <th scope="col">Situação</th>
-                        <th scope="col">Última conferência</th>
+                        <th scope="col">Carimbo</th>
                         <th scope="col" class="adm-actions-col">Ações</th>
                     </tr>
                 </thead>
@@ -241,11 +273,11 @@ $meta = [
                     <?php foreach ($exemplares as $ex): ?>
                         <?php $url = admin_url('detalhes-exemplar') . '?codigo=' . rawurlencode($ex['codigo_individual']); ?>
                         <tr>
-                            <td class="adm-td-title"><a class="adm-code" href="<?= htmlspecialchars($url) ?>"><?= htmlspecialchars($ex['codigo_individual']) ?></a></td>
+                            <td class="adm-td-title"><a class="adm-code" data-codigo="<?= e($ex['codigo_individual']) ?>" href="<?= htmlspecialchars($url) ?>"><?= htmlspecialchars($ex['codigo_individual']) ?></a></td>
                             <td data-label="Localização"><?= htmlspecialchars(acervo_local_texto($ex['localizacao'])) ?></td>
                             <td data-label="Conservação"><?= acervo_badge_conservacao($ex['estado_conservacao']) ?></td>
                             <td data-label="Situação"><?= acervo_badge_situacao($ex['situacao']) ?></td>
-                            <td data-label="Última conferência" class="adm-table__muted"><?= $ex['conferido_em'] ? acervo_data($ex['conferido_em']) : '<span class="adm-missing">Não conferido</span>' ?></td>
+                            <td data-label="Carimbo" class="adm-table__muted"><?= ($ex['carimbo_status'] ?? '') === 'aguardando' ? 'Ainda não carimbado' : (($ex['carimbo_status'] ?? '') === 'carimbado' ? 'Carimbado' : '—') ?></td>
                             <td class="adm-actions-col"><a class="adm-button adm-button--ghost adm-button--sm" href="<?= htmlspecialchars($url) ?>"><?= icon('eye') ?> Ver</a></td>
                         </tr>
                     <?php endforeach; ?>
@@ -253,14 +285,27 @@ $meta = [
                         <td colspan="6">
                             <div class="adm-empty">
                                 <?= icon('book-copy') ?>
-                                <strong>Nenhum exemplar identificado</strong>
-                                <span><?= $qtdPlanilha !== null ? 'A planilha informa ' . $qtdPlanilha . ' unidades, mas nenhuma foi conferida fisicamente.' : ($planilha ? 'A planilha não informou quantidade. Os exemplares são identificados na conferência física.' : 'Cadastre as unidades físicas para que o livro possa ser emprestado.') ?></span>
+                                <strong>Nenhum exemplar cadastrado</strong>
+                                <span>Cadastre os livros físicos desta obra para que possam ser emprestados. No catálogo público ela aparece como "Consultar biblioteca".</span>
                             </div>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <?php if ($exemplaresArquivados): ?>
+            <details class="ag-detalhes" style="margin-top:12px">
+                <summary><?= icon('archive') ?> Exemplares arquivados (<?= count($exemplaresArquivados) ?>)</summary>
+                <ul class="ag-lista-simples">
+                    <?php foreach ($exemplaresArquivados as $ex): ?>
+                        <li><a class="adm-code" href="<?= e(admin_url('detalhes-exemplar') . '?codigo=' . rawurlencode($ex['codigo_individual'])) ?>"><?= e($ex['codigo_individual']) ?></a>
+                            <?php if ($podeCadastrarExemplar): ?>
+                                <form method="post" action="<?= e(admin_url('exemplares-acao')) ?>" class="ag-form-inline"><?= csrf_campo() ?><input type="hidden" name="acao" value="restaurar"><input type="hidden" name="ids[]" value="<?= (int)$ex['id'] ?>"><input type="hidden" name="voltar" value="<?= e($voltarObra) ?>"><button type="submit" class="adm-button adm-button--ghost adm-button--sm"><?= icon('archive-restore') ?> Restaurar</button></form>
+                            <?php endif; ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+        <?php endif; ?>
     </div>
 
     <div class="adm-tabpanel" role="tabpanel" id="painel-movimentacoes" aria-labelledby="aba-movimentacoes" hidden>
@@ -287,70 +332,50 @@ $meta = [
         <?php endif; ?>
     </div>
 
-    <div class="adm-tabpanel" role="tabpanel" id="painel-inventario" aria-labelledby="aba-inventario" hidden>
-        <div class="adm-info-grid">
-            <div>
-                <h3 class="adm-subtitle">Últimas conferências físicas</h3>
-                <?php if (!$conferencias): ?>
-                    <div class="adm-empty adm-empty--left">
-                        <?= icon('clipboard-check') ?>
-                        <strong>Ainda não conferido</strong>
-                        <span>Nenhuma conferência física foi registrada para este título.</span>
-                        <a class="adm-button adm-button--ghost adm-button--sm" href="<?= htmlspecialchars(admin_url('inventario')) ?>"><?= icon('clipboard-check') ?> Conferir no inventário</a>
-                    </div>
-                <?php else: ?>
-                    <ul class="adm-checks">
-                        <?php foreach ($conferencias as $c): ?>
-                            <?php $ok = $c['encontrados'] === $c['esperado']; ?>
-                            <li class="adm-check<?= $ok ? '' : ' adm-check--warn' ?>">
-                                <div class="adm-check__top">
-                                    <strong><?= acervo_data($c['data']) ?></strong>
-                                    <span class="adm-status adm-tone--<?= $ok ? 'green' : 'amber' ?>"><?= $ok ? 'Quantidade confere' : 'Divergência' ?></span>
-                                </div>
-                                <p>Esperados: <strong><?= $c['esperado'] ?></strong> · Encontrados: <strong><?= $c['encontrados'] ?></strong></p>
-                                <?php if ($c['observacao']): ?><p class="adm-table__muted"><?= htmlspecialchars($c['observacao']) ?></p><?php endif; ?>
-                                <small><?= htmlspecialchars($c['responsavel']) ?></small>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-            </div>
-            <div>
-                <h3 class="adm-subtitle">Registro da planilha</h3>
-                <?php if ($planilha): ?>
-                    <?php $semValor = '<span class="adm-missing">Não informado</span>'; ?>
-                    <dl class="adm-meta adm-meta--stack adm-meta--boxed">
-                        <div><dt>Origem</dt><dd><?= htmlspecialchars(ACERVO_ORIGENS[$livro['origem_cadastro']]) ?></dd></div>
-                        <div><dt>Arquivo</dt><dd>
-                            <?php if (!empty($planilha['importacao_id'])): ?>
-                                <a href="<?= htmlspecialchars(admin_url('detalhes-importacao') . '?id=' . (int)$planilha['importacao_id']) ?>"><?= htmlspecialchars($planilha['arquivo']) ?></a>
-                            <?php else: ?>
-                                <?= htmlspecialchars($planilha['arquivo']) ?>
+    <?php if ($persistir): ?>
+    <div class="adm-tabpanel" role="tabpanel" id="painel-historico" aria-labelledby="aba-historico" hidden>
+        <p class="adm-side-note"><?= icon('shield-check') ?> Tudo o que aconteceu com a obra: cadastro, correções (valor anterior e novo), conferência, localização, catálogo e arquivamento. Uma correção pode ser desfeita com "Restaurar dados anteriores": a restauração também fica registrada.</p>
+        <?php if (!$historicoObra): ?>
+            <p class="adm-field__hint">Nenhum registro ainda.</p>
+        <?php else: ?>
+            <?= admin_pesquisa_local('#historico-obra-lista', 'Campo, valor, responsável ou data...', 'Pesquisar no histórico da obra') ?>
+            <ol class="ag-historico" id="historico-obra-lista">
+                <?php foreach ($historicoObra as $h): ?>
+                    <li data-pesquisa-item>
+                        <div class="ag-historico__topo"><strong><?= e($h['descricao']) ?></strong><small><?= e(admin_data_hora($h['quando'])) ?> · <?= e((string)($h['quem'] ?? 'Sistema')) ?></small></div>
+                        <?php if ($h['alteracoes']): ?>
+                            <table class="adm-table adm-table--compact">
+                                <thead><tr><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
+                                <tbody>
+                                <?php foreach ($h['alteracoes'] as $campo => $par): ?>
+                                    <tr><td data-label="Campo"><?= e(Biblioteca\Services\ObraVerificacaoService::ROTULOS[$campo] ?? (string)$campo) ?></td>
+                                        <td data-label="Antes"><?= is_array($par) && ($par['antes'] ?? '') !== '' && $par['antes'] !== null ? e(mb_strimwidth((string)$par['antes'], 0, 160, '…')) : '<span class="adm-missing">vazio</span>' ?></td>
+                                        <td data-label="Depois"><?= is_array($par) && ($par['depois'] ?? '') !== '' && $par['depois'] !== null ? e(mb_strimwidth((string)$par['depois'], 0, 160, '…')) : '<span class="adm-missing">vazio</span>' ?></td></tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                            <?php if ($h['restauravel'] && $podeEditar): ?>
+                                <?= $formAcao('restaurar_dados', 'Restaurar dados anteriores', 'undo-2', 'adm-button--ghost', '<input type="hidden" name="historico_id" value="' . (int)$h['verificacao_id'] . '">') ?>
                             <?php endif; ?>
-                            (linha <?= (int)$planilha['linha'] ?><?= ($planilha['total_linhas'] ?? 1) > 1 ? ' e mais ' . ((int)$planilha['total_linhas'] - 1) . ' registro(s)' : '' ?>)
-                        </dd></div>
-                        <div><dt>Importado em</dt><dd><?= acervo_data($planilha['importado_em']) ?></dd></div>
-                        <?php if (array_key_exists('cdd_original', $planilha)): ?>
-                            <div><dt>CDD antiga</dt><dd class="adm-mono"><?= $planilha['cdd_original'] !== null && $planilha['cdd_original'] !== '' ? htmlspecialchars($planilha['cdd_original']) : $semValor ?></dd></div>
-                            <div><dt>Código do autor antigo</dt><dd class="adm-mono"><?= $planilha['codigo_autor_antigo'] ? htmlspecialchars($planilha['codigo_autor_antigo']) : $semValor ?></dd></div>
-                            <div><dt>Localização antiga</dt><dd><?= $planilha['localizacao_antiga'] ? htmlspecialchars($planilha['localizacao_antiga']) : $semValor ?></dd></div>
                         <?php endif; ?>
-                        <div><dt>Nova classificação</dt><dd><?= $livro['aguarda_reclassificacao'] ? 'Aguardando reclassificação CDD' : 'Classificação aprovada' ?></dd></div>
-                        <div><dt>Quantidade da planilha</dt><dd><?= $qtdPlanilha ?? $semValor ?></dd></div>
-                        <div><dt>Exemplares identificados</dt><dd><?= $livro['total_exemplares'] ?></dd></div>
-                        <div><dt>Situação da conferência</dt><dd><?= $livro['aguarda_inventario'] ? 'Aguardando inventário físico' : $livro['exemplares_conferidos'] . ' exemplar(es) conferido(s)' ?></dd></div>
-                    </dl>
-                    <p class="adm-side-note"><?= icon('info') ?> A quantidade da planilha é guardada separadamente e não se transforma em exemplares disponíveis.</p>
-                <?php else: ?>
-                    <p class="adm-missing">Este livro não veio de uma planilha importada.</p>
-                <?php endif; ?>
-            </div>
-        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        <?php endif; ?>
+        <?php if ($unificacoes): ?>
+            <h3 class="adm-subtitle">Unificações</h3>
+            <ul class="adm-versao-diff">
+                <?php foreach ($unificacoes as $u): $ux = json_decode((string)$u['exemplares'], true) ?: []; ?>
+                    <li><?= e(admin_data_hora($u['criado_em'])) ?> · <?= e((string)($u['administrador_nome'] ?? '')) ?>: obra nº <?= (int)$u['livro_unificado_id'] ?> unificada na nº <?= (int)$u['livro_mantido_id'] ?> (<?= count($ux) ?> exemplar(es)<?= $ux ? ': ' . e(implode(', ', array_column($ux, 'codigo'))) : '' ?>). Motivo: <?= e($u['motivo']) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
+    <?php endif; ?>
 
     <?php if ($origem): ?>
     <div class="adm-tabpanel" role="tabpanel" id="painel-origem" aria-labelledby="aba-origem" hidden>
-        <p class="adm-side-note"><?= icon('shield-check') ?> Valores exatamente como vieram da planilha. Eles são guardados à parte, não podem ser alterados e não mudam quando o cadastro do livro é editado.</p>
+        <p class="adm-side-note"><?= icon('shield-check') ?> Valores exatamente como vieram da planilha antiga, só como referência (a quantidade da planilha não é usada pelo sistema). Eles são guardados à parte, não podem ser alterados e não mudam quando o cadastro do livro é editado.</p>
         <?php foreach ($origem as $r): ?>
             <details class="adm-origem"<?= count($origem) === 1 ? ' open' : '' ?>>
                 <summary>
@@ -376,50 +401,10 @@ $meta = [
     <?php endif; ?>
 </section>
 
-<?php if ($persistir): ?>
-<section class="adm-card adm-panel" aria-labelledby="titulo-historico-obra" id="historico-obra">
-    <div class="adm-panel__header"><div><h2 id="titulo-historico-obra">Histórico dos dados bibliográficos</h2>
-        <p>Cada correção da obra: campo, valor anterior, novo valor, responsável e data. Vale para todos os exemplares desta obra; relatórios e planilhas BDP já emitidos guardam os dados da época.</p></div>
-        <?php if ($origem): ?><a class="adm-button adm-button--ghost adm-button--sm" href="#origem"><?= icon('file-spreadsheet') ?> Comparar com a planilha original</a><?php endif; ?></div>
-    <?php if (!$historicoObra): ?>
-        <p class="adm-field__hint">Nenhuma alteração registrada desde o cadastro.</p>
-    <?php else: ?>
-        <?= admin_pesquisa_local('#historico-obra-lista', 'Campo, valor, responsável ou data...', 'Pesquisar no histórico da obra') ?>
-        <div class="adm-table-wrap">
-            <table class="adm-table adm-table--compact" id="historico-obra-lista">
-                <thead><tr><th scope="col">Data</th><th scope="col">Responsável</th><th scope="col">O que aconteceu</th><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
-                <tbody>
-                <?php foreach ($historicoObra as $h): $alt = $h['alteracoes'] ?: [null => null]; $primeiro = true; foreach ($alt as $campo => $par): ?>
-                    <tr>
-                        <?php if ($primeiro): ?>
-                            <td data-label="Data" rowspan="<?= count($alt) ?>"><?= e(admin_data_hora($h['criado_em'])) ?></td>
-                            <td data-label="Responsável" rowspan="<?= count($alt) ?>"><?= e((string)($h['administrador_nome'] ?? 'Sistema')) ?></td>
-                            <td data-label="O que aconteceu" rowspan="<?= count($alt) ?>"><?= e(Biblioteca\Services\ObraVerificacaoService::descrever($h)) ?><?= $h['origem'] !== 'editar_livro' ? ' <small class="adm-table__muted">(' . e((string)$h['origem']) . ')</small>' : '' ?></td>
-                        <?php endif; $primeiro = false; ?>
-                        <td data-label="Campo"><?= $campo !== '' && $campo !== null ? e(Biblioteca\Services\ObraVerificacaoService::ROTULOS[$campo] ?? (string)$campo) : '—' ?></td>
-                        <td data-label="Antes"><?= is_array($par) && ($par['antes'] ?? null) !== null && $par['antes'] !== '' ? e(mb_strimwidth((string)$par['antes'], 0, 120, '…')) : '<span class="adm-missing">—</span>' ?></td>
-                        <td data-label="Depois"><?= is_array($par) && ($par['depois'] ?? null) !== null && $par['depois'] !== '' ? e(mb_strimwidth((string)$par['depois'], 0, 120, '…')) : '<span class="adm-missing">—</span>' ?></td>
-                    </tr>
-                <?php endforeach; endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-    <?php if ($unificacoes): ?>
-        <h3 class="adm-subtitle">Unificações</h3>
-        <ul class="adm-versao-diff">
-            <?php foreach ($unificacoes as $u): $ex = json_decode((string)$u['exemplares'], true) ?: []; ?>
-                <li><?= e(admin_data_hora($u['criado_em'])) ?> · <?= e((string)($u['administrador_nome'] ?? '')) ?>: obra nº <?= (int)$u['livro_unificado_id'] ?> unificada na nº <?= (int)$u['livro_mantido_id'] ?> (<?= count($ex) ?> exemplar(es)<?= $ex ? ': ' . e(implode(', ', array_column($ex, 'codigo'))) : '' ?>). Motivo: <?= e($u['motivo']) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
-</section>
-<?php endif; ?>
-
 <?php
 $livroModal = $livro;
 if (!$persistir) {
     include __DIR__ . '/includes/modal-exemplares.php';
 }
 echo acervo_json_script();
-admin_page_end(['assets/js/acervo.js?v=20261030']);
+admin_page_end(array_merge(['assets/js/acervo.js?v=20261205'], ACERVO_JS));

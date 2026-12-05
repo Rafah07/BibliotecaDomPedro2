@@ -64,7 +64,7 @@ admin_page_start('aquisicoes', $aquisicao ? 'Aquisição nº ' . (int)$aquisicao
     <div>
         <h1><?= $aquisicao ? 'Aquisição nº ' . (int)$aquisicao['id'] : 'Aquisições' ?></h1>
         <p><?= $aquisicao ? e(AQUISICAO_TIPOS[$aquisicao['tipo']] ?? $aquisicao['tipo']) . ' · ' . e($aquisicao['origem']) . ' · recebida em ' . e(date('d/m/Y', strtotime($aquisicao['data_recebimento'])))
-            : 'Livros recebidos depois do inventário inicial (compra, doação, transferência). Não é preciso abrir um inventário para registrá-los.' ?></p>
+            : 'Livros recebidos (compra, doação, transferência), com a origem de cada um.' ?></p>
     </div>
     <?php if ($aquisicao): ?><div class="adm-page-head__actions"><a class="adm-button adm-button--ghost" href="<?= e($base) ?>"><?= icon('arrow-left') ?> Todas as aquisições</a></div><?php endif; ?>
 </section>
@@ -75,8 +75,8 @@ admin_page_start('aquisicoes', $aquisicao ? 'Aquisição nº ' . (int)$aquisicao
     <section class="adm-stats" aria-label="Situação da aquisição">
         <?= fisico_stat('Recebidos', (int)$aquisicao['quantidade_recebida'], 'Informado no registro da aquisição', 'inbox', 'blue') ?>
         <?= fisico_stat('Exemplares registrados', (int)$aquisicao['registrados'], 'Com código BDP próprio', 'book-copy', 'green') ?>
-        <?= fisico_stat('Aguardando carimbo', (int)$aquisicao['aguardando_carimbo'], 'Ver na Planilha BDP', 'stamp', 'amber', admin_url('planilha-bdp') . '?aba=carimbo') ?>
-        <?= fisico_stat('Sem estante definitiva', (int)$aquisicao['sem_local'], 'Área de triagem', 'map-pin-off', 'amber', admin_url('planilha-bdp') . '?aba=triagem') ?>
+        <?= fisico_stat('Ainda não carimbados', (int)$aquisicao['aguardando_carimbo'], 'Só acompanhamento', 'stamp', 'amber', admin_url('exemplares') . '?carimbo=aguardando') ?>
+        <?= fisico_stat('Sem estante', (int)$aquisicao['sem_local'], 'Opcional', 'map-pin-off', 'amber', admin_url('exemplares') . '?localizacao=sem') ?>
         <?= fisico_stat('Disponíveis para empréstimo', (int)$aquisicao['disponiveis'], 'Carimbados e organizados', 'circle-check', 'green') ?>
     </section>
     <div class="adm-columns">

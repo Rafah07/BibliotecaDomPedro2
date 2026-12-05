@@ -16,11 +16,12 @@ use Throwable;
  *  - "nao_configurado" sem banco configurado (.env): estado vazio com aviso.
  * O site público nunca mostra livros fictícios.
  *
- * Disponibilidade (ver disponibilidade()):
- *  - sem exemplares identificados: o livro está no catálogo, mas nenhuma unidade física foi
- *    cadastrada ainda (a quantidade das planilhas antigas NÃO conta);
- *  - com exemplares e pelo menos um "disponivel": mostra quantos estão disponíveis;
- *  - com exemplares, mas nenhum disponível (emprestados, em preparo ou manutenção).
+ * Disponibilidade (migração 270, ver disponibilidade()), calculada só com os exemplares cadastrados
+ * (a quantidade das planilhas antigas NUNCA conta) e independente da conferência da obra:
+ *  - Disponível (n): pelo menos um exemplar disponível;
+ *  - Consultar biblioteca: nenhum exemplar cadastrado ainda;
+ *  - Emprestado: nenhum disponível e pelo menos um emprestado;
+ *  - Indisponível: exemplares cadastrados, mas nenhum disponível nem emprestado (manutenção etc.).
  */
 final class CatalogoService
 {
@@ -46,7 +47,7 @@ final class CatalogoService
     public const DISPONIBILIDADES = [
         '' => 'Todos os livros do catálogo',
         'disponivel' => 'Com exemplar disponível agora',
-        'identificado' => 'Com exemplares físicos identificados',
+        'identificado' => 'Com exemplares cadastrados',
     ];
 
     private const ICONES = [
@@ -203,7 +204,7 @@ final class CatalogoService
             'cdd' => $l['cdd'],
             'capa' => self::capaSegura((string)$l['capa']),
             'classe' => self::classeCapa((int)$l['id']),
-            'disponibilidade' => self::disponibilidade($total, $disponiveis),
+            'disponibilidade' => self::disponibilidade($total, $disponiveis, $emprestados),
             'exemplares' => ['total' => $total, 'disponiveis' => $disponiveis, 'emprestados' => $emprestados, 'outros' => $total - $disponiveis - $emprestados],
         ];
     }
@@ -261,14 +262,23 @@ final class CatalogoService
         return $id > 0 && $this->fonte === 'acervo' ? $this->tentar(fn () => $this->repo->nomeAutor($id), null) : null;
     }
 
-    /** Rótulo e tom da disponibilidade (os três casos descritos no topo da classe). */
-    public static function disponibilidade(int $exemplares, int $disponiveis): array
+    public const MENSAGEM_CONSULTAR = 'A disponibilidade desta obra ainda não foi confirmada. Consulte a biblioteca.';
+
+    /** Rótulo e tom da disponibilidade (os quatro casos descritos no topo da classe). */
+    public static function disponibilidade(int $exemplares, int $disponiveis, int $emprestados = 0): array
     {
         return match (true) {
-            $exemplares === 0 => ['estado' => 'sem_exemplar', 'rotulo' => 'Exemplares ainda não identificados', 'tom' => 'muted'],
-            $disponiveis === 0 => ['estado' => 'indisponivel', 'rotulo' => 'Nenhum disponível no momento', 'tom' => 'busy'],
-            default => ['estado' => 'disponivel', 'rotulo' => $disponiveis === 1 ? '1 disponível' : $disponiveis . ' disponíveis', 'tom' => 'ok'],
+            $disponiveis > 0 => ['estado' => 'disponivel', 'rotulo' => 'Disponível (' . $disponiveis . ')', 'tom' => 'ok', 'mensagem' => ''],
+            $exemplares === 0 => ['estado' => 'consultar', 'rotulo' => 'Consultar biblioteca', 'tom' => 'muted', 'mensagem' => self::MENSAGEM_CONSULTAR],
+            $emprestados > 0 => ['estado' => 'emprestado', 'rotulo' => 'Emprestado', 'tom' => 'busy', 'mensagem' => 'Todos os exemplares estão emprestados no momento.'],
+            default => ['estado' => 'indisponivel', 'rotulo' => 'Indisponível', 'tom' => 'busy', 'mensagem' => 'Nenhum exemplar está disponível para empréstimo no momento.'],
         };
+    }
+
+    /** Só o rótulo (usado no painel para mostrar como a obra aparece no site). */
+    public static function rotuloDisponibilidade(int $exemplares, int $disponiveis, int $emprestados = 0): string
+    {
+        return self::disponibilidade($exemplares, $disponiveis, $emprestados)['rotulo'];
     }
 
     /**
@@ -305,7 +315,7 @@ final class CatalogoService
             'edicao' => (string)($l['edicao'] ?? ''),
             'capa' => self::capaSegura((string)$l['capa']),
             'classe' => self::classeCapa((int)$l['id']),
-            'disponibilidade' => self::disponibilidade((int)$l['exemplares'], (int)$l['disponiveis']),
+            'disponibilidade' => self::disponibilidade((int)$l['exemplares'], (int)$l['disponiveis'], (int)($l['emprestados'] ?? 0)),
         ];
     }
 

@@ -48,9 +48,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             [$dados, $erros] = administradores_validar($post, $conta['id'] ?? null);
             $valores = $dados + $valores;
+            // Nível de acesso (migração 270). Ninguém muda o próprio nível, e sempre fica ao menos um administrador ativo.
+            $perfilNovo = array_key_exists(admin_param($_POST, 'perfil'), AUTH_PERFIS) ? admin_param($_POST, 'perfil') : ($conta['perfil'] ?? 'administrador');
+            if ($propria) {
+                $perfilNovo = $conta['perfil'] === 'bibliotecaria' ? 'bibliotecaria' : 'administrador';
+            }
+            $valores['perfil'] = $perfilNovo;
+            if (!$erros && $conta && $perfilNovo !== 'administrador' && $conta['perfil'] !== 'bibliotecaria'
+                && (int)db_query("SELECT COUNT(*) FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND id <> ?", [$conta['id']])->fetchColumn() === 0) {
+                $erros['perfil'] = 'Esta é a única conta com nível Administrador. Cadastre outra conta de administrador antes de mudar o nível desta.';
+            }
             if (!$erros) {
                 if ($conta) {
                     $alteracoes = administradores_repo()->atualizar($conta['id'], $dados['nome'], $dados['email'], $dados['cargo'], $dados['ativo']);
+                    $perfilAntes = $conta['perfil'] === 'bibliotecaria' ? 'bibliotecaria' : 'administrador';
+                    if ($perfilNovo !== $perfilAntes) {
+                        db_query('UPDATE administradores SET perfil = ? WHERE id = ?', [$perfilNovo, $conta['id']]);
+                        $alteracoes['perfil'] = [AUTH_PERFIS[$perfilAntes], AUTH_PERFIS[$perfilNovo]];
+                    }
                     if ($alteracoes) {
                         $detalhes = [];
                         foreach ($alteracoes as $campo => [$antes, $depois]) {
@@ -64,6 +79,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     admin_redirecionar(admin_url('administrador') . '?id=' . $conta['id']);
                 }
                 $novoId = administradores_repo()->criar($dados['nome'], $dados['email'], $dados['cargo'], password_hash((string)$_POST['senha'], PASSWORD_DEFAULT));
+                if ($perfilNovo !== 'administrador') {
+                    db_query('UPDATE administradores SET perfil = ? WHERE id = ?', [$perfilNovo, $novoId]);
+                }
                 if (!$dados['ativo']) {
                     administradores_repo()->atualizar($novoId, $dados['nome'], $dados['email'], $dados['cargo'], false);
                 }
@@ -134,8 +152,17 @@ admin_page_start('administradores', $titulo, 'Administradores', 'Contas de acess
                 <label class="adm-field adm-field--full<?= $inv('cargo') ?>">
                     <span class="adm-field__label">Função <span class="adm-table__muted">(opcional)</span></span>
                     <input class="adm-input" type="text" name="cargo" maxlength="<?= ADMINISTRADORES_FUNCAO_MAX ?>" value="<?= $v('cargo') ?>" placeholder="Ex.: Bibliotecária, Coordenação" autocomplete="off">
-                    <span class="adm-field__hint">Só identifica a pessoa no painel. Todas as contas têm o mesmo acesso: <?= e(ADMINISTRADORES_ACESSO) ?></span>
+                    <span class="adm-field__hint">Só identifica a pessoa no painel.</span>
                     <?= $erro('cargo') ?>
+                </label>
+                <label class="adm-field adm-field--full<?= $inv('perfil') ?>">
+                    <span class="adm-field__label">Nível de acesso</span>
+                    <select class="adm-select" name="perfil"<?= $propria ? ' disabled' : '' ?>>
+                        <?php $perfilAtual = ($valores['perfil'] ?? 'administrador') === 'bibliotecaria' ? 'bibliotecaria' : 'administrador'; ?>
+                        <?php foreach (AUTH_PERFIS as $pk => $pr): ?><option value="<?= e($pk) ?>"<?= $perfilAtual === $pk ? ' selected' : '' ?>><?= e($pr) ?></option><?php endforeach; ?>
+                    </select>
+                    <span class="adm-field__hint"><?= $propria ? 'Você não pode mudar o seu próprio nível. ' : '' ?>Administrador: tudo. Bibliotecária (operacional): todo o trabalho da biblioteca, sem gerenciar contas, configurações e manutenção do sistema.</span>
+                    <?= $erro('perfil') ?>
                 </label>
 
                 <?php if (!$conta): ?>

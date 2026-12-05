@@ -167,10 +167,11 @@ function availability_badge(array $disponibilidade): string
     $estado = $disponibilidade['estado'] ?? '';
     [$icone, $texto] = match ($estado) {
         'disponivel' => ['circle-check', $disponibilidade['rotulo']],
-        'indisponivel' => ['hourglass', 'Nenhum exemplar disponível'],
-        default => ['info', 'Disponibilidade ainda não conferida'],
+        'emprestado' => ['book-open', 'Emprestado'],
+        'indisponivel' => ['hourglass', 'Indisponível'],
+        default => ['info', 'Consultar biblioteca'],
     };
-    return '<span class="availability availability--' . e($disponibilidade['tom']) . '">' . icon($icone) . ' <span>' . e($texto) . '</span></span>';
+    return '<span class="availability availability--' . e($disponibilidade['tom']) . '"' . (!empty($disponibilidade['mensagem']) ? ' title="' . e($disponibilidade['mensagem']) . '"' : '') . '>' . icon($icone) . ' <span>' . e($texto) . '</span></span>';
 }
 
 /** Cartão de livro usado na página inicial, no catálogo e nos relacionados. */

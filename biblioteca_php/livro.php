@@ -67,24 +67,21 @@ page_start($livro['titulo'], 'catalogo', mb_substr($livro['titulo'] . ($livro['a
 
         <section class="availability-box availability-box--<?= e($disp['tom']) ?>" aria-labelledby="titulo-disponibilidade">
             <div class="availability-head">
-                <h2 id="titulo-disponibilidade" class="availability-title">Disponibilidade física</h2>
+                <h2 id="titulo-disponibilidade" class="availability-title">Disponibilidade</h2>
                 <?= availability_badge($disp) ?>
             </div>
-            <?php if ($disp['estado'] === 'sem_exemplar'): ?>
-                <p><strong>Livro cadastrado no catálogo, mas os exemplares físicos ainda não foram identificados.</strong></p>
-                <p>A biblioteca ainda está conferindo o acervo. Pergunte à equipe se o livro pode ser encontrado na estante.</p>
-            <?php elseif ($disp['estado'] === 'disponivel'): ?>
-                <p><strong><?= $ex['disponiveis'] === 1 ? '1 exemplar disponível' : $ex['disponiveis'] . ' exemplares disponíveis' ?></strong> de <?= $ex['total'] ?> <?= $ex['total'] === 1 ? 'exemplar identificado' : 'exemplares identificados' ?>.</p>
+            <?php if ($disp['estado'] === 'disponivel'): ?>
+                <p><strong><?= $ex['disponiveis'] === 1 ? '1 exemplar disponível' : $ex['disponiveis'] . ' exemplares disponíveis' ?></strong> para empréstimo.</p>
                 <p>Para pegar emprestado, procure a equipe no balcão da biblioteca.</p>
             <?php else: ?>
-                <p><strong>Nenhum exemplar disponível no momento.</strong> <?= $ex['total'] === 1 ? 'O único exemplar identificado está emprestado ou em preparo/manutenção.' : 'Os ' . $ex['total'] . ' exemplares identificados estão emprestados ou em preparo/manutenção.' ?></p>
-                <p>Volte a consultar mais tarde ou pergunte à equipe da biblioteca.</p>
+                <p><strong><?= e($disp['mensagem']) ?></strong></p>
+                <p><?= $disp['estado'] === 'consultar' ? 'Pergunte à equipe no balcão da biblioteca.' : 'Volte a consultar mais tarde ou pergunte à equipe da biblioteca.' ?></p>
             <?php endif; ?>
-            <?php if ($ex['total'] > 0 && $disp['estado'] !== 'sem_exemplar'): ?>
+            <?php if ($ex['total'] > 0): ?>
                 <ul class="availability-counts">
                     <li><span>Disponíveis</span><strong><?= $ex['disponiveis'] ?></strong></li>
                     <li><span>Emprestados</span><strong><?= $ex['emprestados'] ?></strong></li>
-                    <?php if ($ex['outros'] > 0): ?><li><span>Em preparo ou manutenção</span><strong><?= $ex['outros'] ?></strong></li><?php endif; ?>
+                    <?php if ($ex['outros'] > 0): ?><li><span>Indisponíveis</span><strong><?= $ex['outros'] ?></strong></li><?php endif; ?>
                 </ul>
             <?php endif; ?>
         </section>

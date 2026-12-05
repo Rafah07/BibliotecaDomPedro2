@@ -112,11 +112,9 @@ try {
     $ex = $id ? exemplares_repo()->buscar($id) : null;
     if ($ex) {
         $historico = exemplares_repo()->historico($id);
-        $conferencias = exemplares_repo()->conferencias($id);
         $planilha = exemplares_repo()->dadosPlanilha((int)$ex['livro_id']);
         $locais = localizacoes_servico()->ativas($ex['localizacao_id'] !== null ? (int)$ex['localizacao_id'] : null);
         $ocorrencias = preparo_repo()->ocorrenciasDoExemplar($id);
-        $loteEx = $ex['lote_id'] !== null ? preparo_repo()->lote((int)$ex['lote_id']) : null;
         // Ciclo de vida (migração 190): entrada, aquisição, baixa, localizações e empréstimos (só números).
         $vida = db_query('SELECT e.data_entrada, e.aquisicao_id, e.baixa_tipo, e.baixa_observacao, e.organizado_em, bp.nome AS baixado_por_nome,
                                  aq.tipo AS aquisicao_tipo, aq.origem AS aquisicao_origem, aq.data_recebimento AS aquisicao_data, aq.documento AS aquisicao_documento,
@@ -137,7 +135,7 @@ try {
 }
 if (!$ex) {
     http_response_code(404);
-    admin_pagina_erro('Exemplar não encontrado', 'Nenhum exemplar com este código foi cadastrado. Livros sem exemplar físico não têm código BDP: cadastre o exemplar na página do livro ou na conferência do inventário.', 'book-x');
+    admin_pagina_erro('Exemplar não encontrado', 'Nenhum exemplar com este código foi cadastrado. Livros sem exemplar físico não têm código BDP: cadastre o exemplar na página da obra, em Acervo.', 'book-x');
     exit;
 }
 
@@ -147,7 +145,7 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeBaixar = auth_pode('exemplares.baixar');
 $tipos = ACERVO_MOVIMENTOS;
 
-admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades físicas do acervo', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118']));
+admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261205b']));
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Exemplares', admin_url('exemplares')], [$ex['codigo_individual']]]) ?>
@@ -165,7 +163,10 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades
         <p><a class="adm-link" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$ex['livro_id']) ?>"><?= e($ex['titulo']) ?> <?= icon('arrow-right') ?></a></p>
     </div>
     <div class="adm-page-head__actions">
-        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('exemplares')) ?>"><?= icon('arrow-left') ?> Exemplares</a>
+        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$ex['livro_id']) ?>"><?= icon('arrow-left') ?> Obra</a>
+        <?php if (auth_pode('emprestimos.registrar') && $ex['situacao'] === 'disponivel' && empty($ex['arquivado_em']) && empty($ex['livro_arquivado_em'])): ?>
+            <a class="adm-button adm-button--primary" href="<?= e(admin_url('novo-emprestimo') . '?exemplar=' . $id) ?>"><?= icon('book-open-check') ?> Emprestar</a>
+        <?php endif; ?>
         <?php if (auth_pode('emprestimos.ver')): ?>
             <a class="adm-button adm-button--ghost" href="<?= e(admin_url('historico-exemplar') . '?id=' . $id) ?>"><?= icon('history') ?> Empréstimos deste exemplar</a>
         <?php endif; ?>
@@ -195,19 +196,16 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades
                 <div><dt>Autor</dt><dd><?= e($ex['autores'] ?: 'Não informado') ?></dd></div>
                 <div><dt>ISBN da edição</dt><dd class="adm-mono"><?= $ex['isbn'] ? e($ex['isbn']) : '<span class="adm-missing">Não informado</span>' ?></dd></div>
                 <div><dt>Classificação CDD</dt><dd><?= $ex['cdd_aprovada'] ? '<span class="adm-mono">' . e($ex['cdd_aprovada']) . '</span> (aprovada)' : '<span class="adm-missing">Pendente — a reclassificação é feita no módulo CDD</span>' ?></dd></div>
-                <div><dt>Situação</dt><dd><?= acervo_badge_situacao($ex['situacao']) ?><?= (int)$ex['liberacao_pendente'] ? ' <small class="adm-table__muted">aguardando liberação (carimbo ou estante definitiva)</small>' : '' ?></dd></div>
-                <div><dt>Preparo físico</dt><dd><?= fisico_selos_preparo($ex, count(array_filter($ocorrencias, fn ($o) => $o['status'] === 'aberta'))) ?></dd></div>
+                <div><dt>Situação</dt><dd><?= acervo_badge_situacao($ex['situacao']) ?><?= !empty($ex['arquivado_em']) ? ' <span class="ag-badge ag-badge--neutro">' . icon('archive') . ' Arquivado em ' . e(admin_data_hora($ex['arquivado_em'])) . '</span>' . ($ex['arquivado_motivo'] ? ' <small class="adm-table__muted">' . e($ex['arquivado_motivo']) . '</small>' : '') : '' ?></dd></div>
                 <div><dt>Carimbo</dt><dd><?= fisico_badge_carimbo($ex['carimbo_status']) ?><?= $ex['carimbado_em'] ? ' em ' . admin_data_hora($ex['carimbado_em']) : '' ?><?= $ex['carimbo_observacao'] ? ' · ' . e($ex['carimbo_observacao']) : '' ?></dd></div>
-                <div><dt>Lote de cadastramento</dt><dd><?= $loteEx ? '<a class="adm-link" href="' . e(admin_url('planilha-bdp') . '?' . http_build_query(['aba' => 'todos', 'lote' => (int)$loteEx['id']])) . '">' . e(Biblioteca\Repositories\PreparoRepository::rotuloLote($loteEx)) . '</a> · nº ' . (int)$ex['lote_ordem'] . ' na ordem de registro' : '<span class="adm-missing">Sem lote (cadastro anterior)</span>' ?></dd></div>
                 <div><dt>Estado de conservação</dt><dd><?= acervo_badge_conservacao($ex['estado_conservacao']) ?></dd></div>
-                <div><dt>Localização física confirmada</dt><dd><?= $ex['localizacao_id'] ? e(fisico_local($ex)) . ($ex['local_codigo'] ? ' <span class="adm-mono">(' . e($ex['local_codigo']) . ')</span>' : '') : '<span class="adm-missing">Aguardando organização (área de triagem)</span>' ?></dd></div>
+                <div><dt>Estante</dt><dd><?= $ex['localizacao_id'] ? e(fisico_local($ex)) . ($ex['local_codigo'] ? ' <span class="adm-mono">(' . e($ex['local_codigo']) . ')</span>' : '') : '<span class="adm-missing">Não informada (opcional)</span>' ?></dd></div>
                 <div><dt>Localização antiga (planilha)</dt><dd><?= $planilha['localizacoes'] ? e($planilha['localizacoes']) . ' <small class="adm-table__muted">— histórica, não confirmada</small>' : '<span class="adm-missing">Não informada</span>' ?></dd></div>
                 <div><dt>Cadastrado em</dt><dd><?= admin_data_hora($ex['criado_em']) ?><?= $ex['cadastrado_por_nome'] ? ' por ' . e($ex['cadastrado_por_nome']) : '' ?></dd></div>
                 <div><dt>Entrada no acervo</dt><dd><?= !empty($vida['data_entrada']) ? e(date('d/m/Y', strtotime($vida['data_entrada']))) : e(date('d/m/Y', strtotime($ex['criado_em']))) . ' <small class="adm-table__muted">(data do cadastro)</small>' ?></dd></div>
                 <div><dt>Origem da aquisição</dt><dd><?= !empty($vida['aquisicao_id']) ? '<a class="adm-link" href="' . e(admin_url('aquisicoes') . '?id=' . (int)$vida['aquisicao_id']) . '">' . e((AQUISICAO_TIPOS[$vida['aquisicao_tipo']] ?? $vida['aquisicao_tipo']) . ' · ' . $vida['aquisicao_origem']) . '</a> · ' . e(date('d/m/Y', strtotime($vida['aquisicao_data']))) . ($vida['aquisicao_documento'] ? ' · ' . e($vida['aquisicao_documento']) : '') : '<span class="adm-missing">Acervo existente (inventário inicial)</span>' ?></dd></div>
                 <div><dt>Empréstimos</dt><dd><?= (int)($vida['emprestimos_total'] ?? 0) ?> no total<?= !empty($vida['ultimo_emprestimo']) ? ' · último em ' . admin_data_hora($vida['ultimo_emprestimo']) : '' ?><?= !empty($vida['emprestimo_atrasado']) ? ' · <span class="adm-status adm-tone--red">em atraso</span>' : '' ?></dd></div>
-                <div><dt>Origem do cadastro</dt><dd><?= $ex['inventario_id'] ? 'Conferência do <a class="adm-link" href="' . e(admin_url('inventario-detalhes') . '?id=' . (int)$ex['inventario_id']) . '">inventário nº ' . (int)$ex['inventario_id'] . '</a>' : 'Cadastro manual' ?></dd></div>
-                <div><dt>Última conferência</dt><dd><?= $ex['conferido_em'] ? admin_data_hora($ex['conferido_em']) : '<span class="adm-missing">Ainda não conferido</span>' ?></dd></div>
+                <div><dt>Origem do cadastro</dt><dd><?= $ex['inventario_id'] ? 'Inventário antigo nº ' . (int)$ex['inventario_id'] : 'Cadastro manual' ?></dd></div>
                 <div><dt>Etiqueta</dt><dd><?= $ex['etiqueta_gerada_em'] ? 'Gerada em ' . admin_data_hora($ex['etiqueta_gerada_em']) : '<span class="adm-missing">Ainda não gerada</span>' ?></dd></div>
                 <div class="adm-meta__full"><dt>Observações</dt><dd><?= $ex['observacoes'] ? e($ex['observacoes']) : '<span class="adm-missing">Sem observações.</span>' ?></dd></div>
             </dl>
@@ -275,31 +273,11 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades
             <?php endif; ?>
         </section>
 
-        <section class="adm-card adm-panel" aria-labelledby="titulo-conferencias">
-            <div class="adm-panel__header"><div><h2 id="titulo-conferencias">Conferências de inventário</h2></div></div>
-            <?php if (!$conferencias): ?>
-                <p class="adm-missing">Este exemplar ainda não passou por nenhum inventário.</p>
-            <?php else: ?>
-                <ul class="adm-checks">
-                    <?php foreach ($conferencias as $c): ?>
-                        <li class="adm-check">
-                            <div class="adm-check__top">
-                                <a class="adm-link" href="<?= e(admin_url('inventario-detalhes') . '?id=' . (int)$c['inventario_id']) ?>"><strong><?= e($c['inventario_titulo']) ?></strong></a>
-                                <?= fisico_badge_inventario($c['inventario_status']) ?>
-                            </div>
-                            <p><?= $c['conferido_em'] ? 'Conferido em ' . admin_data_hora($c['conferido_em']) . ($c['conferido_por_nome'] ? ' por ' . e($c['conferido_por_nome']) : '') : 'Previsto, ainda não conferido' ?>
-                                <?= (int)$c['cadastrado_no_inventario'] ? ' · cadastrado nesta conferência' : '' ?><?= (int)$c['correcoes'] ? ' · ' . (int)$c['correcoes'] . ' correção(ões)' : '' ?></p>
-                            <?php if ($c['decisao']): ?><small>Decisão: <?= e(Biblioteca\Services\InventarioService::DECISOES[$c['decisao']]) ?></small><?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </section>
     </div>
 
     <aside class="adm-columns__side">
         <section class="adm-card adm-panel" aria-labelledby="titulo-codigo">
-            <div class="adm-panel__header"><div><h2 id="titulo-codigo">Código do exemplar</h2><p>É o código escrito na etiqueta. Para encontrar este exemplar, digite-o em Empréstimos, Devoluções ou Inventário.</p></div></div>
+            <div class="adm-panel__header"><div><h2 id="titulo-codigo">Código do exemplar</h2><p>É o código escrito no carimbo do livro. Para encontrar este exemplar, digite-o em Empréstimos, Devoluções ou no Acervo.</p></div></div>
             <p class="adm-codigo-escrito"><?= e($ex['codigo_individual']) ?></p>
         </section>
 
@@ -405,7 +383,7 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades
                                 </label>
                                 <label class="adm-field"><span class="adm-field__label">Justificativa / autorização <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="justificativa" maxlength="150" placeholder="Ex.: autorizado pela direção em 18/11/2026"></label>
                                 <label class="adm-field"><span class="adm-field__label">Observações <span class="adm-optional">(opcional)</span></span><textarea class="adm-textarea" name="observacao" rows="2" maxlength="1000"></textarea></label>
-                                <p class="adm-field__hint">Uma ausência temporária no inventário não é motivo de baixa: use “Registrar extravio” e aguarde.</p>
+                                <p class="adm-field__hint">Um livro que não foi encontrado agora não é motivo de baixa: use “Registrar extravio” e aguarde.</p>
                                 <label class="adm-check-confirm"><input type="checkbox" name="confirmar" value="1" required><span>Entendo que a baixa é definitiva. O código <strong class="adm-mono"><?= e($ex['codigo_individual']) ?></strong> não será reaproveitado.</span></label>
                                 <button class="adm-button adm-button--danger adm-button--sm" type="submit"><?= icon('package-x') ?> Dar baixa</button>
                             </form>
@@ -414,8 +392,27 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Exemplares', 'Unidades
                 <?php endif; ?>
             </section>
         <?php endif; ?>
+        <?php if ($podeGerenciar && !$baixado): ?>
+            <section class="adm-card adm-panel" aria-labelledby="titulo-arquivo">
+                <div class="adm-panel__header"><div><h2 id="titulo-arquivo"><?= empty($ex['arquivado_em']) ? 'Arquivar exemplar' : 'Exemplar arquivado' ?></h2>
+                    <p><?= empty($ex['arquivado_em']) ? 'Tira o exemplar das listas e do empréstimo sem apagar nada. O código BDP continua reservado.' : 'O exemplar está fora das listas e não pode ser emprestado. Restaure para voltar ao acervo.' ?></p></div></div>
+                <form method="post" action="<?= e(admin_url('exemplares-acao')) ?>" class="ag-form">
+                    <?= csrf_campo() ?><input type="hidden" name="ids[]" value="<?= $id ?>"><input type="hidden" name="voltar" value="<?= e(admin_url('detalhes-exemplar') . '?id=' . $id) ?>">
+                    <?php if (empty($ex['arquivado_em'])): ?>
+                        <?php if ($emprestado): ?>
+                            <p class="adm-field__hint">Bloqueado: registre a devolução antes de arquivar.</p>
+                        <?php else: ?>
+                            <label class="adm-field"><span class="adm-field__label">Motivo <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="motivo" maxlength="255" placeholder="Ex.: cadastrado em duplicidade"></label>
+                            <button type="submit" name="acao" value="arquivar" class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text"><?= icon('archive') ?> Arquivar exemplar</button>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <button type="submit" name="acao" value="restaurar" class="adm-button adm-button--primary adm-button--sm"><?= icon('archive-restore') ?> Restaurar exemplar</button>
+                    <?php endif; ?>
+                </form>
+            </section>
+        <?php endif; ?>
     </aside>
 </div>
 
 <?php
-admin_page_end(FISICO_JS);
+admin_page_end(array_merge(FISICO_JS, ['assets/js/gestao-acervo.js?v=20261205']));
