@@ -81,7 +81,9 @@ function acervo_mysql_dados(): array
     }
 
     $exemplares = [];
-    $sql = 'SELECT id, livro_id, codigo_individual, localizacao_id, estado_conservacao, situacao, criado_em, conferido_em, observacoes
+    $temArquivo = (bool)db_query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'exemplares' AND column_name = 'arquivado_em'")->fetchColumn();
+    $sql = 'SELECT id, livro_id, codigo_individual, localizacao_id, estado_conservacao, situacao, criado_em, conferido_em, observacoes, carimbo_status'
+            . ($temArquivo ? ', arquivado_em' : ', NULL AS arquivado_em') . '
             FROM exemplares' . $soLivro('livro_id') . ' ORDER BY id';
     foreach (db_query($sql)->fetchAll() as $e) {
         if (!isset($livros[(int)$e['livro_id']])) {
@@ -97,6 +99,8 @@ function acervo_mysql_dados(): array
             'criado_em' => substr($e['criado_em'], 0, 10),
             'conferido_em' => $e['conferido_em'] !== null ? substr($e['conferido_em'], 0, 10) : null,
             'observacoes' => (string)$e['observacoes'],
+            'carimbo_status' => $e['carimbo_status'] ?? null,
+            'arquivado_em' => $e['arquivado_em'],
         ];
     }
 

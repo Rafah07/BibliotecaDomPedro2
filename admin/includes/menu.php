@@ -149,6 +149,11 @@ function admin_asset(string $path): string
 /** Endereço de uma página administrativa a partir do id do menu. */
 function admin_url(string $id): string
 {
+    if (str_contains($id, '?')) {
+        // "pagina?filtro=valor": endereço da página com a consulta (atalhos com filtro já aplicado).
+        [$pagina, $consulta] = explode('?', $id, 2);
+        return admin_url($pagina) . (str_contains(admin_url($pagina), '?') ? '&' : '?') . $consulta;
+    }
     $item = admin_menu_item($id);
     if ($item && isset($item['url'])) {
         return url($item['url']); // página fora do painel (ex.: site público)

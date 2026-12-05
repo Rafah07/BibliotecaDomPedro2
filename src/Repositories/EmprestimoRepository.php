@@ -281,7 +281,8 @@ final class EmprestimoRepository
         }
         $porId = array_column($livros, null, 'id');
         $marcadores = implode(', ', array_fill(0, count($porId), '?'));
-        $sql = "SELECT e.id, e.livro_id, e.codigo_individual, e.situacao, e.estado_conservacao, lo.setor, lo.estante, lo.prateleira
+        // Exemplar arquivado (migração 270) aparece como "arquivado": nunca é oferecido para empréstimo.
+        $sql = "SELECT e.id, e.livro_id, e.codigo_individual, IF(e.arquivado_em IS NULL, e.situacao, 'arquivado') AS situacao, e.estado_conservacao, lo.setor, lo.estante, lo.prateleira
                 FROM exemplares e LEFT JOIN localizacoes lo ON lo.id = e.localizacao_id
                 WHERE e.livro_id IN ($marcadores)" . ($codigo ? ' AND e.codigo_individual = ?' : '') . ' ORDER BY e.codigo_individual';
         $exemplares = $this->todas($sql, $codigo ? array_merge(array_keys($porId), [$codigo]) : array_keys($porId));
@@ -308,7 +309,7 @@ final class EmprestimoRepository
     /** Exemplar com o livro, os autores e o empréstimo em aberto (se houver). */
     public function exemplar(int $id): ?array
     {
-        $ex = $this->linha('SELECT e.id, e.livro_id, e.codigo_individual, e.situacao, e.estado_conservacao, e.conferido_em, e.criado_em,
+        $ex = $this->linha('SELECT e.id, e.livro_id, e.codigo_individual, IF(e.arquivado_em IS NULL, e.situacao, \'arquivado\') AS situacao, e.estado_conservacao, e.conferido_em, e.criado_em,
                                    l.titulo, l.isbn, l.arquivado_em,
                                    (SELECT GROUP_CONCAT(au.nome ORDER BY la.ordem SEPARATOR ", ") FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id) AS autores,
                                    lo.setor, lo.estante, lo.prateleira,

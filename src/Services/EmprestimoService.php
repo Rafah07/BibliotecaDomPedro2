@@ -36,6 +36,7 @@ final class EmprestimoService
         'manutencao' => 'Este exemplar está em manutenção.',
         'extraviado' => 'Este exemplar está registrado como extraviado.',
         'baixado' => 'Este exemplar foi baixado do acervo.',
+        'arquivado' => 'Este exemplar está arquivado. Restaure-o na página do exemplar antes de emprestar.',
         'danificado' => 'Este exemplar está registrado como danificado (veja as ocorrências do exemplar) e foi retirado de circulação.',
     ];
 

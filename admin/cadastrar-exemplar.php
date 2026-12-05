@@ -28,11 +28,17 @@ $base = admin_url('cadastrar-exemplar');
 $livroId = (int)($_POST['livro_id'] ?? $_GET['livro'] ?? 0);
 $alunoId = (int)($_POST['aluno'] ?? $_GET['aluno'] ?? 0) ?: null;
 $q = mb_substr(trim(admin_param($_GET, 'q')), 0, 100);
-$extra = $alunoId ? ['aluno' => $alunoId] : [];
+// Código BDP digitado no empréstimo que ainda não existe: segue até o formulário em "Utilizar código existente".
+$codigoPre = CodigoBdp::normalizar((string)($_POST['codigo'] ?? $_GET['codigo'] ?? '')) ?? '';
+$extra = array_filter(['aluno' => $alunoId, 'codigo' => $codigoPre]);
 $urlCom = fn (array $p) => admin_url_filtros($base, $extra + $p);
 $erro = null;
 $avisoCodigo = null;
-$fx = ['quantidade' => '1', 'modo_codigo' => 'gerar', 'codigo_existente' => '', 'estado_conservacao' => 'nao_avaliado', 'situacao' => 'disponivel', 'localizacao_id' => '', 'observacoes' => '', 'carimbado' => ''];
+$fx = ['quantidade' => (string)max(1, min(50, (int)($_GET['quantidade'] ?? 1))), 'modo_codigo' => 'gerar', 'codigo_existente' => '', 'estado_conservacao' => 'nao_avaliado', 'situacao' => 'disponivel', 'localizacao_id' => '', 'observacoes' => '', 'carimbado' => ''];
+if ($codigoPre !== '') {
+    $fx['modo_codigo'] = 'existente';
+    $fx['codigo_existente'] = $codigoPre;
+}
 $chave = preg_match('/^[a-f0-9]{32}$/', (string)($_POST['chave'] ?? '')) ? (string)$_POST['chave'] : bin2hex(random_bytes(16));
 
 $livro = $livroId > 0 ? livros_repo()->buscar($livroId) : null;
@@ -100,12 +106,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $livro && $livro['arquiv
         }
         admin_flash('sucesso', count($ids) === 1 ? 'Exemplar cadastrado.' : count($ids) . ' exemplares cadastrados.',
             $existente ? 'O código existente foi conferido e preservado.' : 'Escreva o código no carimbo do livro. Os códigos não se repetem e não são reaproveitados.');
-        admin_redirecionar($urlCom(['livro' => $livroId, 'criados' => implode(',', $ids)]));
+        admin_redirecionar(admin_url_filtros($base, ['aluno' => $alunoId, 'livro' => $livroId, 'criados' => implode(',', $ids)]));
     } catch (OperacaoJaConcluidaException $e) {
         // Mesmo formulário enviado de novo (clique duplo, página recarregada): mostra o que já foi criado.
         $ids = array_map(fn ($c) => (int)$c['id'], $e->resultado ?? []);
         admin_flash('aviso', 'Este cadastro já tinha sido concluído.', 'Nenhum exemplar novo foi criado: estes são os códigos da primeira vez.');
-        admin_redirecionar($urlCom(['livro' => $livroId, 'criados' => implode(',', $ids)]));
+        admin_redirecionar(admin_url_filtros($base, ['aluno' => $alunoId, 'livro' => $livroId, 'criados' => implode(',', $ids)]));
     } catch (AcervoException | RuntimeException $e) {
         $erro = $e instanceof PDOException ? fisico_erro_tecnico($e, 'cadastro de exemplar') : $e->getMessage();
         $livro = livros_repo()->buscar($livroId);
@@ -273,10 +279,12 @@ admin_page_start('cadastrar-exemplar', $tituloPagina, 'Acervo', 'Obras, exemplar
         </div>
         <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-pesquisa>
             <?php if ($alunoId): ?><input type="hidden" name="aluno" value="<?= (int)$alunoId ?>"><?php endif; ?>
+            <?php if ($codigoPre !== ''): ?><input type="hidden" name="codigo" value="<?= e($codigoPre) ?>"><?php endif; ?>
             <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Pesquisar obra</span>
                 <input type="search" name="q" value="<?= e($q) ?>" placeholder="Título, autor, ISBN ou código BDP..." autocomplete="off" autofocus></label>
             <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> Pesquisar</button>
         </form>
+        <?php if ($codigoPre !== ''): ?><p class="ag-ajuda"><?= icon('info') ?> O exemplar será cadastrado com o código <strong class="adm-mono"><?= e($codigoPre) ?></strong>, que já está escrito no livro. Pesquise a obra pelo título.</p><?php endif; ?>
         <?php if ($codigoEncontrado): ?>
             <div class="adm-notice adm-notice--blue" role="status"><?= icon('book-copy') ?>
                 <div><strong>O código <?= e($codigoEncontrado['codigo_individual']) ?> já está cadastrado.</strong>

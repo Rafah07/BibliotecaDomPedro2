@@ -144,7 +144,7 @@ function emprestimos_aluno_id(array $a): string
 
 function emprestimos_situacao_exemplar(string $situacao): string
 {
-    return ACERVO_SITUACOES[$situacao]['label'] ?? $situacao;
+    return $situacao === 'arquivado' ? 'Arquivado' : (ACERVO_SITUACOES[$situacao]['label'] ?? $situacao);
 }
 
 /** Texto das regras em uso, para mostrar nas telas (deixa claro o que ainda é provisório). */

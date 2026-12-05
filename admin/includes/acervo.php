@@ -134,6 +134,9 @@ function acervo_livros(): array
     $contagem = [];
     $conferidos = [];
     foreach (acervo_fonte('exemplares') as $ex) {
+        if (!empty($ex['arquivado_em'])) {
+            continue; // exemplar arquivado (migração 270) não conta
+        }
         $contagem[$ex['livro_id']][$ex['situacao']] = ($contagem[$ex['livro_id']][$ex['situacao']] ?? 0) + 1;
         if ($ex['conferido_em'] !== null) {
             $conferidos[$ex['livro_id']] = ($conferidos[$ex['livro_id']] ?? 0) + 1;
@@ -271,7 +274,7 @@ function acervo_categorias(): array
 function acervo_resumo(): array
 {
     $livros = acervo_livros();
-    $exemplares = acervo_fonte('exemplares');
+    $exemplares = array_filter(acervo_fonte('exemplares'), fn ($e) => empty($e['arquivado_em']));
     $porSituacao = array_count_values(array_column($exemplares, 'situacao'));
     return [
         'titulos' => count($livros),
