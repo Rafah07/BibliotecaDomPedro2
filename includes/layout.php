@@ -99,7 +99,7 @@ function page_end(): void
                     <a href="<?= e(url('biblioteca_php/catalogo.php')) ?>">Catálogo</a>
                     <a href="<?= e(url('biblioteca_php/sobre.php')) ?>">Sobre a biblioteca</a>
                     <a href="<?= e(url('biblioteca_php/regras.php')) ?>">Regras e funcionamento</a>
-                    <a href="<?= e(url('biblioteca_php/criadores.php')) ?>">Criadoras do site</a>
+                    <a href="<?= e(url('biblioteca_php/criadores.php')) ?>">Criadores do site</a>
                 </nav>
                 <?php if ($site->preenchido('email') || $site->preenchido('telefone') || $site->preenchido('endereco')): ?>
                 <div class="footer-info">

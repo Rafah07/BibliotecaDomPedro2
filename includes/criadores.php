@@ -1,6 +1,6 @@
 <?php
 /**
- * Conteúdo da página "Criadoras do site" (biblioteca_php/criadores.php).
+ * Conteúdo da página "Criadores do site" (biblioteca_php/criadores.php).
  *
  * Por decisão da Rafaella, esta página NÃO é editável pelo painel, nem por administradores:
  * o texto fica fixo aqui, no código, e só muda por uma alteração no repositório (GitHub).
@@ -12,8 +12,8 @@
 return [
     'apresentacao' => 'Este site e o sistema da Biblioteca Dom Pedro II foram criados para organizar o acervo da biblioteca escolar, facilitar a consulta dos livros pelos alunos e simplificar o trabalho da equipe com empréstimos, devoluções e a organização das estantes.',
 
-    // Frase abaixo do título "Criadoras".
-    'pessoas_descricao' => 'Alunas do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile, oferecido pelo Senac.',
+    // Frase abaixo do título "Criadores".
+    'pessoas_descricao' => 'Alunos do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile, oferecido pelo Senac.',
 
     // Quem criou o site. Para outra pessoa, copie o bloco inteiro.
     'pessoas' => [
@@ -38,6 +38,20 @@ return [
         [
             'nome' => 'Taynã Vitória',
             'foto' => 'assets/img/criadoras/tayna.jpg',
+            'papel' => 'Apoio técnico',
+            'bio' => '',
+            'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
+        ],
+        [
+            'nome' => 'Maria Cecília de Sá',
+            'foto' => '',
+            'papel' => 'Apoio técnico',
+            'bio' => '',
+            'links' => ['linkedin' => '', 'github' => 'https://github.com/Cecilyn', 'site' => ''],
+        ],
+        [
+            'nome' => 'Ralley Conceição',
+            'foto' => '',
             'papel' => 'Apoio técnico',
             'bio' => '',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],

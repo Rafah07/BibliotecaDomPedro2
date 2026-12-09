@@ -1,6 +1,6 @@
 <?php
 /**
- * Criadoras do site: quem fez o sistema e como ele foi criado.
+ * Criadores do site: quem fez o sistema e como ele foi criado.
  * Conteúdo fixo em includes/criadores.php — de propósito, não há edição pelo painel
  * (nem para administradores). Campos vazios não aparecem.
  */
@@ -30,8 +30,8 @@ $tiposLink = [
     'site' => ['globe', 'Site pessoal'],
 ];
 
-page_start('Criadoras do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como ele foi feito.');
-page_heading('Bastidores', 'Criadoras do site', 'Quem fez este sistema e como ele foi construído.', 'users');
+page_start('Criadores do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como ele foi feito.');
+page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como ele foi construído.', 'users');
 ?>
 <section class="about-hero creators-hero">
     <div class="about-copy">
@@ -48,7 +48,7 @@ page_heading('Bastidores', 'Criadoras do site', 'Quem fez este sistema e como el
     <?php endif; ?>
 </section>
 
-<?php foreach (['pessoas' => ['titulo-criadoras', 'Criadoras'], 'orientacao' => ['titulo-orientacao', 'Orientação e apoio']] as $grupo => [$idTitulo, $titulo]): ?>
+<?php foreach (['pessoas' => ['titulo-criadores', 'Criadores'], 'orientacao' => ['titulo-orientacao', 'Orientação e apoio']] as $grupo => [$idTitulo, $titulo]): ?>
 <?php if (!empty($c[$grupo])): ?>
 <section class="spaced-panel" aria-labelledby="<?= $idTitulo ?>">
     <div class="section-topline creators-topline"><h2 id="<?= $idTitulo ?>"><?= e($titulo) ?></h2>
