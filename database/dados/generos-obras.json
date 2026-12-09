@@ -1,0 +1,772 @@
+[
+ {
+  "id": 548,
+  "titulo": "A LENDA DO VALE DA LUA",
+  "genero": "Folclore, lendas e fábulas"
+ },
+ {
+  "id": 552,
+  "titulo": "RECANTO DA MINHA TERRA",
+  "genero": "Poesia"
+ },
+ {
+  "id": 615,
+  "titulo": "UMA VIAGEM NO TEMPO",
+  "genero": "História de Mato Grosso"
+ },
+ {
+  "id": 774,
+  "titulo": "CUSTOS NA INDUSTRIA GRÁFICA",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 775,
+  "titulo": "PLANEJAMENTO E CONTROLE DA PRODUÇÃO",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 805,
+  "titulo": "DIAS DE DESERTO",
+  "genero": "Ficção"
+ },
+ {
+  "id": 982,
+  "titulo": "MÃE VERAS PAIS NENHUM",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 1480,
+  "titulo": "O GARIMPEIRO DO RIO DAS GARÇAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 1979,
+  "titulo": "CONTROLE DE QUALIDADE NA INDUSTRIA METALURGICA",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 2439,
+  "titulo": "NOVA ENCICLOPÉDIA BARSA",
+  "genero": "Enciclopédias, dicionários e atlas"
+ },
+ {
+  "id": 3936,
+  "titulo": "MEMÓRIAS PÓSTUMAS DE BRÁS CUBAS",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 4074,
+  "titulo": "ROTAS FANTASTICAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4209,
+  "titulo": "TECEDOR DE PALAVRAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4210,
+  "titulo": "SENHORA DAS VELAS",
+  "genero": "Romance"
+ },
+ {
+  "id": 4211,
+  "titulo": "PAIS BRILHANTES PROFESSORES FASCINANTES",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 4212,
+  "titulo": "HEITOR VILLA-LOBOS - COMPOSITOR BRASILEIRO",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 4213,
+  "titulo": "A REVOLUÇÃO MEXICANA",
+  "genero": "História"
+ },
+ {
+  "id": 4214,
+  "titulo": "O JOGO DRAMÁTICO INFANTIL",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 4215,
+  "titulo": "O ENIGMA DO SACO AZUL",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4216,
+  "titulo": "FUNDADORES DE ROMA",
+  "genero": "História"
+ },
+ {
+  "id": 4217,
+  "titulo": "DIREITO E ADMINISTRAÇÃO PÚIBLICA",
+  "genero": "Direito e legislação"
+ },
+ {
+  "id": 4218,
+  "titulo": "APRENDENDO MATEMÁTICA",
+  "genero": "Matemática"
+ },
+ {
+  "id": 4219,
+  "titulo": "BARTLEBY O ESCRITURÁRIO",
+  "genero": "Literatura estrangeira"
+ },
+ {
+  "id": 4220,
+  "titulo": "BENJAMIM O FILHO DA FELICIDADE",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4221,
+  "titulo": "PERSONALIDADE, ESSENCIA DO EGO",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 4222,
+  "titulo": "ANÁLISE DO POEMA",
+  "genero": "Literatura"
+ },
+ {
+  "id": 4223,
+  "titulo": "RAPUNZEL",
+  "genero": "Literatura infantil"
+ },
+ {
+  "id": 4224,
+  "titulo": "HEITOR VILLA-LOBOS - COMPOSITOR BRASILEIRO",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 4225,
+  "titulo": "O ROUXINOL E O IMPERADOR DA CHINA",
+  "genero": "Literatura infantil"
+ },
+ {
+  "id": 4281,
+  "titulo": "A VIDA EM FAMÍLIA",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 4613,
+  "titulo": "LENDAS BRASILEIRAS PARA JOVENS",
+  "genero": "Folclore, lendas e fábulas"
+ },
+ {
+  "id": 4614,
+  "titulo": "APAGANDO O LAMPIÃO - VIDA E MORTE DO REI DO CANGAÇO",
+  "genero": "História do Brasil"
+ },
+ {
+  "id": 4615,
+  "titulo": "MÁRIO DE ANDRADE",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 4616,
+  "titulo": "O PRIMO BASÍLIO",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 4617,
+  "titulo": "SURDEZ E LINGUAGEM",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 4618,
+  "titulo": "ATUALIDADES NA ARMAZENAGEM",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 4619,
+  "titulo": "DUAS VIDAS, DOIS DESTINOS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4620,
+  "titulo": "A REPÚBLICA DAS SAÚVAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4621,
+  "titulo": "O JARDIM OZOM",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4622,
+  "titulo": "MARIO HENRIQUE SIMONSEN: UM HOMEN E SEU TEMPO: DEPOIMENTOS AO CPDOC",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 4623,
+  "titulo": "A HORA E VEZ DE AUGUSTO MATRAGA",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 4624,
+  "titulo": "OS HERÓIS DO TSUNAMI",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4625,
+  "titulo": "MOVIMENTOS CULTURAIS DE JUVENTUDE",
+  "genero": "Sociologia e ciências sociais"
+ },
+ {
+  "id": 4626,
+  "titulo": "LIVRO DOS MESES",
+  "genero": "Literatura infantil"
+ },
+ {
+  "id": 4627,
+  "titulo": "HISTÓRIA QIE O POVO CONTA",
+  "genero": "Folclore, lendas e fábulas"
+ },
+ {
+  "id": 4628,
+  "titulo": "HISTÓRIA DE ALADIM E A LÂMPADA MARAVILHOSA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 4629,
+  "titulo": "GAMES AND FUN AROUND THE WORLD",
+  "genero": "Línguas estrangeiras"
+ },
+ {
+  "id": 4697,
+  "titulo": "O MÁGICO DE OZ",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 5153,
+  "titulo": "CARTA ERRANTE, AVÓ ATRAPALHADA, MESMA ANIVERSARÍANTE: NOVELA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5592,
+  "titulo": "OS RESGATADOS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5628,
+  "titulo": "ALCOÓLICOS ANÔNIMOS",
+  "genero": "Saúde e prevenção"
+ },
+ {
+  "id": 5631,
+  "titulo": "ORGULHO E PRECONCEITO",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 5632,
+  "titulo": "BIBLIOTECA SILENCIOSA",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5633,
+  "titulo": "BRAVEHEART RANDALL WALLACE",
+  "genero": "Romance"
+ },
+ {
+  "id": 5634,
+  "titulo": "BIBLIOTECA DA MEIA- NOITE",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5635,
+  "titulo": "UMA DOBRA NO TEMPO",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5637,
+  "titulo": "O LIVRO DAS RELIGIÕES",
+  "genero": "Religião"
+ },
+ {
+  "id": 5638,
+  "titulo": "ANIMAIS FANTÁSTICOS",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5641,
+  "titulo": "O LIVRO DA PSICOLOGIA",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5642,
+  "titulo": "ASSASINATO NO CAMPO DE GOLFE",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5643,
+  "titulo": "A PRÁTICA EDUCATIVA",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 5644,
+  "titulo": "HISTÓRIAS DA CASA VELHA",
+  "genero": "Contos"
+ },
+ {
+  "id": 5647,
+  "titulo": "JÁ DISSE QUE SINTO SUA FALTA",
+  "genero": "Romance"
+ },
+ {
+  "id": 5664,
+  "titulo": "O LIVRO DA FILOSOFIA",
+  "genero": "Filosofia"
+ },
+ {
+  "id": 5665,
+  "titulo": "DE VOLTA A CAIXA DOS DESEJOS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5667,
+  "titulo": "100% VOCÊ TUDO SOBRE SER ADOLESCENTE",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5671,
+  "titulo": "A VOLTA AO MUNDO EM 80 DIAS",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 5677,
+  "titulo": "A GERINGONÇA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5679,
+  "titulo": "O LIVRO DA SOCIOLOGIA",
+  "genero": "Sociologia e ciências sociais"
+ },
+ {
+  "id": 5680,
+  "titulo": "LIVRO DA MATEMATICA",
+  "genero": "Matemática"
+ },
+ {
+  "id": 5681,
+  "titulo": "A NOITE ESTRELADA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5683,
+  "titulo": "NOITE SEM FIM",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5684,
+  "titulo": "TETO PARA DOIS",
+  "genero": "Romance"
+ },
+ {
+  "id": 5685,
+  "titulo": "ROBIN WOOD",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5686,
+  "titulo": "MANUAL DE IMPRENSA E DE MIDIA",
+  "genero": "Comunicação e jornalismo"
+ },
+ {
+  "id": 5687,
+  "titulo": "AFTER",
+  "genero": "Romance"
+ },
+ {
+  "id": 5688,
+  "titulo": "OS CRIMES DE GRINDELWALD",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5689,
+  "titulo": "CASCÃO",
+  "genero": "Histórias em quadrinhos"
+ },
+ {
+  "id": 5690,
+  "titulo": "ESCOLA NOTURNA",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5691,
+  "titulo": "CARTILHA TEA",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 5692,
+  "titulo": "DESMINERAÇÃO",
+  "genero": "Meio ambiente e agricultura"
+ },
+ {
+  "id": 5694,
+  "titulo": "O LIVRO DAS ATITUDES",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5695,
+  "titulo": "CEBOLINHA O OUTRO CLUBINHO",
+  "genero": "Histórias em quadrinhos"
+ },
+ {
+  "id": 5697,
+  "titulo": "PERDAS NECESSÁRIAS",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5700,
+  "titulo": "O LIVRO DA MATEMÁTICA",
+  "genero": "Matemática"
+ },
+ {
+  "id": 5704,
+  "titulo": "MITOS E LENDAS PARA CRIANÇAS",
+  "genero": "Folclore, lendas e fábulas"
+ },
+ {
+  "id": 5706,
+  "titulo": "O LIVRO DA ECONOMIA",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 5708,
+  "titulo": "DICIONÁRIO LAROUSSE INGLÊS /PORTUGUÊS",
+  "genero": "Enciclopédias, dicionários e atlas"
+ },
+ {
+  "id": 5709,
+  "titulo": "ASSASSINATO NO CAMPO DE GOLFE",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5712,
+  "titulo": "MONICA JÓVEM",
+  "genero": "Histórias em quadrinhos"
+ },
+ {
+  "id": 5719,
+  "titulo": "UM CANTO DE NATAL",
+  "genero": "Clássicos da literatura"
+ },
+ {
+  "id": 5733,
+  "titulo": "A ESPERANÇA",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5736,
+  "titulo": "TEMPO TALENTO ENERGIA",
+  "genero": "Administração e economia"
+ },
+ {
+  "id": 5737,
+  "titulo": "HARRY POTTER E A CÂMARA SECRETA",
+  "genero": "Ficção"
+ },
+ {
+  "id": 5738,
+  "titulo": "1889",
+  "genero": "História do Brasil"
+ },
+ {
+  "id": 5740,
+  "titulo": "HISTÓRIAS DE DETETIVES",
+  "genero": "Contos"
+ },
+ {
+  "id": 5741,
+  "titulo": "OS 7 HÁBITOS DAS PESSOAS ALTAMENTE EFICAZES",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5743,
+  "titulo": "O CONTROLE COORDENADO DA RESERVA DO POSSÍVEL PARA O ATENDIMENTO DO MÍNIMO EXISTENCIAL",
+  "genero": "Direito e legislação"
+ },
+ {
+  "id": 5744,
+  "titulo": "OS 7 HÁBITOS DAS PESSOAS ALTAMENTE EFICAZES",
+  "genero": "Psicologia"
+ },
+ {
+  "id": 5745,
+  "titulo": "HISTÓRIA GERAL DA ÁFRICA",
+  "genero": "História"
+ },
+ {
+  "id": 5746,
+  "titulo": "PONTE PARA TERABÍTIA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5747,
+  "titulo": "PEDRO E INÊS DE CASTRO",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5748,
+  "titulo": "MARGINAL À ESQUERDA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5750,
+  "titulo": "2086",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5751,
+  "titulo": "UMA ESCOLA DE PERNAS PRO AR",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5752,
+  "titulo": "FINANCIAMENTO DA EDUCAÇÃO INFANTIL",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 5753,
+  "titulo": "ANTÍGONE",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5756,
+  "titulo": "COCHICHOS E SUSSURROS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5757,
+  "titulo": "A VIDA MARAVILHOSA SEMENTE DE PERA",
+  "genero": "Folclore, lendas e fábulas"
+ },
+ {
+  "id": 5758,
+  "titulo": "ENAMORADOS",
+  "genero": "Literatura"
+ },
+ {
+  "id": 5759,
+  "titulo": "QUARTO DE DESPEJO",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5760,
+  "titulo": "A VIDA DE JOSÉ DE ALENCAR",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5762,
+  "titulo": "POE",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5763,
+  "titulo": "PRINCESAS AFRICANAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5765,
+  "titulo": "CURSO DE DIREITO PENAL",
+  "genero": "Direito e legislação"
+ },
+ {
+  "id": 5766,
+  "titulo": "CRÔNICAS DE REPÓRTER",
+  "genero": "Comunicação e jornalismo"
+ },
+ {
+  "id": 5767,
+  "titulo": "VADE MECUM",
+  "genero": "Direito e legislação"
+ },
+ {
+  "id": 5768,
+  "titulo": "NOS BASTIDORES DA NOTÍCIA",
+  "genero": "Comunicação e jornalismo"
+ },
+ {
+  "id": 5769,
+  "titulo": "UM HOMEM E SEU TEMPO",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5771,
+  "titulo": "MENINO DE ENGENHO",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 5772,
+  "titulo": "AUTO DA BARCA DO INFERNO",
+  "genero": "Teatro"
+ },
+ {
+  "id": 5773,
+  "titulo": "TERRA PAPAGALLI",
+  "genero": "Romance"
+ },
+ {
+  "id": 5774,
+  "titulo": "BEBO CHÁ ENQUANTO OS PATOS GRASNAM",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 5775,
+  "titulo": "MENINOS, EU CONTO",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5776,
+  "titulo": "A SORTE PULOU DA JANELA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5777,
+  "titulo": "DE MÃOS ATADAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5778,
+  "titulo": "VIVA LUDOVICO",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5779,
+  "titulo": "O COBRADOR QUE LIA HEIDEGGER",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 5780,
+  "titulo": "PAIS, AMIGOS OU CENSORES?",
+  "genero": "Educação e pedagogia"
+ },
+ {
+  "id": 5781,
+  "titulo": "CRÔNICA",
+  "genero": "Crônicas"
+ },
+ {
+  "id": 5782,
+  "titulo": "O HOMEM QUE VENCEU AUSCHWITZ",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5783,
+  "titulo": "AO LONGO DO CAMINHO",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5784,
+  "titulo": "UMA MENINA ESTRANHA",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5785,
+  "titulo": "INCIDENTES DA VIDA DE UMA ESCRAVA",
+  "genero": "Biografias e memórias"
+ },
+ {
+  "id": 5786,
+  "titulo": "LINHA D'ÁGUA",
+  "genero": "Literatura"
+ },
+ {
+  "id": 5789,
+  "titulo": "O JOGO DA VIDA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5790,
+  "titulo": "A VIDA QUE NINGUÉM VÊ",
+  "genero": "Crônicas"
+ },
+ {
+  "id": 5791,
+  "titulo": "CAFÉ VAN GOGH",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5793,
+  "titulo": "GODI",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5794,
+  "titulo": "ORIGINÁRIAS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5795,
+  "titulo": "PATOS SELVAGENS",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5796,
+  "titulo": "O VENDEDOR DE JUDAS",
+  "genero": "Literatura brasileira"
+ },
+ {
+  "id": 5797,
+  "titulo": "A!PÔ!CÁ!ALI!PSIU!",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5798,
+  "titulo": "DE VOLTA À VIDA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5799,
+  "titulo": "EU TUDOAMO: ANTOLOGIA DE POEMAS",
+  "genero": "Poesia"
+ },
+ {
+  "id": 5800,
+  "titulo": "DIREITO CIVIL",
+  "genero": "Direito e legislação"
+ },
+ {
+  "id": 5801,
+  "titulo": "NÓS E OS OUTROS",
+  "genero": "Poesia"
+ },
+ {
+  "id": 5803,
+  "titulo": "ELES NÃO USAM BLACK-TIE",
+  "genero": "Teatro"
+ },
+ {
+  "id": 5804,
+  "titulo": "O ESQUELETO ATRÁS DA PORTA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5805,
+  "titulo": "QUEM FICA COM FELIPE",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5806,
+  "titulo": "OURO DENTRO DA CABEÇA",
+  "genero": "Literatura infantojuvenil"
+ },
+ {
+  "id": 5807,
+  "titulo": "CISNE DE FELTRO",
+  "genero": "Crônicas"
+ },
+ {
+  "id": 5808,
+  "titulo": "PLANOS DE ESTUDO",
+  "genero": "Saúde e prevenção"
+ },
+ {
+  "id": 5809,
+  "titulo": "PLANOS DE ESTUDOS",
+  "genero": "Saúde e prevenção"
+ }
+]
