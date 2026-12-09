@@ -1153,6 +1153,42 @@ a.page-link:hover { border-color: var(--azul-medio); color: var(--azul); backgro
 .step-card a { color: var(--azul-medio); text-decoration: underline; text-underline-offset: 3px; }
 .step-card .rich-text { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--borda); }
 
+/* Criadores do site */
+.creators-hero { grid-template-columns: minmax(0, 1.4fr) minmax(220px, .9fr); }
+.creators-numbers { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.creators-numbers li { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-radius: var(--raio-lg); background: var(--azul-suave-2); border: 1px solid var(--borda); }
+.creators-numbers strong { font-family: var(--fonte-titulo); font-size: 28px; color: var(--azul); white-space: nowrap; }
+.creators-numbers span { color: var(--texto-suave); font-size: 14px; }
+.creators-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.creator-card { display: flex; gap: 18px; align-items: flex-start; min-width: 0; padding: 24px; border-radius: var(--raio-lg); background: var(--branco); border: 1px solid var(--borda); box-shadow: var(--sombra-sm); }
+.creator-avatar { display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; border-radius: 50%; background: var(--azul); color: #fff; font-family: var(--fonte-titulo); font-size: 28px; font-weight: 700; box-shadow: 0 0 0 3px var(--dourado-suave), 0 0 0 4px var(--dourado); }
+.creator-copy { min-width: 0; }
+.creator-copy h3 { margin: 4px 0 2px; font-size: 20px; overflow-wrap: anywhere; }
+.creator-role { margin: 0 0 10px; color: var(--dourado-texto); font-size: 14px; font-weight: 700; }
+.creator-copy .rich-text { margin-top: 8px; }
+.creator-links { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.creator-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--branco); color: var(--azul); font-size: 14px; font-weight: 600; }
+.creator-links a:hover { border-color: var(--azul-medio); background: var(--azul-suave-2); }
+.creator-links .icon { font-size: 16px; }
+.creators-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.creators-timeline li { position: relative; display: flex; gap: 16px; padding-bottom: 22px; }
+.creators-timeline li:last-child { padding-bottom: 0; }
+.creators-timeline li::before { content: ""; position: absolute; left: 19px; top: 44px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--borda-forte); }
+.creators-timeline li:last-child::before { display: none; }
+.creators-timeline-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--azul-suave); color: var(--azul); border: 2px solid var(--dourado); }
+.creators-timeline-icon .icon { font-size: 18px; }
+.creators-timeline-when { margin: 0; color: var(--dourado-texto); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.creators-timeline h3 { margin: 2px 0 4px; font-size: 17px; }
+.creators-timeline p:last-child { margin: 0; color: var(--texto-suave); line-height: 1.6; max-width: 72ch; }
+.creators-tech { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.creators-tech li { display: grid; gap: 2px; padding: 12px 16px; border-radius: var(--raio); background: var(--azul-suave-2); border: 1px solid var(--borda); }
+.creators-tech strong { color: var(--azul); }
+.creators-tech span { color: var(--texto-suave); font-size: 14px; }
+@media (max-width: 620px) {
+    .creator-card { flex-direction: column; gap: 12px; padding: 20px 18px; }
+    .creators-numbers strong { font-size: 24px; }
+}
+
 /* Página de manutenção */
 .maintenance-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; max-width: 620px; margin: 0 auto; padding: 32px 16px; text-align: center; }
 .maintenance-page img { width: 110px; height: auto; }
@@ -1585,6 +1621,21 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
     :where(html[data-tema="escuro"]) .step-card ul { color: #abb5c5; }
     :where(html[data-tema="escuro"]) .step-card a { color: #8fb6e9; }
     :where(html[data-tema="escuro"]) .step-card .rich-text { border-top-color: #313c4c; }
+    :where(html[data-tema="escuro"]) .creators-numbers li { background-color: #141d2c; background-image: none; border-color: #313c4c; }
+    :where(html[data-tema="escuro"]) .creators-numbers strong { color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .creators-numbers span { color: #abb5c5; }
+    :where(html[data-tema="escuro"]) .creator-card { background-color: #1e2631; background-image: none; border-color: #313c4c; box-shadow: 0 1px 2px rgba(10, 39, 73, .06), 0 1px 3px rgba(10, 39, 73, .05); }
+    :where(html[data-tema="escuro"]) .creator-avatar { background-color: #123d73; background-image: none; color: #fff; box-shadow: 0 0 0 3px #4f4126, 0 0 0 4px #d6ae62; }
+    :where(html[data-tema="escuro"]) .creator-role { color: #e9ce9c; }
+    :where(html[data-tema="escuro"]) .creator-links a { border-color: #3e4a5c; background-color: #1e2631; background-image: none; color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .creator-links a:hover { border-color: #1d5296; background-color: #141d2c; background-image: none; }
+    :where(html[data-tema="escuro"]) .creators-timeline li::before { background-color: #323d4d; background-image: none; }
+    :where(html[data-tema="escuro"]) .creators-timeline-icon { background-color: #182233; background-image: none; color: #a1c4f0; border-color: #d6ae62; }
+    :where(html[data-tema="escuro"]) .creators-timeline-when { color: #e9ce9c; }
+    :where(html[data-tema="escuro"]) .creators-timeline p:last-child { color: #abb5c5; }
+    :where(html[data-tema="escuro"]) .creators-tech li { background-color: #141d2c; background-image: none; border-color: #313c4c; }
+    :where(html[data-tema="escuro"]) .creators-tech strong { color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .creators-tech span { color: #abb5c5; }
     :where(html[data-tema="escuro"]) .maintenance-page h1 { color: #a1c4f0; }
     :where(html[data-tema="escuro"]) .maintenance-title { color: #f1cb9d; }
     :where(html[data-tema="escuro"]) .maintenance-text { color: #abb5c5; }
