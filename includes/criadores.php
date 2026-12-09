@@ -30,7 +30,7 @@ return [
         ],
         [
             'nome' => 'Kezia Azevedo',
-            'foto' => '',
+            'foto' => 'assets/img/criadoras/kezia.jpg',
             'papel' => 'Apoio técnico',
             'bio' => '',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
@@ -48,7 +48,7 @@ return [
     'orientacao' => [
         [
             'nome' => 'Higor Lourenço',
-            'foto' => '',
+            'foto' => 'assets/img/criadoras/higor.jpg',
             'papel' => 'Orientador',
             'bio' => 'Professor do Senac no curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile. Deu apoio e ajudou as alunas durante a criação do site.',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
