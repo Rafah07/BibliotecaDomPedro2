@@ -356,5 +356,7 @@ admin_page_start('ajuda', $tituloPagina . ' — Central de Ajuda', 'Central de A
     </section>
 <?php endif; ?>
 
+<?= suporte_tecnico_html() ?>
+
 <?php
 admin_page_end(['assets/js/ajuda.js?v=20261103e11']);

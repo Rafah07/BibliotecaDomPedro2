@@ -362,6 +362,8 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
     </aside>
 </div>
 
+<?= suporte_tecnico_html() ?>
+
 <script type="application/json" id="dashboard-data"><?= json_encode($dadosGraficos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php
 admin_page_end([
