@@ -15,6 +15,7 @@ const DASHBOARD_ACOES = [
     'livro.arquivar' => 'Livro arquivado',
     'livro.excluir' => 'Obra excluída de vez',
     'exemplar.excluir' => 'Exemplar excluído de vez',
+    'novidade.vista' => 'Aviso de novidade visto',
     'livro.restaurar' => 'Livro restaurado',
     'usuario.cadastrar' => 'Conta de acesso criada',
     'usuario.editar' => 'Conta de acesso editada',

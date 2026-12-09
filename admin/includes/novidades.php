@@ -1,0 +1,135 @@
+<?php
+/**
+ * Avisos de novidade do painel (pop-up que aparece até a pessoa clicar em "Ok, entendi").
+ *
+ * Cada novidade tem um número (entidade_id) e fica marcada como vista por pessoa em acoes_administrativas
+ * (acao 'novidade.vista', entidade 'novidade'), sem migração. O registro guarda quando foi visto, então
+ * dá para saber se a bibliotecária já viu: ver novidades_quem_viu() ou a consulta em docs.
+ *
+ * "Mostrar onde fica" não conta como visto: leva até a página com o botão destacado e um balão com o
+ * mesmo "Ok, entendi". Enquanto ela não clicar em Ok, o pop-up volta nas próximas páginas.
+ */
+
+/** Novidades ativas: chave => dados. 'permissoes' = quem pode usar a função (basta uma). */
+const NOVIDADES = [
+    'excluir-de-vez' => [
+        'numero' => 1,
+        'titulo' => 'Novidade: agora dá para excluir de vez',
+        'texto' => 'Além de arquivar, agora você pode <strong>excluir de vez</strong> um exemplar ou uma obra cadastrados por engano (por exemplo, o mesmo livro cadastrado duas vezes). O sistema pede confirmação antes e só deixa excluir o que ainda não tem histórico, como empréstimos.',
+        'balao' => 'É aqui: <strong>Excluir de vez</strong> apaga uma obra cadastrada por engano. No exemplar, o botão fica na página dele, logo abaixo de <strong>Arquivar exemplar</strong>.',
+        'permissoes' => ['livros.arquivar', 'exemplares.gerenciar'],
+        'ancora' => 'botao-excluir-de-vez',
+    ],
+];
+
+/** A primeira novidade que a pessoa logada ainda não confirmou com "Ok, entendi" (ou null). */
+function novidade_pendente(): ?array
+{
+    $usuario = auth_usuario();
+    if ($usuario === null || db_modo() !== 'mysql') {
+        return null;
+    }
+    foreach (NOVIDADES as $chave => $n) {
+        if (!array_filter($n['permissoes'], 'auth_pode')) {
+            continue;
+        }
+        try {
+            $visto = db_query("SELECT 1 FROM acoes_administrativas WHERE usuario_id = ? AND acao = 'novidade.vista' AND entidade = 'novidade' AND entidade_id = ? LIMIT 1",
+                [(int)$usuario['id'], $n['numero']])->fetchColumn();
+        } catch (Throwable $e) {
+            return null; // sem banco, sem aviso: nunca atrapalha a página
+        }
+        if (!$visto) {
+            return ['chave' => $chave] + $n;
+        }
+    }
+    return null;
+}
+
+/** Marca a novidade como vista pela pessoa logada (uma vez só). */
+function novidade_marcar_vista(string $chave): bool
+{
+    $n = NOVIDADES[$chave] ?? null;
+    $usuario = auth_usuario();
+    if ($n === null || $usuario === null) {
+        return false;
+    }
+    $ja = db_query("SELECT 1 FROM acoes_administrativas WHERE usuario_id = ? AND acao = 'novidade.vista' AND entidade = 'novidade' AND entidade_id = ? LIMIT 1",
+        [(int)$usuario['id'], $n['numero']])->fetchColumn();
+    if (!$ja) {
+        registrar_acao('novidade.vista', 'novidade', $n['numero'], ['novidade' => $chave]);
+    }
+    return true;
+}
+
+/** Quem já viu cada novidade: [chave => [[nome, perfil, visto_em], ...]]. */
+function novidades_quem_viu(): array
+{
+    $r = [];
+    foreach (NOVIDADES as $chave => $n) {
+        $r[$chave] = db_query("SELECT u.nome, u.perfil, MIN(a.criado_em) AS visto_em FROM acoes_administrativas a JOIN administradores u ON u.id = a.usuario_id
+                               WHERE a.acao = 'novidade.vista' AND a.entidade = 'novidade' AND a.entidade_id = ? GROUP BY u.id, u.nome, u.perfil ORDER BY visto_em",
+            [$n['numero']])->fetchAll();
+    }
+    return $r;
+}
+
+/** Endereço da página onde o botão da novidade aparece (com o destaque ligado). */
+function novidade_url_mostrar(string $chave): string
+{
+    if ($chave === 'excluir-de-vez') {
+        try {
+            $id = (int)db_query('SELECT id FROM livros WHERE arquivado_em IS NULL AND unificado_em_id IS NULL ORDER BY id LIMIT 1')->fetchColumn();
+        } catch (Throwable $e) {
+            $id = 0;
+        }
+        if ($id > 0) {
+            return admin_url('detalhes-livro') . '?id=' . $id . '&novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
+        }
+    }
+    return admin_url('acervo');
+}
+
+/** Formulário "Ok, entendi" (usado no pop-up e no balão). */
+function novidade_form_ok(string $chave, string $voltar, string $classe = 'adm-button--primary'): string
+{
+    return '<form method="post" action="' . e(admin_url('novidade')) . '" class="adm-novidade__form">'
+        . csrf_campo()
+        . '<input type="hidden" name="novidade" value="' . e($chave) . '">'
+        . '<input type="hidden" name="voltar" value="' . e($voltar) . '">'
+        . '<button type="submit" name="acao" value="ok" class="adm-button ' . $classe . '">' . icon('check') . ' Ok, entendi</button></form>';
+}
+
+/** Pop-up da novidade pendente. Não aparece na própria página do "Mostrar onde fica" (lá vai o balão). */
+function novidade_popup_html(): string
+{
+    if (isset($_GET['novidade'])) {
+        return '';
+    }
+    $n = novidade_pendente();
+    if ($n === null) {
+        return '';
+    }
+    // Só o caminho da página (sem a consulta): nada vindo do endereço é repetido no HTML.
+    $voltar = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: admin_url('dashboard'));
+    return '<div class="adm-novidade" role="dialog" aria-modal="true" aria-labelledby="novidade-titulo">'
+        . '<div class="adm-novidade__caixa">'
+        . '<div class="adm-novidade__icone">' . icon('sparkles') . '</div>'
+        . '<h2 id="novidade-titulo">' . e($n['titulo']) . '</h2>'
+        . '<p>Olá, ' . e(explode(' ', (string)(auth_usuario()['nome'] ?? ''))[0]) . '! ' . $n['texto'] . '</p>'
+        . '<div class="adm-novidade__acoes">'
+        . '<a class="adm-button adm-button--ghost" href="' . e(novidade_url_mostrar($n['chave'])) . '">' . icon('map-pin') . ' Mostrar onde fica</a>'
+        . novidade_form_ok($n['chave'], $voltar)
+        . '</div></div></div>';
+}
+
+/** Balão ao lado do botão destacado (página aberta pelo "Mostrar onde fica"). */
+function novidade_balao_html(string $chave): string
+{
+    if (($_GET['novidade'] ?? '') !== $chave || !isset(NOVIDADES[$chave])) {
+        return '';
+    }
+    $voltar = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) . (isset($_GET['id']) ? '?id=' . (int)$_GET['id'] : '');
+    return '<div class="adm-novidade-balao" role="status">' . icon('sparkles') . '<div><p>' . NOVIDADES[$chave]['balao'] . '</p>'
+        . novidade_form_ok($chave, $voltar, 'adm-button--primary adm-button--sm') . '</div></div>';
+}
