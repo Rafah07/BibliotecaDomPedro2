@@ -105,7 +105,7 @@ $esperado = [
     'historico-aluno.php?id=' . $aluno => $equipe, 'historico-exemplar.php?id=' . $ex[0] => $equipe,
     'alunos.php' => $equipe, 'aluno.php?id=' . $aluno => $equipe,                     // Etapa 11: dados pessoais, não para "consulta"
     'aluno-editar.php' => $gestao, 'aluno-editar.php?id=' . $aluno => $gestao, 'categoria.php' => $gestao,
-    'arquivar-livro.php?id=' . $livro => $gestao, 'etiqueta-modelos.php' => $gestao, 'inventario-editar.php?id=' . $inv => $removida,
+    'arquivar-livro.php?id=' . $livro => $gestao, 'excluir-obra.php?id=' . $livro => $gestao, 'excluir-exemplar.php?id=' . $ex[1] => $gestao, 'etiqueta-modelos.php' => $gestao, 'inventario-editar.php?id=' . $inv => $removida,
     'localizacao.php?id=' . $loc => $gestao, 'importar-alunos.php' => $gestao, 'configuracoes.php' => $gestao, 'site-publico.php' => $gestao,
     'planilha-bdp.php' => $removida, 'ocorrencias.php' => $todos, 'organizacao-mapa.php' => $todos, 'relatorio-atividades.php' => $todos,   // migração 150
     'acoes-recentes.php' => $equipe, 'movimentacao-lote.php' => $equipe,
