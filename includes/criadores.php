@@ -22,7 +22,7 @@ return [
             'papel' => 'Desenvolvedora do site',
             'bio' => '',
             'links' => [
-                'linkedin' => '',   // ex.: 'https://www.linkedin.com/in/seu-perfil'
+                'linkedin' => 'https://www.linkedin.com/in/rafaella-gomes-8365a9376',
                 'github' => 'https://github.com/Rafah07',
                 'site' => '',
             ],
