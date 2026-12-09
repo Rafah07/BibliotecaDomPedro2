@@ -1374,6 +1374,21 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
 }
 @media print { .adm-lembrete-aviso, .adm-lembrete-quadro { display: none; } }
 
+/* ---- Resumo do dia (Início) ---- */
+.adm-resumo-dia { margin-bottom: var(--adm-gap); }
+.adm-resumo-dia__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-resumo-dia__grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.adm-resumo-dia__grupo { grid-column: 1 / -1; margin: 4px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--adm-muted); }
+@media (max-width: 1100px) {
+    .adm-resumo-dia__grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .adm-resumo-dia__grade { gap: 10px; }
+    .adm-resumo-dia__acoes { width: 100%; }
+    .adm-resumo-dia__acoes .adm-button { flex: 1 1 140px; justify-content: center; }
+    .adm-mini.adm-resumo-dia__item { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
+}
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :root:where([data-tema="escuro"]) { --adm-blue-50: #131d2d; --adm-blue-100: #1a283f; --adm-gold-50: #322915; --adm-white: #1e2631; --adm-bg: #161c24; --adm-border: #313b49; --adm-border-strong: #394555; --adm-text: #cad4e7; --adm-muted: #a6afbb; --adm-green-50: #132d1e; --adm-amber-text: #eeb285; --adm-amber-50: #2d2813; --adm-red-50: #291111; --adm-teal-50: #163230; }
@@ -1561,4 +1576,5 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
     :where(html[data-tema="escuro"]) .adm-lembrete-aviso > .icon { color: #d6ae62; }
     :where(html[data-tema="escuro"]) .adm-lembrete-aviso p { color: #a6afbb; }
     :where(html[data-tema="escuro"]) .adm-lembrete-tutorial summary { color: #94b9eb; }
+    :where(html[data-tema="escuro"]) .adm-resumo-dia__grupo { color: #a6afbb; }
 }

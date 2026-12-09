@@ -113,6 +113,18 @@ final class EmprestimoRepository
                 $params[] = $campo === 'ate' ? date('Y-m-d', strtotime($data . ' +1 day')) : $data;
             }
         }
+        // Atalhos do resumo do dia (Início): devolução prevista para um dia e devoluções feitas num período.
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f['vence'] ?? ''))) {
+            $where[] = 'm.data_prevista = ?';
+            $params[] = $f['vence'];
+        }
+        foreach (['dev_de' => '>=', 'dev_ate' => '<'] as $campo => $op) {
+            $data = (string)($f[$campo] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data)) {
+                $where[] = "m.data_devolucao $op ?";
+                $params[] = $campo === 'dev_ate' ? date('Y-m-d', strtotime($data . ' +1 day')) : $data;
+            }
+        }
         if ((int)($f['aluno'] ?? 0) > 0) {
             $where[] = 'm.aluno_id = ?';
             $params[] = (int)$f['aluno'];

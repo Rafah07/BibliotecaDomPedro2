@@ -22,10 +22,19 @@ $alertas = $dados['alertas'];
 // A tabela de empréstimos recentes mostra nomes de alunos: só para quem pode ver a circulação.
 $verEmprestimos = auth_pode('emprestimos.ver');
 $recentes = $verEmprestimos ? $dados['emprestimos_recentes'] : [];
+// Resumo do dia (devolvem hoje, atrasados, empréstimos e devoluções de hoje e da semana): só com o banco real.
+$resumoDia = null;
+if ($verEmprestimos && !$demo) {
+    try {
+        $resumoDia = dashboard_resumo_dia();
+    } catch (Throwable $e) {
+        error_log('[biblioteca] Resumo do dia indisponível: ' . get_class($e));
+    }
+}
 // Atalhos para as páginas que já funcionam, conforme o perfil de quem entrou.
 $acoes = array_values(array_filter([
     auth_pode('emprestimos.registrar') ? ['titulo' => 'Novo empréstimo', 'descricao' => 'Pesquisar o aluno e o livro e emprestar.', 'icone' => 'book-open-check', 'href' => 'novo-emprestimo'] : null,
-    auth_pode('emprestimos.registrar') ? ['titulo' => 'Registrar devolução', 'descricao' => 'Digitar o código BDP do livro devolvido.', 'icone' => 'rotate-ccw', 'href' => 'devolucoes'] : null,
+    auth_pode('emprestimos.registrar') && !$demo ? ['titulo' => 'Devolução rápida', 'descricao' => 'Só o código BDP do livro devolvido.', 'icone' => 'rotate-ccw', 'href' => 'devolucao-rapida'] : null,
     ['titulo' => 'Pesquisar no acervo', 'descricao' => 'Obras e exemplares por título, autor, ISBN ou código BDP.', 'icone' => 'library-big', 'href' => 'acervo'],
     auth_pode('exemplares.gerenciar') && !$demo ? ['titulo' => 'Cadastrar exemplar', 'descricao' => 'Um livro físico, com código novo ou o que já está no livro.', 'icone' => 'book-plus', 'href' => 'cadastrar-exemplar'] : null,
     auth_pode('livros.editar') ? ['titulo' => 'Cadastrar obra', 'descricao' => 'Uma obra nova no acervo (já fica conferida).', 'icone' => 'book-marked', 'href' => 'cadastrar-livro'] : null,
@@ -86,6 +95,7 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
         <span class="adm-date"><?= icon('calendar') ?> <time data-today datetime="<?= $hoje->format('Y-m-d') ?>"><?= htmlspecialchars($dataExtenso) ?></time></span>
         <?php if (auth_pode('emprestimos.registrar') && !$demo): ?>
             <a class="adm-button adm-button--primary" href="<?= e(admin_url('novo-emprestimo')) ?>"><?= icon('plus') ?> Novo empréstimo</a>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('devolucao-rapida')) ?>"><?= icon('rotate-ccw') ?> Devolução rápida</a>
         <?php elseif (auth_pode('livros.editar')): ?>
             <a class="adm-button adm-button--primary" href="<?= e(admin_url('cadastrar-livro')) ?>"><?= icon('plus') ?> Cadastrar obra</a>
         <?php endif; ?>
@@ -100,6 +110,54 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
 <?php endif; ?>
 
 <?= lembretes_inicio_html() ?>
+
+<?php if ($resumoDia):
+    $listaEmp = admin_url('emprestimos');
+    $diaBr = (new DateTimeImmutable($resumoDia['hoje']))->format('d/m');
+    $segundaBr = (new DateTimeImmutable($resumoDia['segunda']))->format('d/m');
+    $plural = fn (int $n, string $um, string $varios) => $n === 1 ? $um : $varios;
+    $cartoesDia = [
+        ['valor' => $resumoDia['vencem_hoje'], 'titulo' => $plural($resumoDia['vencem_hoje'], 'livro devolve hoje', 'livros devolvem hoje'), 'icone' => 'calendar', 'tom' => $resumoDia['vencem_hoje'] > 0 ? 'amber' : 'blue',
+         'href' => admin_url_filtros($listaEmp, ['situacao' => 'ativos', 'vence' => $resumoDia['hoje']])],
+        ['valor' => $resumoDia['atrasados'], 'titulo' => $plural($resumoDia['atrasados'], 'empréstimo atrasado', 'empréstimos atrasados'), 'icone' => 'clock-alert', 'tom' => $resumoDia['atrasados'] > 0 ? 'red' : 'green',
+         'href' => admin_url('atrasos')],
+        ['valor' => $resumoDia['emprestimos_hoje'], 'titulo' => $plural($resumoDia['emprestimos_hoje'], 'empréstimo hoje', 'empréstimos hoje'), 'icone' => 'book-open-check', 'tom' => 'blue',
+         'href' => admin_url_filtros($listaEmp, ['situacao' => 'todos', 'de' => $resumoDia['hoje'], 'ate' => $resumoDia['hoje']])],
+        ['valor' => $resumoDia['devolucoes_hoje'], 'titulo' => $plural($resumoDia['devolucoes_hoje'], 'devolução hoje', 'devoluções hoje'), 'icone' => 'rotate-ccw', 'tom' => 'green',
+         'href' => admin_url_filtros($listaEmp, ['situacao' => 'devolvidos', 'dev_de' => $resumoDia['hoje'], 'dev_ate' => $resumoDia['hoje'], 'ordem' => 'devolucao', 'dir' => 'desc'])],
+        ['valor' => $resumoDia['emprestimos_semana'], 'titulo' => $plural($resumoDia['emprestimos_semana'], 'empréstimo na semana', 'empréstimos na semana'), 'icone' => 'book-open-check', 'tom' => 'indigo',
+         'href' => admin_url_filtros($listaEmp, ['situacao' => 'todos', 'de' => $resumoDia['segunda'], 'ate' => $resumoDia['hoje']])],
+        ['valor' => $resumoDia['devolucoes_semana'], 'titulo' => $plural($resumoDia['devolucoes_semana'], 'devolução na semana', 'devoluções na semana'), 'icone' => 'rotate-ccw', 'tom' => 'teal',
+         'href' => admin_url_filtros($listaEmp, ['situacao' => 'devolvidos', 'dev_de' => $resumoDia['segunda'], 'dev_ate' => $resumoDia['hoje'], 'ordem' => 'devolucao', 'dir' => 'desc'])],
+    ]; ?>
+<section class="adm-card adm-panel adm-resumo-dia" aria-labelledby="titulo-resumo-dia" id="resumo-do-dia">
+    <div class="adm-panel__header">
+        <div>
+            <h2 id="titulo-resumo-dia">Resumo do dia</h2>
+            <p>Hoje, <?= e($diaBr) ?>, e a semana desde segunda-feira (<?= e($segundaBr) ?>). Clique num número para ver a lista.</p>
+        </div>
+        <?php if (auth_pode('emprestimos.registrar')): ?>
+            <div class="adm-resumo-dia__acoes">
+                <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('novo-emprestimo')) ?>"><?= icon('plus') ?> Novo empréstimo</a>
+                <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('devolucao-rapida')) ?>"><?= icon('rotate-ccw') ?> Devolução rápida</a>
+            </div>
+        <?php endif; ?>
+    </div>
+    <div class="adm-resumo-dia__grade">
+        <?php foreach ($cartoesDia as $i => $c): ?>
+            <?php if ($i === 4): ?><p class="adm-resumo-dia__grupo">Nesta semana</p><?php elseif ($i === 0): ?><p class="adm-resumo-dia__grupo">Hoje</p><?php endif; ?>
+            <a class="adm-card adm-mini adm-resumo-dia__item" href="<?= e($c['href']) ?>">
+                <span class="adm-icon-box adm-icon-box--sm adm-tone--<?= e($c['tom']) ?>"><?= icon($c['icone']) ?></span>
+                <span class="adm-mini__body">
+                    <span class="adm-mini__value"><?= numero_br($c['valor']) ?></span>
+                    <span class="adm-mini__title"><?= e($c['titulo']) ?></span>
+                </span>
+                <?= icon('arrow-right', 'adm-mini__arrow') ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="adm-section" aria-labelledby="titulo-indicadores">
     <h2 class="adm-visually-hidden" id="titulo-indicadores">Indicadores do acervo</h2>

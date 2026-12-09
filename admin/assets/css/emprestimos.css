@@ -122,6 +122,47 @@ a.adm-stat--action { color: inherit; text-decoration: none; }
     .adm-table--cards tr.adm-row--alerta > td:first-child { box-shadow: none; }
 }
 
+/* ---- Devolução rápida (devolucao-rapida.php) ---- */
+.er-feito { margin-bottom: 16px; }
+.er-feito__acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.er-feito__acoes:empty { display: none; }
+.er-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+.er-campos { display: grid; gap: 14px; }
+.er-campos .adm-field { margin: 0; }
+.er-campos .adm-field__label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.er-campos .adm-field__label .icon { width: 18px; height: 18px; color: var(--adm-blue-accent); }
+.er-input { font-size: 1.25rem; min-height: 52px; letter-spacing: .02em; }
+.er-conferir { min-height: 48px; justify-content: center; font-size: 1rem; }
+.er-dica { margin: 14px 0 0; }
+.er-conferencia { border-top: 4px solid var(--adm-border-strong); }
+.er-conferencia.is-pronto { border-top-color: var(--adm-blue-accent); }
+.er-conferencia__titulo { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 14px; }
+.er-conferencia__titulo .icon { width: 20px; height: 20px; color: var(--adm-blue-accent); }
+.er-conferencia .adm-notice { margin-bottom: 10px; }
+.er-vazio { display: flex; gap: 8px; align-items: flex-start; color: var(--adm-muted); margin: 0; line-height: 1.5; }
+.er-vazio .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.er-dados { display: grid; gap: 10px; margin: 0 0 16px; }
+.er-dado { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 12px 14px; border: 1px solid var(--adm-border); border-radius: var(--adm-radius-sm); background: var(--adm-bg); }
+.er-dado dt { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--adm-muted); }
+.er-dado dd { margin: 0; min-width: 0; }
+.er-dado dd strong { display: block; font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; color: var(--adm-text); }
+.er-dado dd small { display: block; margin-top: 3px; color: var(--adm-muted); overflow-wrap: anywhere; }
+.er-dado--prazo { background: var(--adm-blue-50); border-color: var(--adm-blue-100); }
+.er-dado--prazo.is-atraso { background: var(--adm-red-50); border-color: #fecaca; }
+.er-confirmar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.er-botao { min-height: 52px; font-size: 1.05rem; }
+.adm-filtro-atalho { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--adm-radius-sm); background: var(--adm-blue-50); color: var(--adm-text); font-size: .9rem; }
+.adm-filtro-atalho .icon { width: 16px; height: 16px; color: var(--adm-blue-accent); }
+
+@media (max-width: 900px) {
+    .er-layout { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 520px) {
+    .er-dado { grid-template-columns: 1fr; gap: 4px; padding: 10px 12px; }
+    .er-confirmar { grid-template-columns: 1fr; }
+    .er-input { font-size: 1.15rem; }
+}
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :where(html[data-tema="escuro"]) .adm-tabs--links.adm-tabs--solta { background-color: #1e2631; background-image: none; border-color: #313b49; }
@@ -155,4 +196,17 @@ a.adm-stat--action { color: inherit; text-decoration: none; }
         :where(html[data-tema="escuro"]) .adm-table--cards tr.adm-row--alerta { border-left-color: #dc2626 !important; }
         :where(html[data-tema="escuro"]) .adm-table--cards tr.adm-row--alerta > td:first-child { box-shadow: none; }
     }
+    :where(html[data-tema="escuro"]) .er-campos .adm-field__label .icon { color: #86a6e9; }
+    :where(html[data-tema="escuro"]) .er-conferencia { border-top-color: #394555; }
+    :where(html[data-tema="escuro"]) .er-conferencia.is-pronto { border-top-color: #2457c5; }
+    :where(html[data-tema="escuro"]) .er-conferencia__titulo .icon { color: #86a6e9; }
+    :where(html[data-tema="escuro"]) .er-vazio { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .er-dado { border-color: #313b49; background-color: #161c24; background-image: none; }
+    :where(html[data-tema="escuro"]) .er-dado dt { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .er-dado dd strong { color: #cad4e7; }
+    :where(html[data-tema="escuro"]) .er-dado dd small { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .er-dado--prazo { background-color: #131d2d; background-image: none; border-color: #283953; }
+    :where(html[data-tema="escuro"]) .er-dado--prazo.is-atraso { background-color: #291111; background-image: none; border-color: #582a2a; }
+    :where(html[data-tema="escuro"]) .adm-filtro-atalho { background-color: #131d2d; background-image: none; color: #cad4e7; }
+    :where(html[data-tema="escuro"]) .adm-filtro-atalho .icon { color: #86a6e9; }
 }

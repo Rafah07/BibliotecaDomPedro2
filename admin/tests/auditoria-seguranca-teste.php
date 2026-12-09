@@ -100,7 +100,7 @@ $esperado = [
     'perfil.php' => $todos, 'em-desenvolvimento.php' => $todos, 'ajuda.php' => $todos, 'ajuda.php?t=registrar-emprestimo' => $todos,
     'cadastrar-livro.php' => $equipe, 'editar-livro.php?id=' . $livro => $equipe, 'capa-livro.php?id=' . $livro => $equipe,
     'cadastrar-exemplar.php?livro=' . $livro => $equipe, 'etiquetas.php' => $equipe, 'inventario-conferencia.php?id=' . $inv => $removida,
-    'emprestimos.php' => $equipe, 'emprestimo.php?id=' . $emp => $equipe, 'novo-emprestimo.php' => $equipe, 'devolucoes.php' => $equipe,
+    'emprestimos.php' => $equipe, 'emprestimo.php?id=' . $emp => $equipe, 'novo-emprestimo.php' => $equipe, 'devolucao-rapida.php' => $equipe, 'devolucoes.php' => $equipe,
     'devolver-emprestimo.php?id=' . $emp => $equipe, 'renovar-emprestimo.php?id=' . $emp => $equipe, 'atrasos.php' => $equipe,
     'historico-aluno.php?id=' . $aluno => $equipe, 'historico-exemplar.php?id=' . $ex[0] => $equipe,
     'alunos.php' => $equipe, 'aluno.php?id=' . $aluno => $equipe,                     // Etapa 11: dados pessoais, não para "consulta"

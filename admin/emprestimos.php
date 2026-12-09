@@ -15,7 +15,19 @@ try {
     admin_pagina_erro('Não foi possível carregar os empréstimos', emprestimos_erro_tecnico($e, 'listagem de empréstimos'));
     exit;
 }
-$temFiltro = $filtros['q'] !== '' || $filtros['de'] !== '' || $filtros['ate'] !== '';
+$temFiltro = $filtros['q'] !== '' || $filtros['de'] !== '' || $filtros['ate'] !== '' || $filtros['vence'] !== '' || $filtros['dev_de'] !== '' || $filtros['dev_ate'] !== '';
+// Filtros que chegam pelos atalhos do resumo do dia (Início): explicados acima da lista.
+$filtroAtalho = [];
+if ($filtros['vence'] !== '') {
+    $filtroAtalho[] = 'devolução prevista para ' . ($filtros['vence'] === $hoje ? 'hoje' : emprestimos_data($filtros['vence']));
+}
+if ($filtros['dev_de'] !== '' || $filtros['dev_ate'] !== '') {
+    $filtroAtalho[] = $filtros['dev_de'] === $filtros['dev_ate'] ? 'devolvidos em ' . ($filtros['dev_de'] === $hoje ? 'hoje' : emprestimos_data($filtros['dev_de']))
+        : 'devolvidos ' . ($filtros['dev_de'] !== '' ? 'de ' . emprestimos_data($filtros['dev_de']) . ' ' : '') . ($filtros['dev_ate'] !== '' ? 'até ' . emprestimos_data($filtros['dev_ate']) : '');
+}
+if ($filtros['de'] !== '' && $filtros['de'] === $filtros['ate']) {
+    $filtroAtalho[] = 'retirados em ' . ($filtros['de'] === $hoje ? 'hoje' : emprestimos_data($filtros['de']));
+}
 
 admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do acervo', ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261209mv']);
 ?>
@@ -45,10 +57,10 @@ admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do
                 <input class="adm-input" type="search" name="qa" placeholder="Nome, e-mail, turma ou matrícula" autocomplete="off"></label>
             <button type="submit" class="adm-button adm-button--primary"><?= icon('search') ?> Pesquisar aluno</button>
         </form>
-        <form method="get" action="<?= e(admin_url('devolucoes')) ?>" class="ag-rapido">
-            <label class="adm-field"><span class="adm-field__label"><?= icon('rotate-ccw') ?> Devolver: código BDP do livro</span>
-                <input class="adm-input adm-mono" type="search" name="q" placeholder="BDP-000123" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-            <button type="submit" class="adm-button adm-button--ghost"><?= icon('rotate-ccw') ?> Registrar devolução</button>
+        <form method="get" action="<?= e(admin_url('devolucao-rapida')) ?>" class="ag-rapido">
+            <label class="adm-field"><span class="adm-field__label"><?= icon('rotate-ccw') ?> Devolução rápida: código BDP do livro</span>
+                <input class="adm-input adm-mono" type="text" name="codigo" placeholder="BDP-000123 ou só 123" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+            <button type="submit" class="adm-button adm-button--ghost"><?= icon('search') ?> Conferir devolução</button>
         </form>
     </div>
 </section>
@@ -81,8 +93,13 @@ admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do
         </div>
     </div>
 
+    <?php if ($filtroAtalho): ?>
+        <p class="adm-filtro-atalho"><?= icon('filter') ?> Mostrando só os empréstimos com <?= e(implode(' e ', $filtroAtalho)) ?>.
+            <a class="adm-link" href="<?= e(admin_url_filtros($base, ['situacao' => $filtros['situacao']])) ?>">Ver todos</a></p>
+    <?php endif; ?>
     <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
         <input type="hidden" name="situacao" value="<?= e($filtros['situacao']) ?>">
+        <?php foreach (['vence', 'dev_de', 'dev_ate'] as $oculto): if ($filtros[$oculto] !== ''): ?><input type="hidden" name="<?= $oculto ?>" value="<?= e($filtros[$oculto]) ?>"><?php endif; endforeach; ?>
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar empréstimos</span>

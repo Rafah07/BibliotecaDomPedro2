@@ -2,6 +2,35 @@
 /** Módulo 2 — Início. Formato: ver ../LEIA-ME.md */
 return [
     [
+        'id' => 'resumo-do-dia',
+        'titulo' => 'Resumo do dia: devoluções de hoje, atrasos e movimento da semana',
+        'resumo' => 'O quadro Resumo do dia do Início mostra o que devolve hoje, os atrasados e os empréstimos e devoluções de hoje e da semana.',
+        'palavras' => ['resumo do dia', 'hoje', 'semana', 'devolvem hoje', 'vence hoje', 'atrasados', 'empréstimos hoje', 'devoluções hoje'],
+        'permissao' => 'emprestimos.ver',
+        'objetivo' => 'Saber, logo ao abrir o painel, o que precisa de atenção no dia.',
+        'quando' => ['No começo do expediente e ao longo do dia.'],
+        'requisitos' => ['O sistema ligado ao banco de dados (no modo demonstrativo o quadro não aparece).'],
+        'passos' => [
+            ['titulo' => 'Abra o Início', 'texto' => 'O quadro **Resumo do dia** fica logo abaixo do título da página.'],
+            ['titulo' => 'Leia os números de hoje', 'lista' => [
+                '**livros devolvem hoje**: empréstimos em aberto com a devolução prevista para hoje.',
+                '**empréstimos atrasados**: em aberto com o prazo vencido.',
+                '**empréstimos hoje** e **devoluções hoje**: o que foi registrado hoje.',
+            ]],
+            ['titulo' => 'Veja a semana', 'texto' => 'Em **Nesta semana** ficam os empréstimos e as devoluções desde segunda-feira até hoje.'],
+            ['titulo' => 'Abra a lista', 'texto' => 'Clique em qualquer número para abrir a lista de empréstimos já filtrada. Acima da lista aparece o filtro usado e o link **Ver todos**.'],
+            ['titulo' => 'Atenda sem sair do Início', 'texto' => 'Os botões **Novo empréstimo** e **Devolução rápida** do quadro abrem o atendimento.'],
+        ],
+        'exemplo' => 'Na segunda de manhã o quadro mostra "3 livros devolvem hoje". A bibliotecária clica no número e vê os três alunos para lembrar na sala.',
+        'resultado' => ['Você sabe o que vence hoje, o que está atrasado e quanto a biblioteca emprestou na semana.'],
+        'problemas' => [
+            ['O quadro não aparece', 'O perfil não tem acesso aos empréstimos ou o sistema está no modo demonstrativo.', 'Peça à administradora a permissão de ver empréstimos.'],
+        ],
+        'cuidados' => ['Os números são os mesmos da página Relatórios › Circulação para o mesmo período.'],
+        'relacionados' => ['registrar-emprestimo', 'devolucao-rapida', 'emprestimos-atrasados'],
+        'confere' => ['index.php' => ['Resumo do dia', 'Nesta semana', 'livros devolvem hoje', 'empréstimos atrasados', 'empréstimos hoje', 'devoluções hoje', 'Devolução rápida'], 'emprestimos.php' => ['Ver todos']],
+    ],
+    [
         'id' => 'visao-geral-dashboard',
         'titulo' => 'Para que serve a página Início e o que significa cada indicador',
         'resumo' => 'Leia os quatro cartões principais e os oito números menores da página inicial do painel.',
@@ -106,7 +135,7 @@ return [
         'quando' => ['Para começar uma tarefa frequente direto do Início.', 'Quando um número parecer desatualizado.'],
         'requisitos' => ['Estar logado no painel.'],
         'passos' => [
-            ['titulo' => 'Use o quadro "Acesso rápido"', 'texto' => 'Ele mostra atalhos para as páginas mais usadas, por exemplo: **Novo empréstimo**, **Registrar devolução**, **Pesquisar no acervo**, **Cadastrar exemplar**, **Cadastrar obra**, **Conferir obras**, **Atrasos**, **Alunos**, **Relatórios** e **Manual e ajuda**.'],
+            ['titulo' => 'Use o quadro "Acesso rápido"', 'texto' => 'Ele mostra atalhos para as páginas mais usadas, por exemplo: **Novo empréstimo**, **Devolução rápida**, **Pesquisar no acervo**, **Cadastrar exemplar**, **Cadastrar obra**, **Conferir obras**, **Atrasos**, **Alunos**, **Relatórios** e **Manual e ajuda**.'],
             ['titulo' => 'Use o botão do topo', 'texto' => 'Ao lado da data aparece **Novo empréstimo** (para quem registra empréstimos) ou **Cadastrar obra** (para quem cadastra obras e não registra empréstimos).'],
             ['titulo' => 'Saiba quando os números mudam', 'texto' => 'Os números são calculados no momento em que a página abre. Depois de registrar um empréstimo ou uma devolução, volte ao Início (ou pressione **F5**) para ver os valores novos.'],
         ],
@@ -117,6 +146,6 @@ return [
         ],
         'cuidados' => ['Os atalhos levam às mesmas páginas do menu, com as mesmas permissões.'],
         'relacionados' => ['visao-geral-dashboard', 'registrar-emprestimo', 'registrar-devolucao'],
-        'confere' => ['index.php' => ['Acesso rápido', 'Novo empréstimo', 'Registrar devolução', 'Pesquisar no acervo', 'Cadastrar exemplar', 'Cadastrar obra', 'Conferir obras', 'Manual e ajuda']],
+        'confere' => ['index.php' => ['Acesso rápido', 'Novo empréstimo', 'Devolução rápida', 'Pesquisar no acervo', 'Cadastrar exemplar', 'Cadastrar obra', 'Conferir obras', 'Manual e ajuda']],
     ],
 ];

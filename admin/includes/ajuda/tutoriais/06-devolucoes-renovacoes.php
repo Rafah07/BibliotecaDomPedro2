@@ -2,6 +2,34 @@
 /** Módulo 6 — Devoluções, renovações e atrasos. Formato: ver ../LEIA-ME.md */
 return [
     [
+        'id' => 'devolucao-rapida',
+        'titulo' => 'Devolução rápida: só o código BDP',
+        'resumo' => 'Digite o código BDP do livro devolvido, confira o aluno e o prazo e confirme a devolução.',
+        'palavras' => ['devolução rápida', 'devolver rápido', 'código bdp', 'receber livro', 'só o número'],
+        'paginas' => ['devolucao-rapida.php'],
+        'permissao' => 'emprestimos.registrar',
+        'objetivo' => 'Registrar a devolução de um livro em poucos segundos.',
+        'quando' => ['Quando o aluno devolve um livro em bom estado.'],
+        'requisitos' => ['O livro com o código BDP escrito e um empréstimo em aberto.'],
+        'passos' => [
+            ['titulo' => 'Abra a Devolução rápida', 'texto' => 'Clique em **Devolução rápida** no Início ou no menu **Empréstimos e devoluções → Devolução rápida**.'],
+            ['titulo' => 'Digite o código', 'texto' => 'No campo **Código BDP do livro**, digite o código da etiqueta (pode ser só o número, ex.: `12`) e clique em **Conferir** ou aperte **Enter**.'],
+            ['titulo' => 'Confira', 'texto' => 'Aparecem o livro, **Emprestado a** (nome, matrícula e turma do aluno) e o **Prazo**, com a situação: em dia, vence hoje ou atrasado.'],
+            ['titulo' => 'Confirme', 'texto' => 'Clique em **Confirmar devolução** (ou aperte **Enter**). Aparece **Devolução registrada.** e o campo fica vazio para o próximo livro.'],
+        ],
+        'exemplo' => 'Um aluno fictício devolve o livro BDP-000007. A auxiliar digita `7`, aperta Enter, vê "Atrasado há 3 dias" e confirma. O sistema avisa que o livro foi devolvido com 3 dias de atraso.',
+        'resultado' => ['O exemplar volta a ficar **Disponível** e o empréstimo vai para o histórico.'],
+        'problemas' => [
+            ['"O exemplar ... não está emprestado."', 'O livro não tem empréstimo em aberto (já foi devolvido ou nunca saiu).', 'Confira o código. Se o livro estava com um aluno, veja o histórico do exemplar.'],
+            ['"O código ... não existe."', 'Número da etiqueta digitado errado.', 'Confira o número. Sem a etiqueta, use **Pesquise pelo aluno ou pelo título em Devoluções**.'],
+        ],
+        'cuidados' => [
+            'A devolução rápida não avalia a conservação. Se o livro voltou com dano, use **Abrir a devolução completa** para escolher o estado e registrar a ocorrência.',
+        ],
+        'relacionados' => ['registrar-devolucao', 'emprestimos-atrasados', 'resumo-do-dia'],
+        'confere' => ['devolucao-rapida.php' => ['Devolução rápida', 'Código BDP do livro', 'Conferir', 'Confira antes de confirmar', 'Cancelar', 'Emprestado a', 'Prazo', 'Confirmar devolução', 'Devolução registrada.', 'não está emprestado', 'Abrir a devolução completa', 'Pesquise pelo aluno ou pelo título em Devoluções'], 'includes/menu.php' => ['Devolução rápida']],
+    ],
+    [
         'id' => 'registrar-devolucao',
         'titulo' => 'Como registrar uma devolução',
         'resumo' => 'Digite o código BDP em Devoluções, confira o empréstimo, indique se precisa de reparo e confirme.',

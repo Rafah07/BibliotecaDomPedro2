@@ -77,6 +77,35 @@ function dashboard_hoje(): string
     return Biblioteca\Support\RegrasCirculacao::doAmbiente('config_valor')->hoje();
 }
 
+/**
+ * Resumo do dia no Início: livros que devolvem hoje, atrasados e empréstimos/devoluções de hoje e da
+ * semana (de segunda-feira até hoje), com os links para as listas já filtradas. Usa as mesmas
+ * consultas dos relatórios (RelatorioRepository), então os números batem com a Circulação.
+ * Só com o banco configurado; quem chama confere a permissão emprestimos.ver.
+ */
+function dashboard_resumo_dia(): array
+{
+    $regras = Biblioteca\Support\RegrasCirculacao::doAmbiente('config_valor');
+    $hoje = $regras->hoje();
+    $d = new DateTimeImmutable($hoje);
+    $segunda = $d->modify('-' . ((int)$d->format('N') - 1) . ' days')->format('Y-m-d');
+    $rel = new Biblioteca\Repositories\RelatorioRepository(db());
+    $circ = $rel->resumoCirculacao($hoje);
+    $periodo = fn (string $de) => Biblioteca\Support\PeriodoRelatorio::deParametros(['periodo' => 'personalizado', 'de' => $de, 'ate' => $hoje], $regras->fuso);
+    $dia = $rel->resumoCirculacaoPeriodo($periodo($hoje));
+    $semana = $rel->resumoCirculacaoPeriodo($periodo($segunda));
+    return [
+        'hoje' => $hoje,
+        'segunda' => $segunda,
+        'vencem_hoje' => (int)$circ['vencem_hoje'],
+        'atrasados' => (int)$circ['atrasados'],
+        'emprestimos_hoje' => $dia['emprestimos'],
+        'devolucoes_hoje' => $dia['devolucoes'],
+        'emprestimos_semana' => $semana['emprestimos'],
+        'devolucoes_semana' => $semana['devolucoes'],
+    ];
+}
+
 function dashboard_dados(): array
 {
     if (db_modo() === 'mysql') {
