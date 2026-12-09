@@ -10,6 +10,10 @@ $categorias = $catalogo->categorias();
 usort($categorias, static fn ($a, $b) => $b['total'] <=> $a['total'] ?: strcoll($a['nome'], $b['nome']));
 $categorias = array_slice($categorias, 0, 8);
 $numero = static fn (int $n): string => number_format($n, 0, ',', '.');
+// Rankings: null enquanto não houver empréstimos suficientes ou se estiverem desligados no painel.
+$maisLidos = site_mais_lidos('12m', 5);
+$topLivros = $maisLidos ? array_map(fn ($l) => ['nome' => $l['titulo'], 'detalhe' => texto_emprestimos($l['vezes']), 'href' => livro_url($l['id']), 'livro' => $l], $maisLidos['livros']) : [];
+$topAutores = $maisLidos ? array_map(fn ($a) => ['nome' => $a['nome'], 'detalhe' => texto_emprestimos($a['vezes']), 'href' => url('biblioteca_php/catalogo.php?autor=' . $a['id'])], $maisLidos['autores']) : [];
 
 page_start('', 'inicio', 'Biblioteca Dom Pedro II: pesquise o catálogo, veja a disponibilidade dos livros e conheça a biblioteca.');
 ?>
@@ -77,6 +81,26 @@ page_start('', 'inicio', 'Biblioteca Dom Pedro II: pesquise o catálogo, veja a 
                 <div class="empty-state"><?= icon('inbox') ?><h3>Nenhum livro para mostrar ainda</h3><p>Os livros cadastrados pela biblioteca aparecerão aqui.</p></div>
             <?php endif; ?>
         </section>
+
+        <?php if ($topLivros): ?>
+        <section class="home-section home-podio" aria-labelledby="titulo-populares">
+            <div class="section-topline">
+                <div><p class="page-eyebrow">Os queridinhos da biblioteca</p><h2 id="titulo-populares">Livros mais emprestados</h2></div>
+                <a class="inline-link" href="<?= e(url('biblioteca_php/mais-lidos.php')) ?>">Ver todos os rankings <?= icon('arrow-right') ?></a>
+            </div>
+            <?= ranking_podio($topLivros, 'Livros mais emprestados') ?>
+        </section>
+        <?php endif; ?>
+
+        <?php if ($topAutores): ?>
+        <section class="home-section home-podio" aria-labelledby="titulo-autores-lidos">
+            <div class="section-topline">
+                <div><p class="page-eyebrow">Quem a escola está lendo</p><h2 id="titulo-autores-lidos">Autores mais lidos</h2></div>
+                <a class="inline-link" href="<?= e(url('biblioteca_php/mais-lidos.php')) ?>#autores">Ver ranking completo <?= icon('arrow-right') ?></a>
+            </div>
+            <?= ranking_podio($topAutores, 'Autores mais lidos') ?>
+        </section>
+        <?php endif; ?>
 
         <section class="home-section" aria-labelledby="titulo-explorar">
             <div class="section-topline">

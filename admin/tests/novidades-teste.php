@@ -51,7 +51,7 @@ confere('sem o código de segurança, nada é gravado', $s !== 303 || $num("SELE
 confere('não redireciona para fora do painel', $s === 303 && !str_contains($loc, 'site-externo'));
 
 // Novidade seguinte (vem depois do Ok da anterior), cada uma com seu "Mostrar onde fica".
-foreach ([['conferir-exemplares', 'conferir-exemplares.php', 'campo-conferir-codigo'], ['codigo-so-numero', 'exemplares.php', 'campo-exemplares-pesquisa'], ['lembretes-alunos', 'importar-alunos.php', 'aviso-alunos-todo-mes']] as [$chave, $pagina, $ancora]) {
+foreach ([['conferir-exemplares', 'conferir-exemplares.php', 'campo-conferir-codigo'], ['codigo-so-numero', 'exemplares.php', 'campo-exemplares-pesquisa'], ['lembretes-alunos', 'importar-alunos.php', 'aviso-alunos-todo-mes'], ['mais-lidos', 'relatorios.php', 'rankings-leitura']] as [$chave, $pagina, $ancora]) {
     [, $h] = $bib->ir('admin/index.php');
     preg_match('/href="([^"]*novidade=' . $chave . '[^"]*)"/', $h, $m);
     $mostrar = html_entity_decode($m[1] ?? '');
@@ -62,7 +62,7 @@ foreach ([['conferir-exemplares', 'conferir-exemplares.php', 'campo-conferir-cod
 }
 [, $h] = $bib->ir('admin/index.php');
 confere('depois de todos os Ok, nenhum pop-up', !str_contains($h, 'class="adm-novidade"'));
-confere('as quatro ficam registradas para ela', $num("SELECT COUNT(DISTINCT entidade_id) FROM acoes_administrativas WHERE acao = 'novidade.vista' AND usuario_id = ?", [$bibId]) === 4);
+confere('as cinco ficam registradas para ela', $num("SELECT COUNT(DISTINCT entidade_id) FROM acoes_administrativas WHERE acao = 'novidade.vista' AND usuario_id = ?", [$bibId]) === 5);
 
 $log = (string)@file_get_contents(sys_get_temp_dir() . '/bdp-teste-servidor-' . parse_url($base, PHP_URL_PORT) . '.log');
 confere('servidor sem erros de PHP no log', !preg_match('/PHP (Fatal|Warning|Notice|Deprecated)/', $log), mb_substr($log, 0, 400));

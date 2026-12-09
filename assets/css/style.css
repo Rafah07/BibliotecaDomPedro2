@@ -1377,6 +1377,65 @@ a.page-link:hover { border-color: var(--azul-medio); color: var(--azul); backgro
     body { background: #fff; }
 }
 
+/* Mais lidos (rankings): pódio com os 3 primeiros em degraus + 4º e 5º em lista ---------------- */
+.rank-periodos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.rank-periodos a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--branco); color: var(--texto); font-weight: 600; font-size: 14px; text-decoration: none; }
+.rank-periodos a[aria-current="page"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+.podio { max-width: 820px; margin: 0 auto; }
+.podio-degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.podio-item { display: flex; flex-direction: column; min-width: 0; grid-row: 1; }
+.podio-item--1 { grid-column: 2; }
+.podio-item--2 { grid-column: 1; }
+.podio-item--3 { grid-column: 3; }
+.podio-topo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 6px 12px; text-align: center; }
+.podio-capa { display: block; width: 62%; max-width: 130px; border-radius: var(--raio); box-shadow: var(--sombra); }
+.podio-item--1 .podio-capa { width: 74%; max-width: 160px; }
+.podio-capa .book-cover--placeholder { padding: 12px 10px 12px 16px; }
+.podio-capa .cover-title { font-size: 13px; -webkit-line-clamp: 4; }
+.podio-capa .cover-author { font-size: 10px; }
+.podio-capa .cover-mark { display: none; }
+.podio-avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--azul-suave); color: var(--azul); font-family: var(--fonte-titulo); font-size: 22px; font-weight: 700; border: 3px solid var(--branco); box-shadow: var(--sombra-sm); }
+.podio-item--1 .podio-avatar { width: 80px; height: 80px; font-size: 28px; background: var(--dourado-suave); color: var(--dourado-texto); border-color: var(--dourado); }
+.podio-coroa { display: grid; place-items: center; color: var(--dourado); }
+.podio-coroa svg { width: 28px; height: 28px; }
+.podio-nome { display: block; max-width: 100%; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.podio-nome a { color: var(--texto); text-decoration: none; }
+.podio-nome a:hover { text-decoration: underline; }
+.podio-item--1 .podio-nome { font-size: 17px; }
+.podio-detalhe { font-size: 13px; font-weight: 600; color: var(--dourado-texto); }
+.podio-degrau { display: grid; place-items: center; border-radius: var(--raio) var(--raio) 0 0; font-family: var(--fonte-titulo); font-size: 30px; font-weight: 700; color: var(--azul-escuro); box-shadow: inset 0 -6px 0 rgba(10, 39, 73, .12); }
+.podio-item--1 .podio-degrau { height: 130px; background: linear-gradient(180deg, #ecd08f, #d6ae62); font-size: 40px; }
+.podio-item--2 .podio-degrau { height: 92px; background: linear-gradient(180deg, #e7ecf3, #c3cedd); }
+.podio-item--3 .podio-degrau { height: 66px; background: linear-gradient(180deg, #ecc39a, #cf9560); }
+.podio .podio-resto { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 620px; margin: 24px auto 0; }
+/* Número do degrau sempre escuro sobre o dourado, a prata e o bronze (também no modo escuro). */
+html[data-tema="escuro"] .podio-degrau { color: #0a2749; }
+html[data-tema="escuro"] .podio-item--2 .podio-degrau { background: linear-gradient(180deg, #c9d3e1, #9aa8bb); }
+html[data-tema="escuro"] .podio-item--1 .podio-degrau { background: linear-gradient(180deg, #ecd08f, #d6ae62); }
+html[data-tema="escuro"] .podio-item--3 .podio-degrau { background: linear-gradient(180deg, #ecc39a, #cf9560); }
+.rank-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rank-item { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px; border-radius: var(--raio-lg); background: var(--branco); border: 1px solid var(--borda); }
+.rank-pos { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--azul-suave); color: var(--azul); font-weight: 800; }
+.rank-copy { min-width: 0; }
+.rank-copy strong { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.rank-copy strong a { color: var(--texto); text-decoration: none; }
+.rank-copy span { font-size: 13px; color: var(--texto-suave); }
+.rank-nota { margin-top: 10px; font-size: 13px; color: var(--texto-fraco); text-align: center; }
+.home-podio .section-topline + .podio { margin-top: 6px; }
+@media (max-width: 600px) {
+    .podio-degraus { gap: 8px; }
+    .podio .podio-resto { grid-template-columns: minmax(0, 1fr); }
+    .podio-nome { font-size: 13px; }
+    .podio-item--1 .podio-nome { font-size: 14px; }
+    .podio-detalhe { font-size: 12px; }
+    .podio-avatar { width: 50px; height: 50px; font-size: 18px; }
+    .podio-item--1 .podio-avatar { width: 60px; height: 60px; font-size: 22px; }
+    .podio-item--1 .podio-degrau { height: 96px; font-size: 30px; }
+    .podio-item--2 .podio-degrau { height: 68px; font-size: 24px; }
+    .podio-item--3 .podio-degrau { height: 50px; font-size: 22px; }
+    .podio-capa .cover-title, .podio-capa .cover-author { display: none; }
+}
+
 /* Modo escuro: botão de alternar (as cores escuras ficam no bloco gerado no fim do arquivo) -------- */
 @media screen { html[data-tema="escuro"] { color-scheme: dark; } }
 html.tema-trocando, html.tema-trocando *, html.tema-trocando *::before, html.tema-trocando *::after { transition: none !important; }
@@ -1651,6 +1710,23 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
         :where(html[data-tema="escuro"]) .stats-strip > div { border-color: currentcolor; box-shadow: none; background-color: transparent; background-image: none; }
         :where(html[data-tema="escuro"]) .stats-strip > div + div { border-top-color: #313c4c; }
     }
+    :where(html[data-tema="escuro"]) .rank-periodos a { border-color: #3e4a5c; background-color: #1e2631; background-image: none; color: #c5d2e9; }
+    :where(html[data-tema="escuro"]) .rank-periodos a[aria-current="page"] { background-color: #123d73; background-image: none; border-color: #123d73; color: #fff; }
+    :where(html[data-tema="escuro"]) .podio-capa { box-shadow: 0 6px 20px rgba(10, 39, 73, .08); }
+    :where(html[data-tema="escuro"]) .podio-avatar { background-color: #182233; background-image: none; color: #a1c4f0; border-color: #232a34; box-shadow: 0 1px 2px rgba(10, 39, 73, .06), 0 1px 3px rgba(10, 39, 73, .05); }
+    :where(html[data-tema="escuro"]) .podio-item--1 .podio-avatar { background-color: #392e18; background-image: none; color: #e9ce9c; border-color: #d6ae62; }
+    :where(html[data-tema="escuro"]) .podio-coroa { color: #d6ae62; }
+    :where(html[data-tema="escuro"]) .podio-nome a { color: #c5d2e9; }
+    :where(html[data-tema="escuro"]) .podio-detalhe { color: #e9ce9c; }
+    :where(html[data-tema="escuro"]) .podio-degrau { color: #b8d4f5; box-shadow: inset 0 -6px 0 rgba(10, 39, 73, .12); }
+    :where(html[data-tema="escuro"]) .podio-item--1 .podio-degrau { background-color: transparent; background-image: linear-gradient(180deg, #735f30, #d6ae62); }
+    :where(html[data-tema="escuro"]) .podio-item--2 .podio-degrau { background-color: transparent; background-image: linear-gradient(180deg, #1e2632, #364253); }
+    :where(html[data-tema="escuro"]) .podio-item--3 .podio-degrau { background-color: transparent; background-image: linear-gradient(180deg, #735230, #cf9560); }
+    :where(html[data-tema="escuro"]) .rank-item { background-color: #1e2631; background-image: none; border-color: #313c4c; }
+    :where(html[data-tema="escuro"]) .rank-pos { background-color: #182233; background-image: none; color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .rank-copy strong a { color: #c5d2e9; }
+    :where(html[data-tema="escuro"]) .rank-copy span { color: #abb5c5; }
+    :where(html[data-tema="escuro"]) .rank-nota { color: #9fa7b5; }
     :where(html[data-tema="escuro"]) .topbar-tema, :where(html[data-tema="escuro"]) .tema-botao--canto { border-color: #313c4c; background-color: #1e2631; background-image: none; color: #a1c4f0; }
     :where(html[data-tema="escuro"]) .topbar-tema:hover, :where(html[data-tema="escuro"]) .tema-botao--canto:hover { background-color: #182233; background-image: none; }
     :where(html[data-tema="escuro"]) .topbar-tema:focus-visible, :where(html[data-tema="escuro"]) .tema-botao--canto:focus-visible { outline-color: currentcolor; box-shadow: 0 0 0 3px #232a34, 0 0 0 5px #1d5296; }

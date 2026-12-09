@@ -46,6 +46,19 @@ function site_conteudo(): SiteConteudo
     return $conteudo;
 }
 
+/**
+ * Rankings "Mais lidos" para o site, ou null quando estão desligados em Site público ou ainda
+ * não há empréstimos suficientes (aí nada aparece: nem menu, nem seção vazia).
+ */
+function site_mais_lidos(string $periodo = '12m', int $limite = 10): ?array
+{
+    $site = site_conteudo();
+    if (!$site->rankingsLigados()) {
+        return null;
+    }
+    return catalogo()->maisLidos($periodo, $site->rankingAlunosLigado(), $limite);
+}
+
 /** Aviso exibido no topo das páginas do catálogo quando não há livros para mostrar ('' com acervo). */
 function catalogo_aviso(): string
 {

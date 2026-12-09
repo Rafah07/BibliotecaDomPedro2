@@ -617,6 +617,64 @@ final class RelatorioRepository
         return self::inteiros($linhas);
     }
 
+    // ---------- Mais lidos (rankings de leitura) ----------
+
+    /** Números gerais de leitura no período: empréstimos, livros, autores e leitores diferentes. */
+    public function resumoLeitura(PeriodoRelatorio $periodo, string $hoje, array $f): array
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        $r = $this->linha('SELECT COUNT(*) AS emprestimos, COUNT(DISTINCT e.livro_id) AS livros, COUNT(DISTINCT m.aluno_id) AS leitores'
+            . self::JUNCAO_CIRCULACAO . "WHERE $w", $p) ?? [];
+        $autores = (int)$this->valor('SELECT COUNT(DISTINCT la.autor_id)' . self::JUNCAO_CIRCULACAO . "JOIN livro_autores la ON la.livro_id = l.id WHERE $w", $p);
+        return ['emprestimos' => (int)($r['emprestimos'] ?? 0), 'livros' => (int)($r['livros'] ?? 0), 'autores' => $autores, 'leitores' => (int)($r['leitores'] ?? 0)];
+    }
+
+    public function contarAutoresLidos(PeriodoRelatorio $periodo, string $hoje, array $f): int
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        return (int)$this->valor('SELECT COUNT(DISTINCT la.autor_id)' . self::JUNCAO_CIRCULACAO . "JOIN livro_autores la ON la.livro_id = l.id WHERE $w", $p);
+    }
+
+    /**
+     * Autores mais lidos no período: cada empréstimo de um livro conta para cada autor do livro
+     * (uma vez por empréstimo, mesmo renovado).
+     */
+    public function autoresMaisLidos(PeriodoRelatorio $periodo, string $hoje, array $f, int $offset = 0, int $limite = 10): array
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        return self::inteiros($this->todas('SELECT au.id AS autor_id, au.nome AS rotulo, COUNT(DISTINCT m.id) AS valor, COUNT(DISTINCT l.id) AS obras,
+                                                   COUNT(DISTINCT m.aluno_id) AS leitores'
+            . self::JUNCAO_CIRCULACAO . 'JOIN livro_autores la ON la.livro_id = l.id JOIN autores au ON au.id = la.autor_id
+               WHERE ' . $w . ' GROUP BY au.id, au.nome ORDER BY valor DESC, leitores DESC, au.nome' . self::limite($offset, $limite), $p), ['valor', 'obras', 'leitores']);
+    }
+
+    /** Turmas que mais leram no período (números agregados; "Não informado" = aluno sem turma). */
+    public function turmasQueMaisLeram(PeriodoRelatorio $periodo, string $hoje, array $f): array
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        return self::inteiros($this->todas("SELECT COALESCE(NULLIF(TRIM(a.turma), ''), 'Não informado') AS rotulo, COUNT(*) AS valor,
+                                                   COUNT(DISTINCT m.aluno_id) AS leitores, COUNT(DISTINCT e.livro_id) AS livros"
+            . self::JUNCAO_CIRCULACAO . "JOIN alunos a ON a.id = m.aluno_id WHERE $w GROUP BY rotulo ORDER BY valor DESC, leitores DESC, rotulo", $p), ['valor', 'leitores', 'livros']);
+    }
+
+    public function contarLeitores(PeriodoRelatorio $periodo, string $hoje, array $f): int
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        return (int)$this->valor('SELECT COUNT(DISTINCT m.aluno_id)' . self::JUNCAO_CIRCULACAO . "WHERE $w", $p);
+    }
+
+    /**
+     * Alunos que mais leram no período (dados pessoais: só para perfis autorizados).
+     * Empate: quem leu mais livros diferentes vem antes; depois, ordem alfabética.
+     */
+    public function alunosQueMaisLeram(PeriodoRelatorio $periodo, string $hoje, array $f, int $offset = 0, int $limite = 10): array
+    {
+        [$w, $p] = $this->whereEmprestimos($periodo, $hoje, $f);
+        return self::inteiros($this->todas('SELECT a.id AS aluno_id, a.nome, a.matricula, a.turma, a.ativo, COUNT(*) AS valor, COUNT(DISTINCT e.livro_id) AS livros'
+            . self::JUNCAO_CIRCULACAO . "JOIN alunos a ON a.id = m.aluno_id WHERE $w
+               GROUP BY a.id, a.nome, a.matricula, a.turma, a.ativo ORDER BY valor DESC, livros DESC, a.nome, a.id" . self::limite($offset, $limite), $p), ['valor', 'livros', 'ativo']);
+    }
+
     /** Turmas existentes (filtro de turma), só nomes de turma. */
     public function turmas(): array
     {

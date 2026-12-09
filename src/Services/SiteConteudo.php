@@ -49,6 +49,10 @@ final class SiteConteudo
         'devolucao_info' => ['grupo' => 'Regras e funcionamento', 'rotulo' => 'Informações adicionais sobre devoluções', 'tipo' => 'texto', 'max' => 1500, 'ajuda' => ''],
         'mostrar_prazo' => ['grupo' => 'Regras e funcionamento', 'rotulo' => 'Mostrar o prazo de empréstimo no site', 'tipo' => 'opcao', 'max' => 1,
             'ajuda' => 'Marque somente quando o prazo configurado em Sistema → Configurações tiver sido aprovado pela escola.'],
+        'ocultar_rankings' => ['grupo' => 'Mais lidos (rankings)', 'rotulo' => 'Tirar os rankings "Mais lidos" do site', 'tipo' => 'opcao', 'max' => 1,
+            'ajuda' => 'Desmarcado: a página Mais lidos e os destaques da página inicial aparecem sozinhos quando houver empréstimos suficientes. Marcado: somem do site (o relatório do painel continua).'],
+        'ocultar_ranking_alunos' => ['grupo' => 'Mais lidos (rankings)', 'rotulo' => 'Tirar só o ranking de alunos do site', 'tipo' => 'opcao', 'max' => 1,
+            'ajuda' => 'Marcado: livros, autores e turmas continuam no site, mas os alunos somem. No site o aluno aparece só como primeiro nome, inicial e turma (ex.: Ana S. · 2ºB).'],
         'creditos' => ['grupo' => 'Rodapé', 'rotulo' => 'Créditos do projeto', 'tipo' => 'linha', 'max' => 255,
             'ajuda' => 'Ex.: quem desenvolveu o site. Vazio: nenhum crédito é exibido.'],
     ];
@@ -95,6 +99,18 @@ final class SiteConteudo
             return null;
         }
         return $this->regras->prazoDias;
+    }
+
+    /** Rankings "Mais lidos" liberados no site (aparecem só com empréstimos suficientes). */
+    public function rankingsLigados(): bool
+    {
+        return ($this->valores['ocultar_rankings'] ?? '') !== '1';
+    }
+
+    /** Ranking de alunos (abreviado) liberado no site. */
+    public function rankingAlunosLigado(): bool
+    {
+        return $this->rankingsLigados() && ($this->valores['ocultar_ranking_alunos'] ?? '') !== '1';
     }
 
     /**

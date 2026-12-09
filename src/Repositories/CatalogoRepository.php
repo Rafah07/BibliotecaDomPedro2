@@ -9,7 +9,9 @@ use PDO;
  *
  * Só devolve campos bibliográficos públicos. Observações internas, situação de validação,
  * CDD antiga ou em revisão, dados das planilhas (registros_legados), códigos dos exemplares,
- * empréstimos e alunos nunca saem daqui.
+ * empréstimos individuais e dados de alunos nunca saem daqui. A exceção são os rankings "Mais
+ * lidos": contagens agregadas por livro, autor e turma e, para o ranking de leitores, só o nome
+ * e a turma de alunos ATIVOS (o serviço abrevia o nome antes de mostrar).
  *
  * Disponibilidade: vem só da tabela "exemplares" (unidades físicas com código BDP), nunca da
  * quantidade informada nas planilhas antigas. Exemplares baixados ou extraviados não contam.
@@ -100,6 +102,78 @@ final class CatalogoRepository
         $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    // ---------- Mais lidos (rankings públicos) ----------
+
+    /** Empréstimos (retiradas) desde a data, contando só livros visíveis no catálogo. */
+    public function totalEmprestimosDesde(?string $desde): array
+    {
+        [$cond, $p] = self::desde($desde);
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) AS emprestimos, COUNT(DISTINCT l.id) AS livros FROM emprestimos m
+                                       JOIN exemplares e ON e.id = m.exemplar_id JOIN livros l ON l.id = e.livro_id AND ' . self::VISIVEL . " WHERE $cond");
+        $stmt->execute($p);
+        $r = $stmt->fetch() ?: [];
+        return ['emprestimos' => (int)($r['emprestimos'] ?? 0), 'livros' => (int)($r['livros'] ?? 0)];
+    }
+
+    /** Livros mais emprestados desde a data (mesmos campos dos cards do catálogo + "vezes"). */
+    public function maisEmprestados(?string $desde, int $limite): array
+    {
+        [$cond, $p] = self::desde($desde);
+        $sql = $this->selectLivros();
+        $pos = strrpos($sql, 'FROM livros l');
+        $sql = substr($sql, 0, $pos) . ', r.vezes FROM livros l
+                JOIN (SELECT e.livro_id, COUNT(*) AS vezes FROM emprestimos m JOIN exemplares e ON e.id = m.exemplar_id
+                       WHERE ' . $cond . ' GROUP BY e.livro_id) r ON r.livro_id = l.id
+               WHERE ' . self::VISIVEL . ' ORDER BY r.vezes DESC, l.titulo, l.id LIMIT ' . max(1, min(50, $limite));
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($p);
+        return $stmt->fetchAll();
+    }
+
+    /** Autores mais lidos desde a data (empréstimos dos livros visíveis de cada autor). */
+    public function autoresMaisLidos(?string $desde, int $limite): array
+    {
+        [$cond, $p] = self::desde($desde);
+        $stmt = $this->pdo->prepare('SELECT a.id, a.nome, COUNT(DISTINCT m.id) AS vezes, COUNT(DISTINCT l.id) AS obras FROM emprestimos m
+                                       JOIN exemplares e ON e.id = m.exemplar_id JOIN livros l ON l.id = e.livro_id AND ' . self::VISIVEL . '
+                                       JOIN livro_autores la ON la.livro_id = l.id JOIN autores a ON a.id = la.autor_id
+                                      WHERE ' . $cond . ' GROUP BY a.id, a.nome ORDER BY vezes DESC, obras DESC, a.nome LIMIT ' . max(1, min(50, $limite)));
+        $stmt->execute($p);
+        return $stmt->fetchAll();
+    }
+
+    /** Turmas que mais leram desde a data (só números; alunos sem turma ficam de fora). */
+    public function turmasMaisLeitoras(?string $desde, int $limite): array
+    {
+        [$cond, $p] = self::desde($desde);
+        $stmt = $this->pdo->prepare("SELECT TRIM(a.turma) AS turma, COUNT(*) AS vezes, COUNT(DISTINCT a.id) AS leitores FROM emprestimos m
+                                       JOIN alunos a ON a.id = m.aluno_id AND a.ativo = 1 AND a.turma IS NOT NULL AND TRIM(a.turma) <> ''
+                                      WHERE $cond GROUP BY TRIM(a.turma) ORDER BY vezes DESC, leitores DESC, turma LIMIT " . max(1, min(50, $limite)));
+        $stmt->execute($p);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Alunos ATIVOS que mais leram desde a data. Devolve nome e turma só para o serviço abreviar
+     * (o nome completo nunca é mostrado no site). Empate: mais livros diferentes primeiro.
+     */
+    public function leitoresDestaque(?string $desde, int $limite): array
+    {
+        [$cond, $p] = self::desde($desde);
+        $stmt = $this->pdo->prepare("SELECT a.nome, a.turma, COUNT(*) AS vezes, COUNT(DISTINCT e.livro_id) AS livros FROM emprestimos m
+                                       JOIN alunos a ON a.id = m.aluno_id AND a.ativo = 1
+                                       JOIN exemplares e ON e.id = m.exemplar_id
+                                      WHERE $cond GROUP BY a.id, a.nome, a.turma ORDER BY vezes DESC, livros DESC, a.nome, a.id LIMIT " . max(1, min(50, $limite)));
+        $stmt->execute($p);
+        return $stmt->fetchAll();
+    }
+
+    /** @return array{0: string, 1: list<string>} condição de data de retirada */
+    private static function desde(?string $desde): array
+    {
+        return $desde === null ? ['1 = 1', []] : ['m.data_emprestimo >= ?', [$desde]];
     }
 
     /**

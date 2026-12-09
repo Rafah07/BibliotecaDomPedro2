@@ -477,7 +477,11 @@ foreach (array_merge([__DIR__ . '/../../index.php'], glob(__DIR__ . '/../../bibl
     $publico .= file_get_contents($arq);
 }
 confere('código público não depende de intl (Normalizer/Collator) nem de iconv', !preg_match('/\b(Normalizer|Collator|iconv)\b/', $publico));
-confere('código público não consulta alunos, empréstimos, administradores nem planilhas', !preg_match('/\b(FROM|JOIN)\s+(alunos|emprestimos|administradores|registros_legados|acoes_administrativas)\b/i', $publico));
+// Exceção conhecida: os rankings "Mais lidos" (bloco próprio no CatalogoRepository, testado em mais-lidos-teste.php).
+$rankings = preg_match('#// ---------- Mais lidos.*?private static function desde#s', $publico, $mr) ? $mr[0] : '';
+$publicoSemRankings = str_replace($rankings, '', $publico);
+confere('código público não consulta alunos, empréstimos, administradores nem planilhas (fora dos rankings)', $rankings !== '' && !preg_match('/\b(FROM|JOIN)\s+(alunos|emprestimos|administradores|registros_legados|acoes_administrativas)\b/i', $publicoSemRankings));
+confere('rankings nunca leem matrícula, e-mail, telefone ou observações dos alunos', !preg_match('/\b(matricula|email|telefone|observacoes)\b/i', $rankings));
 confere('código público não grava no banco', !preg_match('/\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i', $publico));
 $css = (string)file_get_contents(__DIR__ . '/../../assets/css/style.css');
 confere('CSS tem regras para celular, tablet e computador', str_contains($css, 'max-width: 620px') && str_contains($css, 'max-width: 860px') && str_contains($css, 'max-width: 1200px'));
