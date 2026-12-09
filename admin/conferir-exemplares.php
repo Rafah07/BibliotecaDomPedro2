@@ -91,7 +91,7 @@ $total = $fila['restantes'] + $fila['conferidos'];
 $pct = $total ? (int)floor($fila['conferidos'] * 100 / $total) : 0;
 $resumoAbas = exemplares_repo()->resumo();
 
-admin_page_start('conferir-exemplares', 'Conferir exemplares', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261209ce']));
+admin_page_start('conferir-exemplares', 'Conferir exemplares', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261209mv']));
 ?>
 
 <?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Conferir exemplares']]) ?>
@@ -120,7 +120,7 @@ admin_page_start('conferir-exemplares', 'Conferir exemplares', 'Acervo', 'Obras,
         <label class="adm-field-search<?= ($_GET['novidade'] ?? '') === 'conferir-exemplares' ? ' adm-novidade-destaque' : '' ?>" id="campo-conferir-codigo">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Ir para o código BDP</span>
-            <input type="search" name="codigo" placeholder="Digite o código do livro em mãos (ex.: BDP-000123)" autocomplete="off" spellcheck="false" value="<?= e($codigoPedido) ?>" data-campo-codigo>
+            <input type="search" name="codigo" placeholder="Digite o código do livro em mãos (ex.: BDP-000123 ou só 123)" autocomplete="off" spellcheck="false" value="<?= e($codigoPedido) ?>" data-campo-codigo>
         </label>
         <label class="adm-filter"><span>Só da estante</span>
             <select class="adm-select" name="localizacao">

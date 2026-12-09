@@ -138,7 +138,7 @@ final class PreparoRepository
         }
         $q = trim((string)($f['q'] ?? ''));
         if ($q !== '') {
-            $codigo = EmprestimoRepository::codigoExemplar($q);
+            $codigo = EmprestimoRepository::codigoExemplar($q, false);
             if ($codigo) {
                 $where[] = 'e.codigo_individual = ?';
                 $params[] = $codigo;
@@ -259,7 +259,7 @@ final class PreparoRepository
         }
         $q = trim((string)($f['q'] ?? ''));
         if ($q !== '') {
-            $codigo = EmprestimoRepository::codigoExemplar($q);
+            $codigo = EmprestimoRepository::codigoExemplar($q, false);
             if ($codigo) {
                 $where[] = 'e.codigo_individual = ?';
                 $params[] = $codigo;

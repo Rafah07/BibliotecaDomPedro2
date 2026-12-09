@@ -65,6 +65,11 @@ final class ExemplarRepository
             'conferencia' => "(e.conferido_em IS NULL), e.conferido_em $dir, e.codigo_individual",
             default => "e.codigo_individual $dir",
         };
+        // Só o número digitado ("12"): o exemplar BDP-000012 vem primeiro, antes dos que só contêm o número.
+        $exato = \Biblioteca\Support\CodigoBdp::soNumero((string)($f['q'] ?? '')) ? \Biblioteca\Support\CodigoBdp::normalizar((string)$f['q']) : null;
+        if ($exato !== null) {
+            $ordem = 'e.codigo_individual = ' . $this->pdo->quote($exato) . " DESC, $ordem";
+        }
         $itens = $this->todas('SELECT ' . self::COLUNAS . ' ' . self::JUNCOES . " WHERE $where ORDER BY $ordem$limite", $params);
         return ['itens' => $itens, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
     }
@@ -75,7 +80,9 @@ final class ExemplarRepository
         $where = ['1 = 1'];
         $params = [];
         $termos = self::termos((string)($f['q'] ?? ''));
-        $codigo = EmprestimoRepository::codigoExemplar((string)($f['q'] ?? ''));
+        // Com as letras BDP: só o exemplar exato. Só o número ("12") pesquisa normalmente
+        // (pode ser parte de um título ou ano) e o código BDP-000012 entra no resultado.
+        $codigo = EmprestimoRepository::codigoExemplar((string)($f['q'] ?? ''), false);
         if ($codigo) {
             $where[] = 'e.codigo_individual = ?';
             $params[] = $codigo;

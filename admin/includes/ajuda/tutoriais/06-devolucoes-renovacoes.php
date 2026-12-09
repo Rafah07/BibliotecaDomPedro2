@@ -13,7 +13,7 @@ return [
         'requisitos' => ['O volume devolvido em mãos.', 'O sistema ligado ao banco de dados.'],
         'passos' => [
             ['titulo' => 'Abra Devoluções', 'texto' => 'No menu, clique em **Empréstimos e devoluções → Devoluções**. A página começa com **Registrar devolução**.', 'imagem' => ['arquivo' => 'devolucoes.png', 'alt' => 'Página Devoluções com o campo do código BDP e a lista Últimas devoluções', 'legenda' => 'Página de devoluções.']],
-            ['titulo' => 'Digite o código do volume', 'texto' => 'No campo **Informe o código BDP (ex.: BDP-000123), aluno, matrícula ou título...**, digite o código da etiqueta e pressione **Enter** ou clique em **Pesquisar exemplar**. Com o código completo, o sistema localiza o empréstimo ativo e abre a confirmação.', 'dica' => 'Sem a etiqueta, pesquise pelo nome do aluno, pela matrícula ou pelo título e escolha o empréstimo certo na lista.'],
+            ['titulo' => 'Digite o código do volume', 'texto' => 'No campo **Informe o código BDP (ex.: BDP-000123 ou só 123), aluno, matrícula ou título...**, digite o código da etiqueta e pressione **Enter** ou clique em **Pesquisar exemplar**. Com o código completo, o sistema localiza o empréstimo ativo e abre a confirmação.', 'dica' => 'Sem a etiqueta, pesquise pelo nome do aluno, pela matrícula ou pelo título e escolha o empréstimo certo na lista.'],
             ['titulo' => 'Confira o empréstimo', 'texto' => 'Na etapa **1 Confira o empréstimo**, compare o código do exemplar com a etiqueta do livro devolvido. Confira também o aluno, a retirada, a devolução prevista e a situação.', 'imagem' => ['arquivo' => 'devolucao-confirmar.png', 'alt' => 'Página Registrar devolução com os dados do empréstimo e o formulário Confirmar devolução', 'legenda' => 'Confirmação da devolução.']],
             ['titulo' => 'Data e hora da devolução', 'texto' => 'Por padrão, é agora. Quem tem a permissão de alterar datas pode informar o momento real, quando o livro voltou antes e o registro está sendo feito depois. A data não pode estar no futuro nem antes da retirada.'],
             ['titulo' => 'Precisa de reparo?', 'texto' => 'Se o livro voltou danificado, marque **O exemplar precisa de reparo.** Ele vai para **Em manutenção** em vez de ficar disponível. Use **Observação (opcional)** para descrever o problema.'],
@@ -28,11 +28,11 @@ return [
         'problemas' => [
             ['"Nada para devolver com este código."', 'Esse volume não tem empréstimo ativo. Ele pode já ter sido devolvido.', 'Abra a ficha do exemplar e confira o histórico.'],
             ['"Este empréstimo já foi devolvido em ..."', 'Outra pessoa registrou a devolução antes.', 'Não é preciso fazer nada.'],
-            ['Apareceu "Código incompleto."', 'Faltam números no código.', 'Digite BDP e os 6 números. Veja [[tutorial:codigos-bdp|Como usar o código BDP]].'],
+            ['Apareceu "não é um código BDP válido".', 'O número depois de BDP não serve.', 'Digite o número da etiqueta, com ou sem BDP. Só o número (ex.: 123) mostra o botão **Registrar a devolução** quando o exemplar está emprestado. Veja [[tutorial:codigos-bdp|Como usar o código BDP]].'],
         ],
         'cuidados' => ['Confira o código antes de confirmar: devolver o volume errado deixa o outro empréstimo em aberto.', 'O sistema não calcula multas.'],
         'relacionados' => ['renovar-emprestimo', 'emprestimos-atrasados', 'consultar-emprestimos', 'codigos-bdp'],
-        'confere' => ['devolucoes.php' => ['Registrar devolução', 'Informe o código BDP (ex.: BDP-000123), aluno, matrícula ou título...', 'Pesquisar exemplar', 'Últimas devoluções', 'Nada para devolver com este código.'], 'devolver-emprestimo.php' => ['Confira o empréstimo', 'Data e hora da devolução', 'O exemplar precisa de reparo.', 'Recebi o exemplar', 'Registrar devolução', 'Devolução registrada.']],
+        'confere' => ['devolucoes.php' => ['Registrar devolução', 'Informe o código BDP (ex.: BDP-000123 ou só 123), aluno, matrícula ou título...', 'Pesquisar exemplar', 'Últimas devoluções', 'Nada para devolver com este código.'], 'devolver-emprestimo.php' => ['Confira o empréstimo', 'Data e hora da devolução', 'O exemplar precisa de reparo.', 'Recebi o exemplar', 'Registrar devolução', 'Devolução registrada.']],
     ],
     [
         'id' => 'renovar-emprestimo',

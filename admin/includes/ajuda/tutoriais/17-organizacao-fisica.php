@@ -90,7 +90,7 @@ return [
         'passos' => [
             ['titulo' => 'No cadastro', 'texto' => 'Em **Cadastrar exemplar**, escolha a prateleira no campo **Estante** ou deixe **Não informar agora**.'],
             ['titulo' => 'Depois do cadastro', 'texto' => 'Na tela de resultado, use **Guardar na estante... (opcional)** para um ou para todos os exemplares criados.'],
-            ['titulo' => 'Mais tarde', 'texto' => 'Use **Mover exemplar** em Estantes ou **Transferir de localização** na página do exemplar.'],
+            ['titulo' => 'Mais tarde', 'texto' => 'Use **Mover exemplar** em Estantes, **Mudar estante ou prateleira** na página do exemplar ou, para vários de uma vez, **Mudar estante/prateleira** na lista de Exemplares.'],
         ],
         'exemplo' => 'A auxiliar cadastra 3 exemplares fictícios e, no resultado, escolhe Estante B · Prateleira 2 em Guardar na estante para os três.',
         'resultado' => ['O exemplar aparece na prateleira em Estantes.'],
@@ -99,7 +99,7 @@ return [
         ],
         'cuidados' => ['A estante é só acompanhamento: o exemplar sem estante pode ser emprestado normalmente.', 'A localização antiga da planilha nunca coloca um livro numa estante automaticamente.'],
         'relacionados' => ['cadastrar-exemplar', 'mover-exemplar'],
-        'confere' => ['cadastrar-exemplar.php' => ['Estante', 'Não informar agora', 'Guardar na estante... (opcional)'], 'detalhes-exemplar.php' => ['Transferir de localização']],
+        'confere' => ['cadastrar-exemplar.php' => ['Estante', 'Não informar agora', 'Guardar na estante... (opcional)'], 'detalhes-exemplar.php' => ['Mudar estante ou prateleira'], 'exemplares.php' => ['Mudar estante/prateleira']],
     ],
     [
         'id' => 'mover-exemplar',

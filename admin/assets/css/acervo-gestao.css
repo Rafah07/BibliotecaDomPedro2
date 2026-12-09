@@ -241,6 +241,11 @@
 .ce-botoes { margin-top: 6px; }
 @media (max-width: 860px) { .ce-topo, .ce-grade { grid-template-columns: 1fr; } }
 
+/* Ficha do exemplar: botão "Mudar estante ou prateleira" ao lado da localização atual. */
+.adm-mudar-local { margin-top: .4rem; display: inline-flex; }
+dd > .adm-mudar-local { margin-left: .5rem; }
+@media (max-width: 640px) { dd > .adm-mudar-local { margin-left: 0; display: flex; width: fit-content; } }
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :where(html[data-tema="escuro"]) .ag-badge { border-color: transparent; }

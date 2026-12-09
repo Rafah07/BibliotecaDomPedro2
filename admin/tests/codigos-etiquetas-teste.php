@@ -209,10 +209,16 @@ confere('minúsculas: bdp-000001', ($exRepo->porCodigo('bdp-000001')['codigo_ind
 confere('espaços antes e depois (inclusive tabulação e espaço "duro" de texto colado)', ($exRepo->porCodigo("  \tBDP-000004 \u{00A0}")['codigo_individual'] ?? '') === 'BDP-000004');
 confere('sem hífen ou com espaço no lugar: BDP000004 e BDP 000004', ($exRepo->porCodigo('BDP000004')['codigo_individual'] ?? '') === 'BDP-000004' && ($exRepo->porCodigo('bdp 000004')['codigo_individual'] ?? '') === 'BDP-000004');
 confere('código inexistente: nada encontrado', $exRepo->porCodigo('BDP-999999') === null && $empRepo->exemplarPorCodigo('BDP-999999') === null);
-confere('sem correspondência aproximada: "BDP-1", "BDP-00001", "BDP-0000011" e "000001" não selecionam nada',
-    $exRepo->porCodigo('BDP-1') === null && $exRepo->porCodigo('BDP-00001') === null && $exRepo->porCodigo('BDP-0000011') === null && $exRepo->porCodigo('000001') === null
-    && $empRepo->exemplarPorCodigo('BDP-1') === null);
-confere('código incompleto é reconhecido para mostrar mensagem clara', CodigoBdp::pareceCodigo('bdp-12') && !CodigoBdp::normalizar('bdp-12') && str_contains(CodigoBdp::mensagemInvalido('bdp-12'), 'BDP-000001'));
+confere('só o número também vale: "1", "000001", "BDP-1", "bdp 00001" e "BDP-0000001" encontram BDP-000001',
+    ($exRepo->porCodigo('1')['codigo_individual'] ?? '') === 'BDP-000001' && ($exRepo->porCodigo('000001')['codigo_individual'] ?? '') === 'BDP-000001'
+    && ($exRepo->porCodigo('BDP-1')['codigo_individual'] ?? '') === 'BDP-000001' && ($exRepo->porCodigo('bdp 00001')['codigo_individual'] ?? '') === 'BDP-000001'
+    && ($exRepo->porCodigo('BDP-0000001')['codigo_individual'] ?? '') === 'BDP-000001' && ($empRepo->exemplarPorCodigo(' 4 ')['codigo_individual'] ?? '') === 'BDP-000004');
+confere('sem correspondência aproximada: "11" é BDP-000011 (não BDP-000001 nem BDP-000110)', CodigoBdp::normalizar('11') === 'BDP-000011' && $exRepo->porCodigo('11') === null);
+confere('número inválido: "0", "BDP-", "BDP-0", mais de 6 números (ISBN) e "12a" não viram código',
+    CodigoBdp::normalizar('0') === null && CodigoBdp::normalizar('BDP-') === null && CodigoBdp::normalizar('BDP-0') === null
+    && CodigoBdp::normalizar('1234567') === null && CodigoBdp::normalizar('8535902775') === null && CodigoBdp::normalizar('12a') === null);
+confere('pesquisa livre: número sozinho só é código exato com as letras BDP ("1984" pode ser título)', CodigoBdp::normalizar('1984', false) === null && CodigoBdp::normalizar('bdp 1984', false) === 'BDP-001984' && CodigoBdp::soNumero('1984') && !CodigoBdp::soNumero('BDP-1984'));
+confere('código inválido é reconhecido para mostrar mensagem clara', CodigoBdp::pareceCodigo('bdp-0') && !CodigoBdp::normalizar('bdp-0') && str_contains(CodigoBdp::mensagemInvalido('bdp-0'), 'só o número'));
 confere('título comum não é tratado como código', !CodigoBdp::pareceCodigo('Dom Casmurro') && !CodigoBdp::pareceCodigo('BDPX'));
 $r = $empRepo->pesquisarExemplares(' bdp-000001 ');
 confere('pesquisa de empréstimo com o código: só aquele exemplar', count($r['disponiveis']) === 1 && $r['disponiveis'][0]['codigo_individual'] === 'BDP-000001');
@@ -296,8 +302,12 @@ confere('10. passo do exemplar pede o código BDP', $s === 200 && str_contains($
 confere('10. código disponível vai direto para a conferência do livro', $s === 303 && str_contains($loc, 'exemplar=' . (int)$a[0]['id']));
 [$s, $html] = $bib->ir($destino($loc));
 confere('10. resumo mostra o título e o código encontrados antes de confirmar', $s === 200 && str_contains($html, 'Livro Fictício Com CDD Aprovada') && str_contains($html, 'BDP-000001') && str_contains($html, 'name="confirmar"'));
-[$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId . '&qe=BDP-1');
-confere('10. código incompleto no empréstimo: mensagem clara, nenhum exemplar listado', $s === 200 && str_contains($html, 'Código incompleto') && !str_contains($html, 'Exemplares disponíveis'));
+[$s, , $loc] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId . '&qe=1');
+confere('10. só o número ("1") também vai direto para a conferência do BDP-000001', $s === 303 && str_contains($loc, 'exemplar=' . (int)$a[0]['id']));
+[$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId . '&qe=777777');
+confere('10. só um número que não é código: pesquisa normal, sem erro de "não existe"', $s === 200 && !str_contains($html, 'não existe'));
+[$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId . '&qe=BDP-0');
+confere('10. código inválido no empréstimo: mensagem clara, nenhum exemplar listado', $s === 200 && str_contains($html, 'Código inválido') && !str_contains($html, 'Exemplares disponíveis'));
 [$s, $html] = $bib->ir('novo-emprestimo.php?aluno=' . $alunoId . '&qe=BDP-777777');
 confere('10. código inexistente no empréstimo: mensagem clara', $s === 200 && str_contains($html, 'BDP-777777 não existe'));
 [$s, , $loc] = $bib->ir('novo-emprestimo.php', ['csrf' => $tk, 'aluno' => $alunoId, 'exemplar' => (int)$a[0]['id'], 'confirmar' => '1']);
@@ -312,12 +322,14 @@ confere('10. exemplar já emprestado não vai para a confirmação (validação 
 confere('11. tela de devolução pede o código BDP', $s === 200 && str_contains($html, 'Informe o código BDP') && !preg_match('/c[óo]digo de barras|leitor|escane|QR ?Code|c[âa]mera/iu', strip_tags($html)));
 [$s, , $loc] = $bib->ir('devolucoes.php?q=' . rawurlencode('  Bdp-000001 '));
 confere('11. código digitado localiza o empréstimo ativo', $s === 303 && str_contains($loc, 'devolver-emprestimo.php?id=' . $empId));
+[$s, $html] = $bib->ir('devolucoes.php?q=1');
+confere('11. só o número ("1"): mostra o botão para registrar a devolução do BDP-000001', $s === 200 && str_contains($html, 'Registrar a devolução de BDP-000001') && str_contains($html, 'devolver-emprestimo.php?id=' . $empId));
 [$s] = $bib->ir('devolver-emprestimo.php?id=' . $empId, ['csrf' => $tk, 'id' => $empId, 'confirmar' => '1']);
 confere('11. devolução confirmada', $s === 303 && $val('SELECT data_devolucao FROM emprestimos WHERE id = ?', [$empId]) !== null && $val('SELECT situacao FROM exemplares WHERE id = ?', [(int)$a[0]['id']]) === 'disponivel');
 [, $html] = $bib->ir('devolucoes.php?q=BDP-000001');
 confere('11. sem empréstimo ativo: mensagem clara', str_contains($html, 'não tem empréstimo em aberto'));
-[, $html] = $bib->ir('devolucoes.php?q=bdp-12');
-confere('11. código incompleto: mensagem clara', str_contains($html, 'incompleto'));
+[, $html] = $bib->ir('devolucoes.php?q=bdp-0');
+confere('11. código inválido: mensagem clara', str_contains($html, 'não é um código BDP válido'));
 [, $html] = $bib->ir('devolucoes.php?q=BDP-555555');
 confere('11. código inexistente: mensagem clara', str_contains($html, 'BDP-555555 não existe'));
 
