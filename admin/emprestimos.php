@@ -17,7 +17,7 @@ try {
 }
 $temFiltro = $filtros['q'] !== '' || $filtros['de'] !== '' || $filtros['ate'] !== '';
 
-admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do acervo', ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261205b']);
+admin_page_start('emprestimos', 'Empréstimos', 'Empréstimos', 'Circulação do acervo', ['assets/css/acervo.css?v=20261115mob', 'assets/css/emprestimos.css?v=20261115mob', 'assets/css/acervo-gestao.css?v=20261209ce']);
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Empréstimos']]) ?>

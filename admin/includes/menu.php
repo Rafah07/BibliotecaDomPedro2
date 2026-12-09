@@ -16,6 +16,7 @@ const ADMIN_MENU = [
         'cadastrar-livro' => ['label' => 'Cadastrar obra', 'icon' => 'plus', 'arquivo' => 'cadastrar-livro.php', 'pronta' => true, 'pai' => 'acervo', 'permissao' => 'livros.editar'],
         'cadastrar-exemplar' => ['label' => 'Cadastrar exemplar', 'icon' => 'book-plus', 'arquivo' => 'cadastrar-exemplar.php', 'pronta' => true, 'pai' => 'acervo', 'permissao' => 'exemplares.gerenciar'],
         'exemplares' => ['label' => 'Exemplares e códigos BDP', 'icon' => 'book-copy', 'arquivo' => 'exemplares.php', 'pronta' => true, 'pai' => 'acervo'],
+        'conferir-exemplares' => ['label' => 'Conferir exemplares', 'icon' => 'clipboard-check', 'arquivo' => 'conferir-exemplares.php', 'pronta' => true, 'pai' => 'acervo'],
         'categorias' => ['label' => 'Gêneros e categorias', 'icon' => 'tags', 'arquivo' => 'categorias.php', 'pronta' => true, 'pai' => 'acervo'],
         'classificacao' => ['label' => 'Classificação CDD', 'icon' => 'list-tree', 'arquivo' => 'classificacao.php', 'pronta' => true, 'pai' => 'acervo'],
         'organizacao-fisica' => ['label' => 'Estantes', 'icon' => 'columns-3', 'arquivo' => 'organizacao-fisica.php', 'pronta' => true, 'pai' => 'acervo'],

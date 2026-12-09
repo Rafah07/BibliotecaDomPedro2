@@ -145,7 +145,7 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeBaixar = auth_pode('exemplares.baixar');
 $tipos = ACERVO_MOVIMENTOS;
 
-admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261205b']));
+admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261209ce']));
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Exemplares', admin_url('exemplares')], [$ex['codigo_individual']]]) ?>
@@ -158,12 +158,15 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemp
 
 <section class="adm-page-head">
     <div>
-        <p class="adm-eyebrow">Ficha do exemplar</p>
+        <p class="adm-eyebrow">Ficha do exemplar físico<?= !empty($ex['conferido_em']) ? ' · conferido em ' . e(admin_data_hora($ex['conferido_em'], false)) : ' · ainda não conferido' ?></p>
         <h1 class="adm-mono"><?= e($ex['codigo_individual']) ?></h1>
         <p><a class="adm-link" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$ex['livro_id']) ?>"><?= e($ex['titulo']) ?> <?= icon('arrow-right') ?></a></p>
     </div>
     <div class="adm-page-head__actions">
-        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$ex['livro_id']) ?>"><?= icon('arrow-left') ?> Obra</a>
+        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$ex['livro_id']) ?>"><?= icon('library-big') ?> Ver obra</a>
+        <?php if (auth_pode('exemplares.gerenciar') && $ex['situacao'] !== 'baixado'): ?>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('conferir-exemplares') . '?id=' . $id) ?>"><?= icon('clipboard-check') ?> <?= !empty($ex['conferido_em']) ? 'Conferir de novo' : 'Conferir exemplar' ?></a>
+        <?php endif; ?>
         <?php if (auth_pode('emprestimos.registrar') && $ex['situacao'] === 'disponivel' && empty($ex['arquivado_em']) && empty($ex['livro_arquivado_em'])): ?>
             <a class="adm-button adm-button--primary" href="<?= e(admin_url('novo-emprestimo') . '?exemplar=' . $id) ?>"><?= icon('book-open-check') ?> Emprestar</a>
         <?php endif; ?>

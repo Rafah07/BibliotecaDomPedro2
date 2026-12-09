@@ -203,6 +203,40 @@ final class ExemplarRepository
                              WHERE e.id = ?', [$id]);
     }
 
+    /**
+     * Fila da página Conferir exemplares: próximo exemplar ainda não conferido (sem baixa, sem arquivo), em ordem
+     * de código BDP, depois de $depoisCodigo (para "Pular"). Filtros opcionais: localizacao (id ou "sem"), livro.
+     * @return array{proximo: ?int, restantes: int, conferidos: int}
+     */
+    public function filaConferencia(array $f, ?string $depoisCodigo = null): array
+    {
+        $where = ["e.situacao <> 'baixado'", 'e.arquivado_em IS NULL', 'l.arquivado_em IS NULL'];
+        $params = [];
+        if (($f['localizacao'] ?? '') === 'sem') {
+            $where[] = 'e.localizacao_id IS NULL';
+        } elseif ((int)($f['localizacao'] ?? 0) > 0) {
+            $where[] = 'e.localizacao_id = ?';
+            $params[] = (int)$f['localizacao'];
+        }
+        if ((int)($f['livro'] ?? 0) > 0) {
+            $where[] = 'e.livro_id = ?';
+            $params[] = (int)$f['livro'];
+        }
+        $base = 'FROM exemplares e JOIN livros l ON l.id = e.livro_id WHERE ' . implode(' AND ', $where);
+        $c = $this->linha("SELECT COALESCE(SUM(e.conferido_em IS NULL), 0) AS restantes, COALESCE(SUM(e.conferido_em IS NOT NULL), 0) AS conferidos $base", $params) ?? [];
+        $pp = $params;
+        $depois = '';
+        if ($depoisCodigo !== null && $depoisCodigo !== '') {
+            $depois = ' AND e.codigo_individual > ?';
+            $pp[] = $depoisCodigo;
+        }
+        $id = $this->valor("SELECT e.id $base AND e.conferido_em IS NULL$depois ORDER BY e.codigo_individual LIMIT 1", $pp);
+        if (!$id && $depois !== '') { // chegou ao fim: recomeça do primeiro que ficou para trás
+            $id = $this->valor("SELECT e.id $base AND e.conferido_em IS NULL ORDER BY e.codigo_individual LIMIT 1", $params);
+        }
+        return ['proximo' => $id ? (int)$id : null, 'restantes' => (int)($c['restantes'] ?? 0), 'conferidos' => (int)($c['conferidos'] ?? 0)];
+    }
+
     public function porCodigo(string $texto): ?array
     {
         $codigo = EmprestimoRepository::codigoExemplar($texto);

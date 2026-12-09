@@ -95,6 +95,7 @@ $meta = [
             <?= $persistir ? obra_badges($obra) : acervo_badge_status($livro['status_validacao']) ?>
             <?php if (!acervo_usa_mysql()): ?><span class="adm-demo-tag">Dados demonstrativos</span><?php endif; ?>
         </div>
+        <p class="adm-eyebrow">Obra · registro bibliográfico</p>
         <h1><?= htmlspecialchars($livro['titulo']) ?></h1>
         <?php if ($livro['subtitulo']): ?><p class="adm-book-hero__subtitle"><?= htmlspecialchars($livro['subtitulo']) ?></p><?php endif; ?>
         <p class="adm-book-hero__author">por <strong><?= htmlspecialchars(implode(', ', $livro['autores_nomes']) ?: 'Autor não informado') ?></strong></p>

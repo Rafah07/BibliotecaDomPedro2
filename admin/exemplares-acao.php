@@ -6,6 +6,7 @@
  *   carimbar / carimbar_todos   marca como carimbado (ids[] ou todos[])
  *   estante / estante_todos     guarda na estante escolhida (localizacao_id)
  *   arquivar / restaurar        arquiva (recusado com empréstimo em aberto) ou restaura
+ *   conferir                    marca os selecionados como conferidos (o livro físico confere com o cadastro)
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/acervo-fisico.php';
@@ -55,6 +56,14 @@ try {
                 $n += $servico->transferir($id, $local, $uid, 'Colocado na estante') ? 1 : 0;
             }
             admin_flash('sucesso', $n . ' exemplar(es) guardado(s) na estante.');
+            break;
+        case 'conferir':
+            $n = 0;
+            foreach ($ids as $id) {
+                $servico->conferir($id, $uid, 'Conferido pela lista de exemplares');
+                $n++;
+            }
+            admin_flash('sucesso', $n . ' exemplar(es) marcado(s) como conferido(s).', 'A data e o seu nome ficaram no histórico de cada um.');
             break;
         case 'arquivar':
             $motivo = mb_substr(admin_param($_POST, 'motivo'), 0, 255);

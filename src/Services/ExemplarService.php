@@ -616,6 +616,40 @@ final class ExemplarService
     }
 
     /**
+     * Conferência do exemplar (página Conferir exemplares): confirma que o livro físico confere com o cadastro
+     * (código BDP na etiqueta, obra, conservação e estante). Grava a data em exemplares.conferido_em e, no
+     * histórico do exemplar, quem conferiu e a observação. Pode ser repetida (vale a data mais recente).
+     * Não muda situação nem empréstimo.
+     */
+    public function conferir(int $id, int $responsavelId, string $observacao = ''): void
+    {
+        $obs = self::textoLimpo($observacao, 500);
+        $this->transacao(function () use ($id, $responsavelId, $obs) {
+            $ex = $this->bloquear($id);
+            if ($ex['situacao'] === 'baixado') {
+                throw new AcervoException('O exemplar ' . $ex['codigo_individual'] . ' recebeu baixa e não entra na conferência.');
+            }
+            $this->executar('UPDATE exemplares SET conferido_em = NOW() WHERE id = ?', [$id]);
+            $this->movimentacao($id, 'inventario', 'Exemplar conferido' . ($obs ? ' · ' . $obs : ''), $responsavelId, null, ['conferencia' => 'conferido', 'observacao' => $obs]);
+            $this->registrarAcao($responsavelId, 'exemplar.conferir', 'exemplar', $id, ['codigo' => $ex['codigo_individual']] + ($obs ? ['observacao' => $obs] : []));
+        });
+    }
+
+    /** Volta o exemplar para "Não conferido" (ação explícita, fica no histórico). */
+    public function retirarConferencia(int $id, int $responsavelId, string $motivo = ''): void
+    {
+        $motivo = self::textoLimpo($motivo, 500);
+        $this->transacao(function () use ($id, $responsavelId, $motivo) {
+            $ex = $this->bloquear($id);
+            if ($ex['conferido_em'] === null) {
+                return;
+            }
+            $this->executar('UPDATE exemplares SET conferido_em = NULL WHERE id = ?', [$id]);
+            $this->movimentacao($id, 'inventario', 'Exemplar voltou para "Não conferido"' . ($motivo ? ' · ' . $motivo : ''), $responsavelId, null, ['conferencia' => 'retirada']);
+        });
+    }
+
+    /**
      * Arquiva o exemplar (some das listas operacionais, do catálogo e da contagem de exemplares, mas fica no
      * banco com o código BDP e todo o histórico). Recusado com empréstimo ativo. Reversível por restaurar().
      */

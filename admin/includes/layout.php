@@ -36,7 +36,7 @@ function admin_page_start(string $paginaAtual, string $tituloPagina, string $tit
     <title><?= htmlspecialchars($tituloPagina) ?> | Painel — Biblioteca Dom Pedro II</title>
     <?= favicon_tags() ?>
     <?= tema_script() ?>
-    <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/admin.css?v=20261209nov')) ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/admin.css?v=20261209bdp')) ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/pesquisa.css?v=20261201')) ?>">
     <?php foreach ($estilos as $estilo): ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset($estilo)) ?>">
@@ -75,7 +75,7 @@ function admin_page_end(array $scripts = []): void
 <div class="adm-tooltip" role="tooltip" hidden></div>
 <script src="<?= htmlspecialchars(admin_asset('assets/js/admin.js?v=20261201pq')) ?>"></script>
 <script src="<?= htmlspecialchars(admin_asset('assets/js/pesquisa.js?v=20261201')) ?>"></script>
-<script src="<?= htmlspecialchars(admin_asset('assets/js/sugestoes.js?v=20261114b')) ?>"></script>
+<script src="<?= htmlspecialchars(admin_asset('assets/js/sugestoes.js?v=20261209bdp')) ?>"></script>
 <?php foreach ($scripts as $script): ?>
 <script src="<?= htmlspecialchars(admin_asset($script)) ?>"></script>
 <?php endforeach; ?>
