@@ -13,6 +13,16 @@ function criadores_link_seguro(string $url): ?string
     return $url !== '' && str_starts_with(strtolower($url), 'https://') && filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
 }
 
+/** Foto só de dentro de assets/img/criadoras/ e só se o arquivo existir; senão, o cartão mostra a inicial. */
+function criadores_foto(string $caminho): ?string
+{
+    $caminho = trim($caminho);
+    if (!preg_match('#^assets/img/criadoras/[a-z0-9_-]+\.(jpe?g|png|webp)$#i', $caminho) || !is_file(__DIR__ . '/../' . $caminho)) {
+        return null;
+    }
+    return asset(substr($caminho, strlen('assets/')));
+}
+
 $c = require __DIR__ . '/../includes/criadores.php';
 $tiposLink = [
     'linkedin' => ['linkedin', 'LinkedIn'],
@@ -47,7 +57,12 @@ page_heading('Bastidores', 'Criadoras do site', 'Quem fez este sistema e como el
     <?php foreach ($c[$grupo] as $p): ?>
         <?php $links = array_filter(array_map('criadores_link_seguro', $p['links'] ?? [])); ?>
         <article class="creator-card">
+            <?php $foto = criadores_foto($p['foto'] ?? ''); ?>
+            <?php if ($foto): ?>
+            <span class="creator-avatar creator-avatar--foto"><img src="<?= e($foto) ?>" alt="Foto de <?= e($p['nome']) ?>" width="80" height="80" loading="lazy" decoding="async"></span>
+            <?php else: ?>
             <span class="creator-avatar" aria-hidden="true"><?= e(initial($p['nome'])) ?></span>
+            <?php endif; ?>
             <div class="creator-copy">
                 <h3><?= e($p['nome']) ?></h3>
                 <?php if (trim($p['papel'] ?? '') !== ''): ?><p class="creator-role"><?= e($p['papel']) ?></p><?php endif; ?>
