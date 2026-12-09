@@ -113,6 +113,18 @@ final class EmprestimoRepository
                 $params[] = $campo === 'ate' ? date('Y-m-d', strtotime($data . ' +1 day')) : $data;
             }
         }
+        // Atalhos do resumo do dia (Início): devolução prevista para um dia e devoluções feitas num período.
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f['vence'] ?? ''))) {
+            $where[] = 'm.data_prevista = ?';
+            $params[] = $f['vence'];
+        }
+        foreach (['dev_de' => '>=', 'dev_ate' => '<'] as $campo => $op) {
+            $data = (string)($f[$campo] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data)) {
+                $where[] = "m.data_devolucao $op ?";
+                $params[] = $campo === 'dev_ate' ? date('Y-m-d', strtotime($data . ' +1 day')) : $data;
+            }
+        }
         if ((int)($f['aluno'] ?? 0) > 0) {
             $where[] = 'm.aluno_id = ?';
             $params[] = (int)$f['aluno'];
@@ -197,6 +209,21 @@ final class EmprestimoRepository
                 ORDER BY (matricula = ? OR email = ?) DESC, ativo DESC, nome, matricula LIMIT ' . ($limite + 1);
         $itens = $this->todas($sql, array_merge($params, [$exato, $exato]));
         return ['itens' => array_slice($itens, 0, $limite), 'mais' => count($itens) > $limite];
+    }
+
+    /**
+     * Aluno pela matrícula exata (empréstimo rápido). A matrícula é única; espaços nas pontas são
+     * ignorados. Nunca escolhe por aproximação: sem matrícula exata, devolve null.
+     */
+    public function alunoPorMatricula(string $matricula): ?array
+    {
+        $matricula = trim($matricula);
+        if ($matricula === '') {
+            return null;
+        }
+        return $this->linha('SELECT id, nome, matricula, turma, turno, email, ativo, criado_em,
+                                    (SELECT COUNT(*) FROM emprestimos m WHERE m.aluno_id = alunos.id AND m.data_devolucao IS NULL) AS em_aberto
+                             FROM alunos WHERE matricula = ? LIMIT 1', [$matricula]);
     }
 
     public function aluno(int $id): ?array

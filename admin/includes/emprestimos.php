@@ -102,6 +102,10 @@ function emprestimos_filtros(array $get, string $situacaoPadrao = 'ativos'): arr
         'ordem' => in_array(admin_param($get, 'ordem'), EmprestimoRepository::ORDENS, true) ? admin_param($get, 'ordem') : '',
         'dir' => in_array(admin_param($get, 'dir'), ['asc', 'desc'], true) ? admin_param($get, 'dir') : '',
         'por_pagina' => in_array($porPagina, [25, 50, 100], true) ? (string)$porPagina : '25',
+        // Atalhos do resumo do dia (Início): devolução prevista num dia e devoluções feitas num período.
+        'vence' => $data('vence'),
+        'dev_de' => $data('dev_de'),
+        'dev_ate' => $data('dev_ate'),
     ];
 }
 

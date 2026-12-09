@@ -24,6 +24,8 @@ const ADMIN_MENU = [
 
         // EMPRÉSTIMOS E DEVOLUÇÕES — dados pessoais dos alunos: só com emprestimos.ver.
         'emprestimos' => ['label' => 'Empréstimos e devoluções', 'icon' => 'book-open-check', 'arquivo' => 'emprestimos.php', 'pronta' => true, 'permissao' => 'emprestimos.ver'],
+        'emprestimo-rapido' => ['label' => 'Empréstimo rápido', 'icon' => 'zap', 'arquivo' => 'emprestimo-rapido.php', 'pronta' => true, 'pai' => 'emprestimos', 'permissao' => 'emprestimos.registrar'],
+        'devolucao-rapida' => ['label' => 'Devolução rápida', 'icon' => 'zap', 'arquivo' => 'devolucao-rapida.php', 'pronta' => true, 'pai' => 'emprestimos', 'permissao' => 'emprestimos.registrar'],
         'novo-emprestimo' => ['label' => 'Novo empréstimo', 'icon' => 'plus', 'arquivo' => 'novo-emprestimo.php', 'pronta' => true, 'pai' => 'emprestimos', 'permissao' => 'emprestimos.registrar'],
         'devolucoes' => ['label' => 'Devoluções', 'icon' => 'rotate-ccw', 'arquivo' => 'devolucoes.php', 'pronta' => true, 'pai' => 'emprestimos', 'permissao' => 'emprestimos.ver'],
         'atrasos' => ['label' => 'Atrasados', 'icon' => 'clock-alert', 'arquivo' => 'atrasos.php', 'pronta' => true, 'pai' => 'emprestimos', 'permissao' => 'emprestimos.ver'],
