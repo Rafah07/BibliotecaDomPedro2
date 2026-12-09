@@ -148,6 +148,19 @@ function url(string $caminho = ''): string
     return app_base() . ltrim($caminho, '/');
 }
 
+/**
+ * Ícone da aba do navegador (favicon), o mesmo no site, no painel e no login:
+ * SVG nos navegadores atuais, PNG como reserva e ícone maior para a tela inicial do celular.
+ * Também há um favicon.ico na raiz, para navegadores que o procuram sozinhos.
+ */
+function favicon_tags(): string
+{
+    $h = static fn (string $c) => htmlspecialchars(asset($c), ENT_QUOTES, 'UTF-8');
+    return '<link rel="icon" href="' . $h('img/favicon.svg') . '" type="image/svg+xml">' . "\n"
+        . '    <link rel="icon" href="' . $h('img/favicon-32.png') . '" type="image/png" sizes="32x32">' . "\n"
+        . '    <link rel="apple-touch-icon" href="' . $h('img/apple-touch-icon.png') . '">' . "\n";
+}
+
 /** Endereço de um arquivo em assets/, com versão para evitar cache antigo: asset('css/style.css'). */
 function asset(string $caminho): string
 {
