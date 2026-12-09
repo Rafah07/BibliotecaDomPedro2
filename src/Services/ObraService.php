@@ -322,6 +322,7 @@ final class ObraService
         'livro.arquivar' => 'Obra arquivada',
         'livro.restaurar' => 'Obra restaurada do arquivo',
         'exemplar.cadastrar' => 'Exemplar(es) cadastrado(s)',
+        'exemplar.excluir' => 'Exemplar excluído de vez',
     ];
 
     /**
@@ -357,6 +358,9 @@ final class ObraService
             }
             if ($a['acao'] === 'exemplar.cadastrar' && !empty($det['codigos'])) {
                 $texto = (count($det['codigos']) === 1 ? 'Exemplar cadastrado: ' : count($det['codigos']) . ' exemplares cadastrados: ') . implode(', ', array_slice($det['codigos'], 0, 12)) . (count($det['codigos']) > 12 ? '…' : '');
+            }
+            if ($a['acao'] === 'exemplar.excluir' && !empty($det['codigo'])) {
+                $texto = 'Exemplar ' . $det['codigo'] . ' excluído de vez (cadastro feito por engano)';
             }
             foreach (['observacao' => 'Observação', 'motivo' => 'Motivo'] as $k => $r) {
                 if (!empty($det[$k])) {

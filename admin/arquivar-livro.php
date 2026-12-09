@@ -2,9 +2,9 @@
 /**
  * Arquivar ou restaurar um livro, com confirmação.
  *
- * Livros nunca são excluídos fisicamente pelo painel: o histórico (planilhas importadas,
- * classificação CDD, empréstimos, inventário) depende deles. Arquivar tira o livro do acervo,
- * do catálogo público e das filas de trabalho, e pode ser desfeito.
+ * Arquivar tira o livro do acervo, do catálogo público e das filas de trabalho, e pode ser desfeito.
+ * Uma obra cadastrada por engano, sem histórico, pode ser excluída de vez em excluir-obra.php
+ * (migração 300); com planilha, empréstimos etc. ela só é arquivada.
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/livros.php';
@@ -139,6 +139,7 @@ admin_page_start('acervo', $arquivado ? 'Restaurar livro' : 'Arquivar obra', 'Ac
                     </button>
                 </form>
             <?php endif; ?>
+            <p class="adm-field__hint" style="margin-top:12px">Cadastrada por engano (por exemplo, duas vezes)? <a class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text" href="<?= e(admin_url('excluir-obra') . '?id=' . $id) ?>"><?= icon('trash-2') ?> Excluir de vez</a></p>
         </section>
     </aside>
 </div>

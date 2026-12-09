@@ -409,6 +409,9 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemp
                         <button type="submit" name="acao" value="restaurar" class="adm-button adm-button--primary adm-button--sm"><?= icon('archive-restore') ?> Restaurar exemplar</button>
                     <?php endif; ?>
                 </form>
+                <?php if (!$emprestado): ?>
+                    <p class="adm-field__hint" style="margin-top:12px">Cadastrou por engano (por exemplo, duas vezes)? <a class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text" href="<?= e(admin_url('excluir-exemplar') . '?id=' . $id) ?>"><?= icon('trash-2') ?> Excluir de vez</a></p>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
     </aside>
