@@ -36,7 +36,7 @@ return [
             'links' => ['linkedin' => 'https://www.linkedin.com/in/kezia-azevedo-4aaa92345', 'github' => '', 'site' => ''],
         ],
         [
-            'nome' => 'Taynã Vitória',
+            'nome' => 'Taynã Vitória Prudêncio',
             'foto' => 'assets/img/criadoras/tayna.jpg',
             'papel' => 'Apoio técnico',
             'bio' => '',
@@ -47,7 +47,7 @@ return [
             'foto' => '',
             'papel' => 'Apoio técnico',
             'bio' => '',
-            'links' => ['linkedin' => '', 'github' => 'https://github.com/Cecilyn', 'site' => ''],
+            'links' => ['linkedin' => '', 'github' => 'https://github.com/Ceciliyn', 'site' => ''],
         ],
         [
             'nome' => 'Ralley Conceição',
