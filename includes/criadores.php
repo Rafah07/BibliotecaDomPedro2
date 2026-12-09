@@ -12,12 +12,15 @@
 return [
     'apresentacao' => 'Este site e o sistema da Biblioteca Dom Pedro II foram criados para organizar o acervo da biblioteca escolar, facilitar a consulta dos livros pelos alunos e simplificar o trabalho da equipe com empréstimos, devoluções e a organização das estantes.',
 
+    // Frase abaixo do título "Criadoras".
+    'pessoas_descricao' => 'Alunas do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
+
     // Quem criou o site. Para outra pessoa, copie o bloco inteiro.
     'pessoas' => [
         [
             'nome' => 'Rafaella Gomes',
             'papel' => 'Desenvolvedora do site',
-            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
+            'bio' => '',
             'links' => [
                 'linkedin' => '',   // ex.: 'https://www.linkedin.com/in/seu-perfil'
                 'github' => 'https://github.com/Rafah07',
@@ -27,13 +30,13 @@ return [
         [
             'nome' => 'Kezia Azevedo',
             'papel' => 'Apoio técnico',
-            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
+            'bio' => '',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
         [
             'nome' => 'Taynã Vitória',
             'papel' => 'Apoio técnico',
-            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
+            'bio' => '',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
     ],

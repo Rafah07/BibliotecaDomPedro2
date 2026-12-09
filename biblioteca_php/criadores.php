@@ -41,7 +41,8 @@ page_heading('Bastidores', 'Criadoras do site', 'Quem fez este sistema e como el
 <?php foreach (['pessoas' => ['titulo-criadoras', 'Criadoras'], 'orientacao' => ['titulo-orientacao', 'Orientação e apoio']] as $grupo => [$idTitulo, $titulo]): ?>
 <?php if (!empty($c[$grupo])): ?>
 <section class="spaced-panel" aria-labelledby="<?= $idTitulo ?>">
-    <div class="section-topline"><h2 id="<?= $idTitulo ?>"><?= e($titulo) ?></h2></div>
+    <div class="section-topline creators-topline"><h2 id="<?= $idTitulo ?>"><?= e($titulo) ?></h2>
+        <?php if (trim($c[$grupo . '_descricao'] ?? '') !== ''): ?><p><?= e($c[$grupo . '_descricao']) ?></p><?php endif; ?></div>
     <div class="creators-grid">
     <?php foreach ($c[$grupo] as $p): ?>
         <?php $links = array_filter(array_map('criadores_link_seguro', $p['links'] ?? [])); ?>
