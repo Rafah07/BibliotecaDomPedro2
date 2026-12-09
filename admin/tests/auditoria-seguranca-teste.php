@@ -120,7 +120,7 @@ $esperado = [
 ];
 $paginasExistentes = array_map('basename', glob(__DIR__ . '/../*.php'));
 $cobertas = array_unique(array_map(fn ($p) => strtok($p, '?'), array_keys($esperado)));
-$semRegra = array_diff($paginasExistentes, $cobertas, ['login.php', 'logout.php', 'detalhes-importacao.php', 'isbn-invalidos.php']);
+$semRegra = array_diff($paginasExistentes, $cobertas, ['login.php', 'logout.php', 'trocar-senha.php' /* senha provisória: troca-senha-teste.php */, 'detalhes-importacao.php', 'isbn-invalidos.php']);
 confere('toda página do painel tem uma regra de acesso conferida aqui', !$semRegra, implode(', ', $semRegra));
 $perfis = array_keys($navs);
 // Diagnóstico e Manutenção ensinam os comandos de manutenção ("C:\xampp\php\php.exe database/migrar.php ..."):

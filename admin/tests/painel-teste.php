@@ -370,7 +370,16 @@ confere('e-mail repetido recusado pelo formulário', $s === 200 && str_contains(
 confere('ninguém desativa a própria conta (perfil enviado à força é ignorado)', $admins->buscar($contas['administrador'])['perfil'] === 'administrador' && $admins->buscar($contas['administrador'])['ativo']);
 
 $feNav = new Navegador($base);
-confere('nova conta consegue entrar', $feNav->entrar('fe@teste.br', 'SenhaDaFe2026') === 302 && $feNav->ir('livros.php')[0] === 200);
+// Migração 310: a senha inicial é provisória; no primeiro acesso a pessoa cria a própria senha.
+$criarSenha = function (Navegador $nav, string $nova): bool {
+    [$s, , $loc] = $nav->ir('livros.php');
+    if ($s !== 302 || !str_contains((string)$loc, 'trocar-senha.php')) {
+        return false;
+    }
+    $t = preg_match('/name="csrf" value="([a-f0-9]+)"/', $nav->ir('trocar-senha.php')[1], $m) ? $m[1] : '';
+    return $nav->ir('trocar-senha.php', ['csrf' => $t, 'senha' => $nova, 'senha_confirmacao' => $nova])[0] === 302;
+};
+confere('nova conta consegue entrar (e cria a própria senha no primeiro acesso)', $feNav->entrar('fe@teste.br', 'SenhaDaFe2026') === 302 && $criarSenha($feNav, 'SenhaDaFe2027') && $feNav->ir('livros.php')[0] === 200);
 $adm->ir('administrador.php?id=' . $fe, ['csrf' => $tk, 'acao' => 'senha', 'senha' => 'NovaSenhaFe2027', 'senha_confirmacao' => 'NovaSenhaFe2027']);
 confere('senha redefinida encerra a sessão aberta com a senha antiga', $feNav->ir('livros.php')[0] === 302);
 confere('senha redefinida não aparece no histórico', !str_contains((string)db_query("SELECT GROUP_CONCAT(COALESCE(detalhes, '')) FROM acoes_administrativas")->fetchColumn(), 'NovaSenhaFe2027'));
@@ -408,7 +417,7 @@ confere('cadastro rápido em Administradores cria a conta (sem confirmação de 
     && $admins->buscar($rui)['perfil'] === 'administrador' && $admins->buscar($rui)['cargo'] === 'Bibliotecário');
 confere('cadastro rápido registra a ação, sem a senha', (int)db_query("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'usuario.cadastrar' AND entidade_id = ? AND detalhes NOT LIKE '%SenhaDoRui%'", [$rui])->fetchColumn() === 1);
 $ruiNav = new Navegador($base);
-confere('a conta do cadastro rápido entra e tem acesso total', $ruiNav->entrar('rui@teste.br', 'SenhaDoRui2026') === 302 && $ruiNav->ir('administradores.php')[0] === 200);
+confere('a conta do cadastro rápido entra e tem acesso total', $ruiNav->entrar('rui@teste.br', 'SenhaDoRui2026') === 302 && $criarSenha($ruiNav, 'SenhaDoRui2027') && $ruiNav->ir('administradores.php')[0] === 200);
 [$s, $html] = $cons->ir('perfil.php');
 confere('Meu perfil mostra o cadastro rápido', $s === 200 && str_contains($html, 'Cadastrar administrador') && str_contains($html, 'Função'));
 $tkp = $cons->csrf('perfil.php');

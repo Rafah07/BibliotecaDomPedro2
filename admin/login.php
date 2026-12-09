@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/icones.php';
 require_once __DIR__ . '/includes/menu.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/suporte.php';
 
 /** Só aceita voltar para páginas dentro de admin/ (evita redirecionamento para outro site). */
 function login_destino(string $voltar): string
@@ -102,6 +103,39 @@ if (is_file(__DIR__ . '/../modulos/reorganizacao/includes/login-botao.php')) { i
                 </div>
             </div>
         <?php endif; ?>
+
+        <?php // Ajuda para quem não consegue entrar. Sem envio de e-mail nem código de recuperação (decisão do projeto):
+              // quem esqueceu procura outro administrador, que redefine com uma senha provisória. ?>
+        <div class="adm-login__ajuda">
+            <details class="adm-login__duvida" id="esqueci-senha">
+                <summary><?= icon('key-round') ?> Esqueci minha senha ou e-mail</summary>
+                <div class="adm-login__resposta">
+                    <p><strong>Procure outro administrador do painel</strong>: a coordenação ou outra bibliotecária ou bibliotecário. Por segurança, o painel não envia senha por e-mail.</p>
+                    <p>Como funciona:</p>
+                    <ol>
+                        <li>O administrador abre <strong>Administradores</strong> no painel e encontra a sua conta pelo nome. Lá aparece o seu e-mail de acesso, caso você não lembre.</li>
+                        <li>Em <strong>Redefinir senha</strong>, ele cria uma <strong>senha provisória</strong> e entrega a você pessoalmente.</li>
+                        <li>Você entra com o seu e-mail e a senha provisória.</li>
+                        <li>O painel pede que você crie uma senha nova, só sua. Pronto: é só usar a nova senha daí em diante.</li>
+                    </ol>
+                    <div class="adm-login__suporte">
+                        <p><strong>Não deu certo?</strong> Se não houver outro administrador disponível ou o problema continuar, procure a criadora do site, <strong><?= htmlspecialchars(SUPORTE_TECNICO_NOME) ?></strong>.</p>
+                        <p class="adm-login__contatos">
+                            <a class="adm-button adm-button--ghost adm-button--sm" href="<?= htmlspecialchars(SUPORTE_TECNICO_WHATSAPP_LINK) ?>" target="_blank" rel="noopener noreferrer"><?= icon('phone') ?> WhatsApp <?= htmlspecialchars(SUPORTE_TECNICO_WHATSAPP) ?></a>
+                            <a class="adm-button adm-button--ghost adm-button--sm" href="<?= htmlspecialchars(SUPORTE_TECNICO_LINKEDIN) ?>" target="_blank" rel="noopener noreferrer"><?= icon('linkedin') ?> LinkedIn</a>
+                        </p>
+                    </div>
+                </div>
+            </details>
+            <details class="adm-login__duvida" id="sem-conta">
+                <summary><?= icon('user-plus') ?> Não tenho conta ainda</summary>
+                <div class="adm-login__resposta">
+                    <p>As contas do painel são só para quem trabalha na biblioteca e na coordenação. <strong>Procure a coordenação da escola</strong> e peça o cadastro da sua conta.</p>
+                    <p>A coordenação cadastra o seu nome e e-mail e entrega pessoalmente uma senha provisória. No primeiro acesso, você cria a sua própria senha.</p>
+                    <p class="adm-table__muted">Alunos não precisam de conta: o catálogo do site da biblioteca é aberto a todos.</p>
+                </div>
+            </details>
+        </div>
     </section>
     <a class="adm-link" href="<?= htmlspecialchars(admin_url('site')) ?>"><?= icon('arrow-left') ?> Voltar ao site da biblioteca</a>
 </main>

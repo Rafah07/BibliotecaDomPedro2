@@ -220,7 +220,8 @@ function auth_usuario(): ?array
         // Confere a cada requisição: um usuário desativado perde o acesso imediatamente,
         // e uma senha redefinida encerra as sessões abertas com a senha antiga.
         try {
-            $linha = db_query('SELECT id, nome, email, perfil, cargo, senha_hash FROM administradores WHERE id = ? AND ativo = 1', [$sessao['id']])->fetch();
+            // SELECT *: funciona antes e depois da migração 310 (coluna trocar_senha).
+            $linha = db_query('SELECT * FROM administradores WHERE id = ? AND ativo = 1', [$sessao['id']])->fetch();
         } catch (Throwable $e) {
             error_log('[biblioteca] Falha ao carregar usuário: ' . $e->getMessage());
             return $usuario = null;
@@ -229,7 +230,10 @@ function auth_usuario(): ?array
             unset($_SESSION['auth']);
             return $usuario = null;
         }
-        unset($linha['senha_hash']);
+        $linha = [
+            'id' => $linha['id'], 'nome' => $linha['nome'], 'email' => $linha['email'], 'perfil' => $linha['perfil'], 'cargo' => $linha['cargo'],
+            'trocar_senha' => !empty($linha['trocar_senha']),
+        ];
         $sessao = array_merge($sessao, $linha);
     }
     unset($sessao['senha'], $sessao['visto']);
@@ -269,6 +273,14 @@ function auth_exigir(string $permissao = 'painel.ver', bool $json = false): arra
         }
         $voltar = $_SERVER['REQUEST_URI'] ?? '';
         header('Location: ' . admin_base() . 'login.php?voltar=' . rawurlencode($voltar));
+        exit;
+    }
+    // Senha provisória (migração 310): nada abre até a pessoa criar uma senha só dela.
+    if (!empty($usuario['trocar_senha'])) {
+        if ($json) {
+            api_resposta(['ok' => false, 'erro' => 'Crie a sua nova senha antes de continuar.'], 403);
+        }
+        header('Location: ' . admin_base() . 'trocar-senha.php?voltar=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''));
         exit;
     }
     if (!auth_pode($permissao)) {

@@ -8,7 +8,7 @@ require_once __DIR__ . '/includes/administradores.php';
 
 $usuario = auth_exigir('painel.ver');
 $mysql = db_modo() === 'mysql';
-$conta = $mysql ? administradores_repo()->buscar($usuario['id']) : null;
+$conta = $mysql ? administradores_repo()->buscar($usuario['id'], true) : null;
 $erro = null;
 $cadastro = [];
 $podeCadastrar = $mysql && auth_pode('usuarios.gerenciar');
@@ -33,7 +33,7 @@ if ($mysql && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && admin_param($_
     }
     if (!$erro) {
         $hash = password_hash($nova, PASSWORD_DEFAULT);
-        administradores_repo()->definirSenha($usuario['id'], $hash);
+        administradores_repo()->definirSenha($usuario['id'], $hash, false);
         auth_renovar_marca_senha($hash);
         registrar_acao('usuario.trocar_senha', 'administrador', $usuario['id']);
         admin_flash('sucesso', 'Senha alterada.', 'Use a nova senha no próximo acesso. Outras sessões abertas com a senha antiga foram encerradas.');
