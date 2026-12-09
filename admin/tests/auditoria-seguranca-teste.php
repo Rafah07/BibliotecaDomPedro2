@@ -94,7 +94,7 @@ $esperado = [
     'index.php' => $todos, 'livros.php' => $todos, 'detalhes-livro.php?id=' . $livro => $todos, 'categorias.php' => $todos,
     'exemplares.php' => $todos, 'detalhes-exemplar.php?id=' . $ex[1] => $todos, 'localizacoes.php' => $todos, 'organizacao-fisica.php' => $todos, 'organizacao-etiquetas.php' => $todos,
     'inventario.php' => $removida, 'inventario-detalhes.php?id=' . $inv => $removida, 'inventario-relatorio.php?id=' . $inv => $removida,
-    'conferir-obra.php' => $equipe, 'obra-acao.php' => $removida, 'exemplares-acao.php' => $removida,   // só POST: GET volta ao Acervo
+    'conferir-obra.php' => $equipe, 'obra-acao.php' => $removida, 'novidade.php' => $removida, 'exemplares-acao.php' => $removida,   // só POST: GET volta ao Acervo
     'classificacao.php' => $todos, 'revisao-cdd.php' => $todos, 'historico-cdd.php' => $todos, 'classificar-livro.php?id=' . $livro => $todos,
     'relatorio-cdd.php' => $todos, 'importacao.php' => $todos, 'historico-importacoes.php' => $todos, 'relatorios.php' => $todos,
     'perfil.php' => $todos, 'em-desenvolvimento.php' => $todos, 'ajuda.php' => $todos, 'ajuda.php?t=registrar-emprestimo' => $todos,

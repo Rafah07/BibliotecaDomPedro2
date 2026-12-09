@@ -174,8 +174,9 @@ $meta = [
             <div class="ag-acoes">
                 <?= !empty($obra['oculto_catalogo']) ? $formAcao('mostrar', 'Mostrar no catálogo', 'eye', 'adm-button--primary') : $formAcao('ocultar', 'Ocultar do catálogo', 'eye') ?>
                 <?php if (auth_pode('livros.arquivar')): ?><a class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text" href="<?= e(admin_url('arquivar-livro') . '?id=' . $id) ?>"><?= icon('archive') ?> Arquivar obra</a>
-                    <a class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text" href="<?= e(admin_url('excluir-obra') . '?id=' . $id) ?>" title="Para obra cadastrada por engano. Não dá para desfazer."><?= icon('trash-2') ?> Excluir de vez</a><?php endif; ?>
+                    <a id="botao-excluir-de-vez" class="adm-button adm-button--ghost adm-button--sm adm-button--danger-text<?= ($_GET['novidade'] ?? '') === 'excluir-de-vez' ? ' adm-novidade-destaque' : '' ?>" href="<?= e(admin_url('excluir-obra') . '?id=' . $id) ?>" title="Para obra cadastrada por engano. Não dá para desfazer."><?= icon('trash-2') ?> Excluir de vez</a><?php endif; ?>
             </div>
+            <?= novidade_balao_html('excluir-de-vez') ?>
         </div>
     </div>
 </section>

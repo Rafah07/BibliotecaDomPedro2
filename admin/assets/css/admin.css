@@ -1322,6 +1322,25 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
 .adm-vencimento--red { background: #fef2f2; border-color: #f5b5b5; color: #8f1d1d; }
 @media print { .adm-vencimento { display: none; } }
 
+/* Aviso de novidade (includes/novidades.php): pop-up até "Ok, entendi" e balão no botão destacado.
+   Usa só variáveis do tema, então funciona no modo escuro sem regra gerada. */
+.adm-novidade { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 23, 41, .55); }
+.adm-novidade__caixa { width: min(480px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 26px 24px 22px; border-radius: 16px; background: var(--adm-white); color: var(--adm-text); box-shadow: var(--adm-shadow-pop); text-align: center; }
+.adm-novidade__icone { display: inline-flex; width: 52px; height: 52px; align-items: center; justify-content: center; margin-bottom: 10px; border-radius: 50%; background: var(--adm-gold-50, #fdf6e7); color: var(--adm-gold); }
+.adm-novidade__icone .icon { width: 26px; height: 26px; }
+.adm-novidade h2 { margin: 0 0 10px; font-size: 20px; line-height: 1.3; }
+.adm-novidade p { margin: 0 0 20px; color: var(--adm-muted); font-size: 15px; line-height: 1.55; }
+.adm-novidade p strong { color: var(--adm-text); }
+.adm-novidade__acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.adm-novidade__form { display: inline; margin: 0; }
+.adm-novidade-balao { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 12px 14px; border: 2px solid var(--adm-gold); border-radius: 12px; background: var(--adm-gold-50, #fdf6e7); color: var(--adm-text); font-size: 14px; line-height: 1.5; }
+.adm-novidade-balao > .icon { flex: none; width: 20px; height: 20px; color: var(--adm-gold); margin-top: 2px; }
+.adm-novidade-balao p { margin: 0 0 8px; }
+.adm-novidade-destaque { outline: 3px solid var(--adm-gold); outline-offset: 3px; animation: adm-novidade-pulso 1.4s ease-in-out 4; scroll-margin: 160px; }
+@keyframes adm-novidade-pulso { 50% { outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .adm-novidade-destaque { animation: none; } }
+@media print { .adm-novidade, .adm-novidade-balao { display: none; } }
+
 /* ==== MODO ESCURO — GERADO por ferramentas/gerar-tema-escuro.php: não edite abaixo desta linha ==== */
 @media screen {
     :root:where([data-tema="escuro"]) { --adm-blue-50: #131d2d; --adm-blue-100: #1a283f; --adm-gold-50: #322915; --adm-white: #1e2631; --adm-bg: #161c24; --adm-border: #313b49; --adm-border-strong: #394555; --adm-text: #cad4e7; --adm-muted: #a6afbb; --adm-green-50: #132d1e; --adm-amber-text: #eeb285; --adm-amber-50: #2d2813; --adm-red-50: #291111; --adm-teal-50: #163230; }
