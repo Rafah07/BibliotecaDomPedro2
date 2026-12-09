@@ -51,7 +51,7 @@ return [
         ],
         [
             'nome' => 'Ralley Conceição',
-            'foto' => '',
+            'foto' => 'assets/img/criadoras/ralley.jpg',
             'papel' => 'Apoio técnico',
             'bio' => '',
             'links' => ['linkedin' => 'https://www.linkedin.com/in/ralleycomceicao-concei%C3%A7%C3%A3o-980176423', 'github' => 'https://github.com/Ryan-ralley', 'site' => ''],
