@@ -249,7 +249,13 @@ final class EmprestimoRepository
         }
         $where = ['l.arquivado_em IS NULL'];
         $params = [];
-        $codigo = self::codigoExemplar($q);
+        // Código com as letras BDP: busca exata. Só o número ("12") pesquisa normalmente, e o
+        // código BDP que contém o número entra no resultado (novo-emprestimo.php já abre o exato).
+        $codigo = self::codigoExemplar($q, false);
+        if (!$codigo && CodigoBdp::pareceCodigo($q)) {
+            // "BDP-0", "bdp-": parece código, mas não é válido. Não pesquisa como texto (acharia todos).
+            return ['disponiveis' => [], 'indisponiveis' => [], 'mais' => false];
+        }
         if ($codigo) {
             // Código do exemplar digitado: busca exata, nunca aproximada.
             $where[] = 'EXISTS (SELECT 1 FROM exemplares x WHERE x.livro_id = l.id AND x.codigo_individual = ?)';
@@ -342,12 +348,13 @@ final class EmprestimoRepository
     // ---------------------------------------------------------------
 
     /**
-     * Normaliza um código de exemplar digitado ("bdp-000012", " BDP000012 ", "BDP 000012") para
-     * BDP-000012. Retorna null quando o texto não é um código completo (ver CodigoBdp).
+     * Normaliza um código de exemplar digitado ("bdp-000012", " BDP000012 ", "12", "000012") para
+     * BDP-000012. Retorna null quando o texto não é um código (ver CodigoBdp). Com
+     * $aceitarSoNumero = false (pesquisas livres), só reconhece quando as letras BDP foram digitadas.
      */
-    public static function codigoExemplar(string $texto): ?string
+    public static function codigoExemplar(string $texto, bool $aceitarSoNumero = true): ?string
     {
-        return CodigoBdp::normalizar($texto);
+        return CodigoBdp::normalizar($texto, $aceitarSoNumero);
     }
 
     /** @return list<string> até 6 palavras da pesquisa */

@@ -17,9 +17,15 @@ $hoje = emprestimos_hoje();
 $q = mb_substr(admin_param($_GET, 'q'), 0, 100);
 $base = admin_url('devolucoes');
 $aviso = null;
+$devolverNumero = null;
 try {
     $codigo = EmprestimoRepository::codigoExemplar($q);
-    if (!$codigo && CodigoBdp::pareceCodigo($q)) {
+    if ($codigo && CodigoBdp::soNumero($q)) {
+        // Só o número ("12"): pode ser o código BDP-000012 ou uma matrícula. Não abre sozinho:
+        // mostra o empréstimo do exemplar com um botão e também a pesquisa normal.
+        $ex = emprestimos_repo()->exemplarPorCodigo($codigo);
+        $devolverNumero = $ex && $ex['emprestimo_aberto'] ? $ex : null;
+    } elseif (!$codigo && CodigoBdp::pareceCodigo($q)) {
         $aviso = CodigoBdp::mensagemInvalido($q);
     } elseif ($codigo && auth_pode('emprestimos.registrar')) {
         $ex = emprestimos_repo()->exemplarPorCodigo($codigo);
@@ -44,7 +50,7 @@ admin_page_start('devolucoes', 'Devoluções', 'Devoluções', 'Circulação do 
 <section class="adm-page-head">
     <div>
         <h1>Registrar devolução</h1>
-        <p>Digite o código BDP escrito na etiqueta do livro (ex.: BDP-000123) e pressione Enter: o sistema localiza o empréstimo ativo e abre a confirmação. Também é possível pesquisar pelo aluno ou pelo título.</p>
+        <p>Digite o código BDP escrito na etiqueta do livro (ex.: BDP-000123, ou só o número 123) e pressione Enter: o sistema localiza o empréstimo ativo e abre a confirmação. Também é possível pesquisar pelo aluno ou pelo título.</p>
     </div>
 </section>
 
@@ -55,11 +61,15 @@ admin_page_start('devolucoes', 'Devoluções', 'Devoluções', 'Circulação do 
         <label class="adm-field-search adm-toolbar__q">
             <?= icon('keyboard') ?>
             <span class="adm-visually-hidden">Código BDP do exemplar, aluno ou título</span>
-            <input type="search" name="q" value="<?= e($q) ?>" placeholder="Informe o código BDP (ex.: BDP-000123), aluno, matrícula ou título..." autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+            <input type="search" name="q" value="<?= e($q) ?>" placeholder="Informe o código BDP (ex.: BDP-000123 ou só 123), aluno, matrícula ou título..." autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
         </label>
         <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> <span>Pesquisar exemplar</span></button>
     </form>
     <?php if ($aviso): ?><?= admin_aviso('aviso', 'Nada para devolver com este código.', $aviso) ?><?php endif; ?>
+    <?php if ($devolverNumero && auth_pode('emprestimos.registrar')): ?>
+        <div class="adm-notice adm-notice--indigo" role="note"><?= icon('book-open-check') ?><div><strong>O exemplar <?= e($devolverNumero['codigo_individual']) ?> está emprestado.</strong>
+            <p><a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('devolver-emprestimo') . '?id=' . (int)$devolverNumero['emprestimo_aberto']) ?>"><?= icon('undo-2') ?> Registrar a devolução de <?= e($devolverNumero['codigo_individual']) ?></a></p></div></div>
+    <?php endif; ?>
     <?php if ($abertos !== null): ?>
         <h3 class="adm-subtitle"><?= icon('book-open-check') ?> Empréstimos em aberto encontrados</h3>
         <?= emprestimos_tabela($abertos['itens'], $hoje, ['sem_devolucao'], 'Nenhum empréstimo em aberto encontrado', 'Confira o código, o nome ou a matrícula.') ?>

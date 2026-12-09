@@ -145,14 +145,14 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeBaixar = auth_pode('exemplares.baixar');
 $tipos = ACERVO_MOVIMENTOS;
 
-admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261209ce']));
+admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/gestao.css?v=20261118', 'assets/css/acervo-gestao.css?v=20261209mv']));
 ?>
 
 <?= acervo_breadcrumb([['Administração', admin_url('dashboard')], ['Exemplares', admin_url('exemplares')], [$ex['codigo_individual']]]) ?>
 
 <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e(admin_url('detalhes-exemplar')) ?>" role="search">
     <label class="adm-field-search adm-toolbar__q"><?= icon('search') ?><span class="adm-visually-hidden">Abrir a ficha de outro exemplar pelo código BDP</span>
-        <input type="search" name="codigo" placeholder="Abrir outra ficha pelo código BDP (ex.: BDP-000123)" autocomplete="off" spellcheck="false"></label>
+        <input type="search" name="codigo" placeholder="Abrir outra ficha pelo código BDP (ex.: BDP-000123 ou só 123)" autocomplete="off" spellcheck="false"></label>
     <button class="adm-button adm-button--ghost adm-button--sm" type="submit"><?= icon('arrow-right') ?> Abrir ficha</button>
 </form>
 
@@ -202,7 +202,8 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemp
                 <div><dt>Situação</dt><dd><?= acervo_badge_situacao($ex['situacao']) ?><?= !empty($ex['arquivado_em']) ? ' <span class="ag-badge ag-badge--neutro">' . icon('archive') . ' Arquivado em ' . e(admin_data_hora($ex['arquivado_em'])) . '</span>' . ($ex['arquivado_motivo'] ? ' <small class="adm-table__muted">' . e($ex['arquivado_motivo']) . '</small>' : '') : '' ?></dd></div>
                 <div><dt>Carimbo</dt><dd><?= fisico_badge_carimbo($ex['carimbo_status']) ?><?= $ex['carimbado_em'] ? ' em ' . admin_data_hora($ex['carimbado_em']) : '' ?><?= $ex['carimbo_observacao'] ? ' · ' . e($ex['carimbo_observacao']) : '' ?></dd></div>
                 <div><dt>Estado de conservação</dt><dd><?= acervo_badge_conservacao($ex['estado_conservacao']) ?></dd></div>
-                <div><dt>Estante</dt><dd><?= $ex['localizacao_id'] ? e(fisico_local($ex)) . ($ex['local_codigo'] ? ' <span class="adm-mono">(' . e($ex['local_codigo']) . ')</span>' : '') : '<span class="adm-missing">Não informada (opcional)</span>' ?></dd></div>
+                <div><dt>Estante e prateleira</dt><dd><?= $ex['localizacao_id'] ? e(fisico_local($ex)) . ($ex['local_codigo'] ? ' <span class="adm-mono">(' . e($ex['local_codigo']) . ')</span>' : '') : '<span class="adm-missing">Ainda sem localização</span>' ?>
+                    <?php if ($podeGerenciar && !$baixado): ?><a class="adm-button adm-button--ghost adm-button--sm adm-mudar-local" href="<?= e(admin_url('detalhes-exemplar') . '?id=' . $id . '&acao=localizacao#acao-localizacao') ?>"><?= icon('map-pin') ?> <?= $ex['localizacao_id'] ? 'Mudar estante ou prateleira' : 'Definir estante e prateleira' ?></a><?php endif; ?></dd></div>
                 <div><dt>Localização antiga (planilha)</dt><dd><?= $planilha['localizacoes'] ? e($planilha['localizacoes']) . ' <small class="adm-table__muted">— histórica, não confirmada</small>' : '<span class="adm-missing">Não informada</span>' ?></dd></div>
                 <div><dt>Cadastrado em</dt><dd><?= admin_data_hora($ex['criado_em']) ?><?= $ex['cadastrado_por_nome'] ? ' por ' . e($ex['cadastrado_por_nome']) : '' ?></dd></div>
                 <div><dt>Entrada no acervo</dt><dd><?= !empty($vida['data_entrada']) ? e(date('d/m/Y', strtotime($vida['data_entrada']))) : e(date('d/m/Y', strtotime($ex['criado_em']))) . ' <small class="adm-table__muted">(data do cadastro)</small>' ?></dd></div>
@@ -300,11 +301,12 @@ admin_page_start('exemplares', $ex['codigo_individual'], 'Acervo', 'Obras, exemp
                     </details>
                 <?php endif; ?>
 
-                <details class="adm-acao"<?= admin_param($_GET, 'acao') === 'localizacao' ? ' open' : '' ?>>
-                    <summary><?= icon('map-pin') ?> Transferir de localização</summary>
+                <details class="adm-acao" id="acao-localizacao"<?= admin_param($_GET, 'acao') === 'localizacao' || !$ex['localizacao_id'] ? ' open' : '' ?>>
+                    <summary><?= icon('map-pin') ?> <?= $ex['localizacao_id'] ? 'Mudar estante ou prateleira' : 'Definir estante e prateleira' ?></summary>
                     <form method="post" data-loading-form>
                         <?= csrf_campo() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="acao" value="transferir">
-                        <fieldset class="adm-field"><legend class="adm-field__label">Nova localização (estante e prateleira)</legend><?= fisico_campo_local('localizacao_id', $ex['localizacao_id'] !== null ? (int)$ex['localizacao_id'] : null, 'Aguardando organização (área de triagem)', 'transferir-local') ?></fieldset>
+                        <p class="adm-field__hint">Agora: <strong><?= $ex['localizacao_id'] ? e(fisico_local($ex)) : 'sem localização' ?></strong>. Só este exemplar muda de lugar.</p>
+                        <fieldset class="adm-field"><legend class="adm-field__label"><?= $ex['localizacao_id'] ? 'Nova estante e prateleira' : 'Estante e prateleira onde o exemplar está' ?></legend><?= fisico_campo_local('localizacao_id', $ex['localizacao_id'] !== null ? (int)$ex['localizacao_id'] : null, 'Aguardando organização (área de triagem)', 'transferir-local') ?></fieldset>
                         <label class="adm-field"><span class="adm-field__label">Motivo <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="motivo" maxlength="300" placeholder="Ex.: reorganização da estante"></label>
                         
                         <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('check') ?> Salvar localização</button>

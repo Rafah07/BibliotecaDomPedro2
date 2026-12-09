@@ -44,7 +44,7 @@ $rxLocal = (string)$rx['localizacao_id'] !== '' ? (int)$rx['localizacao_id'] : n
         <div class="adm-field adm-codigo-bdp" data-codigo-bdp>
             <label class="adm-field__label" for="<?= $rxId ?>-codigo">Código BDP <span class="adm-required" aria-hidden="true">*</span></label>
             <div class="adm-codigo-bdp__linha">
-                <input class="adm-input adm-input--code" id="<?= $rxId ?>-codigo" name="codigo_bdp" maxlength="30" value="<?= e((string)$rx['codigo_bdp']) ?>" placeholder="BDP-000123"
+                <input class="adm-input adm-input--code" id="<?= $rxId ?>-codigo" name="codigo_bdp" maxlength="30" value="<?= e((string)$rx['codigo_bdp']) ?>" placeholder="BDP-000123 ou só 123"
                        autocapitalize="characters" spellcheck="false" autocomplete="off" aria-describedby="<?= $rxId ?>-codigo-dica <?= $rxId ?>-codigo-status" data-codigo-campo>
                 <button class="adm-button adm-button--ghost adm-codigo-bdp__gerar" type="submit" name="acao" value="gerar_codigo" formnovalidate data-atalho="gerar"
                         data-gerar-codigo="<?= e(admin_asset('api/inventario/gerar-codigo.php')) ?>" data-livro="<?= $rxLivroId ?>"><?= icon('sparkles') ?> Gerar código BDP</button>

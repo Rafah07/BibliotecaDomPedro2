@@ -211,7 +211,7 @@ return [
         'resultado' => ['A lista mostra só os registros que atendem à pesquisa e aos filtros, com o total encontrado.'],
         'problemas' => [
             ['A lista ficou vazia.', 'A combinação de pesquisa e filtros não tem resultado, ou há um filtro esquecido.', 'Clique em **Limpar filtros** e pesquise de novo com menos palavras. Confira a grafia.'],
-            ['Digitei um código BDP e apareceu "Código incompleto".', 'Faltam números: o código tem sempre seis dígitos.', 'Digite o código completo, como na etiqueta (por exemplo, `BDP-000045`). Veja [[tutorial:codigos-bdp|Códigos BDP]].'],
+            ['Digitei um código BDP e apareceu "Código inválido".', 'O número depois de BDP não serve (vazio, zero ou números demais).', 'Digite o número da etiqueta: `BDP-000045`, `bdp 45` ou só `45`. Veja [[tutorial:codigos-bdp|Códigos BDP]].'],
         ],
         'cuidados' => ['Pesquisar e filtrar não altera nenhum dado. Use à vontade.'],
         'relacionados' => ['pesquisar-livros', 'filtros-acervo', 'consultar-emprestimos'],

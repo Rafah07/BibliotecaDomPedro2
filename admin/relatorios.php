@@ -184,7 +184,7 @@ admin_page_start($secao === 'atividades' ? 'atividades' : 'relatorios', 'Relató
                     <?php foreach (RelatorioService::FILTRO_ORIGENS as $k => $r): ?><option value="<?= $k ?>"<?= $sel($f['origem'], $k) ?>><?= e($r) ?></option><?php endforeach; ?>
                 </select></label>
         <?php elseif ($secao === 'exemplares'): ?>
-            <label class="adm-field"><span class="adm-field__label">Código BDP</span><input class="adm-input adm-mono" type="search" name="codigo" value="<?= e($f['codigo']) ?>" placeholder="BDP-000123" autocomplete="off"></label>
+            <label class="adm-field"><span class="adm-field__label">Código BDP</span><input class="adm-input adm-mono" type="search" name="codigo" value="<?= e($f['codigo']) ?>" placeholder="BDP-000123 ou só 123" autocomplete="off"></label>
             <label class="adm-field"><span class="adm-field__label">Título ou autor</span><input class="adm-input" type="search" name="q" value="<?= e($f['q']) ?>" autocomplete="off"></label>
             <label class="adm-field"><span class="adm-field__label">Situação</span>
                 <select class="adm-select" name="situacao"><option value="">Todas</option><option value="no_acervo"<?= $sel($f['situacao'], 'no_acervo') ?>>No acervo (sem baixados e extraviados)</option>

@@ -200,7 +200,7 @@ return [
         ],
         'exemplo' => 'Ao digitar `BDP-000034`, a bibliotecária vê: entrada em 10/03/2027 (doação), carimbado, Estante B · Prateleira 3, 4 empréstimos.',
         'resultado' => ['Toda a história do exemplar numa única página.'],
-        'problemas' => [['“Exemplar não encontrado”.', 'O código foi digitado incompleto.', 'Digite os 6 números (ex.: BDP-000034).']],
+        'problemas' => [['“Exemplar não encontrado”.', 'O número foi digitado errado.', 'Confira o número da etiqueta (ex.: BDP-000034 ou só 34).']],
         'cuidados' => ['Os dados de alunos só aparecem para quem tem permissão de ver empréstimos.'],
         'relacionados' => ['codigos-bdp', 'pendencias-exemplar'],
         'confere' => ['detalhes-exemplar.php' => ['Ficha do exemplar', 'Abrir ficha', 'Entrada no acervo', 'Origem da aquisição', 'Histórico de localizações']],

@@ -28,8 +28,16 @@ const NOVIDADES = [
         'permissoes' => ['exemplares.gerenciar'],
         'ancora' => 'campo-conferir-codigo',
     ],
-    'lembretes-alunos' => [
+    'codigo-so-numero' => [
         'numero' => 3,
+        'titulo' => 'Novidade: código BDP só com o número e mudar de estante mais fácil',
+        'texto' => 'Agora, em todo lugar que pede o código BDP, dá para digitar <strong>só o número</strong>: <strong>12</strong> ou <strong>000012</strong> já é reconhecido como <strong>BDP-000012</strong>. Na página de um exemplar tem o botão <strong>Mudar estante ou prateleira</strong> (ou <strong>Definir estante e prateleira</strong>, se ele ainda não tem lugar). E na lista de <strong>Exemplares</strong> você pode marcar vários e clicar em <strong>Mudar estante/prateleira</strong> para mover todos de uma vez.',
+        'balao' => 'É aqui: na pesquisa dos exemplares, digite só o número do código (ex.: <strong>12</strong>). Para mover vários, marque as caixinhas da lista e clique em <strong>Mudar estante/prateleira</strong>. Para um só, abra o exemplar e use <strong>Mudar estante ou prateleira</strong>.',
+        'permissoes' => ['exemplares.gerenciar'],
+        'ancora' => 'campo-exemplares-pesquisa',
+    ],
+    'lembretes-alunos' => [
+        'numero' => 4,
         'titulo' => 'Novidade: lembretes da lista de alunos e da revisão do ano',
         'texto' => 'A lista de alunos precisa ser <strong>atualizada todo mês</strong>. Agora, a partir do <strong>primeiro dia útil de cada mês</strong>, aparece um aviso lembrando de importar de novo a planilha da secretaria (ele some quando você clica em <strong>Ok, já atualizei</strong> ou quando a planilha é importada). E, no <strong>primeiro acesso de cada ano</strong>, aparece uma <strong>lista de revisão da biblioteca</strong>: informações, regras, alunos e o que mais conferir. Os lembretes começam em janeiro de 2027. As páginas <strong>Alunos</strong> e <strong>Importar Alunos</strong> também ganharam um passo a passo.',
         'balao' => 'É aqui: este quadro lembra que a lista de alunos deve ser importada de novo <strong>todo mês</strong>. Clique em <strong>Como fazer, passo a passo</strong> para ver o mini tutorial.',
@@ -105,6 +113,9 @@ function novidade_url_mostrar(string $chave): string
     }
     if ($chave === 'conferir-exemplares') {
         return admin_url('conferir-exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
+    }
+    if ($chave === 'codigo-so-numero') {
+        return admin_url('exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
     }
     if ($chave === 'lembretes-alunos') {
         return admin_url('importar-alunos') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];

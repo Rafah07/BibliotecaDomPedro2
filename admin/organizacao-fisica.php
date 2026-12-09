@@ -119,7 +119,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 break;
             case 'mover_exemplar':
                 $painelErro = 'mover';
-                $r = operacoes_servico()->realizar('mover', 'Exemplar ' . admin_param($_POST, 'codigo') . ' movido na Organização Física', $uid,
+                $r = operacoes_servico()->realizar('mover', 'Exemplar ' . (Biblioteca\Support\CodigoBdp::normalizar(admin_param($_POST, 'codigo')) ?? admin_param($_POST, 'codigo')) . ' movido na Organização Física', $uid,
                     fn () => $org->moverExemplar(admin_param($_POST, 'codigo'), (int)admin_param($_POST, 'destino_id'), $uid, admin_param($_POST, 'motivo')))['resultado'];
                 $destino = organizacao_repo()->prateleira($r['para']);
                 admin_flash('sucesso', 'Exemplar ' . $r['codigo'] . ' movido.', 'Nova localização: ' . ($destino ? fisico_rotulo_estante($destino + ['nome' => $destino['estante_nome']], false) . ' · ' . fisico_rotulo_prateleira($destino) : '') . '. O histórico do exemplar registrou a localização anterior e a nova.');
@@ -677,7 +677,7 @@ admin_page_start('organizacao-fisica', 'Organização Física', 'Organização F
                 <a class="adm-modal__close" href="<?= e($aqui) ?>" data-painel-fechar aria-label="Fechar"><?= icon('x') ?></a></header>
             <div class="adm-modal__body">
                 <?= csrf_campo() ?><input type="hidden" name="acao" value="mover_exemplar"><input type="hidden" name="voltar" value="<?= e($aqui) ?>">
-                <label class="adm-field"><span class="adm-field__label">Código BDP do exemplar *</span><input class="adm-input adm-input--code" name="codigo" maxlength="30" required value="<?= e((string)$v['codigo']) ?>" placeholder="BDP-000123" autocapitalize="characters" spellcheck="false" autocomplete="off" data-campo-codigo></label>
+                <label class="adm-field"><span class="adm-field__label">Código BDP do exemplar *</span><input class="adm-input adm-input--code" name="codigo" maxlength="30" required value="<?= e((string)$v['codigo']) ?>" placeholder="BDP-000123 ou só 123" autocapitalize="characters" spellcheck="false" autocomplete="off" data-campo-codigo></label>
                 <fieldset class="adm-fieldset"><legend class="adm-field__label">Nova localização *</legend>
                     <?= fisico_campo_local('destino_id', (int)$v['destino_id'] ?: null, 'Escolha a prateleira', 'mover-destino', $opcoesLocal) ?></fieldset>
                 <label class="adm-field"><span class="adm-field__label">Motivo <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="motivo" maxlength="300" value="<?= e((string)($v['motivo'] ?? '')) ?>" placeholder="Ex.: reorganização da estante B"></label>
