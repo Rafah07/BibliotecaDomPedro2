@@ -29,6 +29,7 @@ const RELATORIOS_PERMISSAO_SECAO = [
     'acervo' => 'relatorios.ver',
     'exemplares' => 'relatorios.ver',
     'emprestimos' => 'relatorios.ver',
+    'leitura' => 'relatorios.ver',
     'atrasos' => 'relatorios.ver',
     'alunos' => 'relatorios.alunos',
     'inventarios' => 'relatorios.ver',
@@ -37,7 +38,7 @@ const RELATORIOS_PERMISSAO_SECAO = [
 ];
 
 /** Período padrão de cada seção. */
-const RELATORIOS_PERIODO_PADRAO = ['acervo' => 'todo', 'emprestimos' => 'ano', 'atrasos' => 'ano', 'atividades' => '30'];
+const RELATORIOS_PERIODO_PADRAO = ['acervo' => 'todo', 'emprestimos' => 'ano', 'leitura' => 'ano', 'atrasos' => 'ano', 'atividades' => '30'];
 
 const RELATORIOS_FORMATOS = ['csv' => 'CSV', 'xlsx' => 'Excel (XLSX)', 'pdf' => 'PDF'];
 
@@ -135,6 +136,10 @@ function relatorios_filtros(string $secao, array $g): array
             'livro' => $id('livro') ?: '', 'titulo' => $txt('titulo'),
             'categoria' => $id('categoria') ?: '',
             // Turma só para quem pode ver dados de alunos (e só turmas que existem).
+            'turma' => auth_pode('relatorios.alunos') && in_array(admin_param($g, 'turma'), relatorios_repo()->turmas(), true) ? admin_param($g, 'turma') : '',
+        ],
+        'leitura' => [
+            'categoria' => $id('categoria') ?: '',
             'turma' => auth_pode('relatorios.alunos') && in_array(admin_param($g, 'turma'), relatorios_repo()->turmas(), true) ? admin_param($g, 'turma') : '',
         ],
         'atrasos' => ['faixa' => $lista('faixa', array_keys(RelatorioService::FAIXAS_ATRASO))],

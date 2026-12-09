@@ -72,7 +72,7 @@ try {
     $opcoes = match ($secao) {
         'acervo' => ['categorias' => $repo->categorias(), 'anos' => $repo->anosPublicacao()],
         'exemplares' => ['localizacoes' => $repo->localizacoes()],
-        'emprestimos' => ['categorias' => $repo->categorias(), 'turmas' => auth_pode('relatorios.alunos') ? $repo->turmas() : []],
+        'emprestimos', 'leitura' => ['categorias' => $repo->categorias(), 'turmas' => auth_pode('relatorios.alunos') ? $repo->turmas() : []],
         'alunos' => ['turmas' => $repo->turmas()],
         'inventarios' => ['inventarios' => $repo->inventarios('', 0, 100), 'padrao' => $repo->inventarioPadrao()],
         'atividades' => ['responsaveis' => $repo->responsaveisAtividades()],
@@ -96,6 +96,7 @@ $notas = [
     'acervo' => 'Obras são os títulos e edições cadastrados; não são exemplares. A disponibilidade usa só os exemplares cadastrados (a quantidade das planilhas antigas não é usada). Obra não conferida funciona normalmente.  O filtro de período usa a data de cadastro no sistema, que não é a data de aquisição do livro.',
     'exemplares' => 'Somente exemplares realmente cadastrados (com código BDP). Registros bibliográficos e quantidades das planilhas não entram nestas contas. Números da situação atual.',
     'emprestimos' => 'Cada empréstimo conta uma vez, mesmo que tenha sido renovado. Empréstimos do período são contados pela data de retirada; devoluções, pela data da devolução; renovações, pela data da renovação. "Ativos" e "atrasados" mostram a situação de agora (como no dashboard). Datas no fuso da escola (' . str_replace('_', ' ', relatorios_regras()->fuso) . ').',
+    'leitura' => 'Rankings pela data de retirada: cada empréstimo conta uma vez, mesmo renovado. Um livro com vários autores conta para cada um deles. Empate entre alunos: quem leu mais livros diferentes vem antes. No site público, os rankings só aparecem quando há empréstimos suficientes e podem ser desligados em Site público; lá o aluno aparece só como primeiro nome, inicial e turma.',
     'atrasos' => 'Atraso = empréstimo em aberto com a devolução prevista antes de hoje (' . RelatorioService::data($ctx['hoje']) . '). O sistema não calcula multas. O período vale para o histórico de devoluções feitas após o prazo.',
     'alunos' => 'Números agregados por turma e turno. Listas com nomes só aparecem para perfis autorizados e não formam rankings. Alunos não têm conta de acesso ao sistema.',
     'inventarios' => 'Progresso = exemplares previstos já conferidos ÷ exemplares previstos no início da conferência. Exemplar não conferido não é considerado extraviado: o extravio só existe por decisão registrada no inventário.',
@@ -219,6 +220,17 @@ admin_page_start($secao === 'atividades' ? 'atividades' : 'relatorios', 'Relató
                         <?php foreach ($opcoes['turmas'] as $t): ?><option value="<?= e($t) ?>"<?= $sel($f['turma'], $t) ?>><?= e($t) ?></option><?php endforeach; ?>
                     </select></label>
             <?php endif; ?>
+        <?php elseif ($secao === 'leitura'): ?>
+            <label class="adm-field"><span class="adm-field__label">Categoria</span>
+                <select class="adm-select" name="categoria"><option value="">Todas</option>
+                    <?php foreach ($opcoes['categorias'] as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $sel($f['categoria'], $c['id']) ?>><?= e($c['nome']) ?></option><?php endforeach; ?>
+                </select></label>
+            <?php if ($opcoes['turmas']): ?>
+                <label class="adm-field"><span class="adm-field__label">Turma</span>
+                    <select class="adm-select" name="turma"><option value="">Todas</option>
+                        <?php foreach ($opcoes['turmas'] as $t): ?><option value="<?= e($t) ?>"<?= $sel($f['turma'], $t) ?>><?= e($t) ?></option><?php endforeach; ?>
+                    </select></label>
+            <?php endif; ?>
         <?php elseif ($secao === 'atrasos'): ?>
             <label class="adm-field"><span class="adm-field__label">Faixa de atraso</span>
                 <select class="adm-select" name="faixa"><option value="">Todas</option>
@@ -293,7 +305,11 @@ admin_page_start($secao === 'atividades' ? 'atividades' : 'relatorios', 'Relató
 <?php if ($secao === 'alunos' && !relatorios_pode_ver_pessoais()): ?>
     <?= admin_aviso('aviso', 'Listas nominais ocultas', 'Seu perfil vê somente números agregados de alunos. Nomes, matrículas e históricos individuais ficam disponíveis apenas para perfis autorizados.') ?>
 <?php endif; ?>
-<?php if (in_array($secao, ['emprestimos', 'atrasos'], true) && !$ctx['pessoais']): ?>
+<?php if ($secao === 'leitura'): ?>
+    <?= novidade_balao_html('mais-lidos') ?>
+    <p class="rel-privacidade<?= ($_GET['novidade'] ?? '') === 'mais-lidos' ? ' adm-novidade-destaque' : '' ?>" id="rankings-leitura"><?= icon('globe') ?> O que aparece no site público (livros, autores e alunos abreviados) e a chave para tirar os rankings do site ficam em <a class="adm-link" href="<?= e(admin_url('site-publico')) ?>#mais-lidos">Site público</a>.</p>
+<?php endif; ?>
+<?php if (in_array($secao, ['emprestimos', 'leitura', 'atrasos'], true) && !$ctx['pessoais']): ?>
     <p class="rel-privacidade"><?= icon('shield-check') ?> As tabelas abaixo não mostram dados de alunos para o seu perfil.</p>
 <?php endif; ?>
 <?php if ($secao === 'inventarios'): ?>

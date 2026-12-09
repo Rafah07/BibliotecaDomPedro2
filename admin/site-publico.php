@@ -7,7 +7,9 @@
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/acervo-fisico.php';
 
+use Biblioteca\Repositories\CatalogoRepository;
 use Biblioteca\Repositories\SiteConfiguracaoRepository;
+use Biblioteca\Services\CatalogoService;
 use Biblioteca\Services\SiteConteudo;
 use Biblioteca\Support\RegrasCirculacao;
 
@@ -48,6 +50,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $regras = RegrasCirculacao::doAmbiente('config_valor');
+// Situação dos rankings "Mais lidos" (últimos 12 meses), para explicar se já aparecem no site.
+try {
+    $rankings = (new CatalogoService(new CatalogoRepository(db())))->situacaoMaisLidos('12m');
+} catch (Throwable $e) {
+    $rankings = null;
+}
 $grupos = [];
 foreach (SiteConteudo::CAMPOS as $chave => $campo) {
     $grupos[$campo['grupo']][$chave] = $campo;
@@ -83,8 +91,15 @@ admin_page_start('site-publico', 'Site público', 'Site público', 'Textos insti
 <form method="post" action="<?= e($base) ?>" data-loading-form>
     <?= csrf_campo() ?>
     <?php foreach ($grupos as $grupo => $campos): ?>
-        <section class="adm-card adm-panel adm-form-section">
+        <section class="adm-card adm-panel adm-form-section"<?= $grupo === 'Mais lidos (rankings)' ? ' id="mais-lidos"' : '' ?>>
             <h2 class="adm-panel__title"><?= e($grupo) ?></h2>
+            <?php if ($grupo === 'Mais lidos (rankings)' && $rankings): ?>
+                <p class="adm-field__hint"><?= icon($rankings['suficiente'] ? 'circle-check' : 'hourglass') ?>
+                    <?= $rankings['suficiente']
+                        ? 'Já há empréstimos suficientes: com a chave desmarcada, os rankings aparecem no site (menu "Mais lidos" e destaques na página inicial).'
+                        : 'Ainda não aparecem no site: ' . (int)$rankings['emprestimos'] . ' de ' . (int)$rankings['minimo'] . ' empréstimos necessários nos últimos 12 meses (e pelo menos ' . CatalogoService::MAIS_LIDOS_MINIMO_LIVROS . ' livros diferentes). Eles surgem sozinhos quando chegar lá.' ?>
+                    <a class="adm-link" href="<?= e(admin_url('relatorios') . '?secao=leitura') ?>">Ver o relatório completo no painel</a>.</p>
+            <?php endif; ?>
             <div class="adm-form-grid">
                 <?php foreach ($campos as $chave => $campo): ?>
                     <?php $valor = (string)($valores[$chave] ?? ''); $erro = $erros[$chave] ?? null; ?>
@@ -92,7 +107,7 @@ admin_page_start('site-publico', 'Site público', 'Site público', 'Textos insti
                         <div class="adm-field adm-field--full">
                             <label class="adm-check-confirm"><input type="checkbox" name="<?= e($chave) ?>" value="1"<?= $valor === '1' ? ' checked' : '' ?>> <span><?= e($campo['rotulo']) ?></span></label>
                             <span class="adm-field__hint"><?= e($campo['ajuda']) ?>
-                                <?= $regras->prazoProvisorio ? ' Hoje o prazo NÃO está configurado (o sistema usa 14 dias provisórios), então nada será exibido.' : ' Prazo configurado hoje: ' . (int)$regras->prazoDias . ' dias.' ?></span>
+                                <?php if ($chave === 'mostrar_prazo'): ?><?= $regras->prazoProvisorio ? ' Hoje o prazo NÃO está configurado (o sistema usa 14 dias provisórios), então nada será exibido.' : ' Prazo configurado hoje: ' . (int)$regras->prazoDias . ' dias.' ?><?php endif; ?></span>
                         </div>
                     <?php else: ?>
                         <label class="adm-field adm-field--full">

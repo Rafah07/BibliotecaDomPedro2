@@ -11,6 +11,10 @@ $navItems = [
     ['id' => 'generos', 'label' => 'Categorias', 'icon' => 'tags', 'href' => 'biblioteca_php/generos.php'],
     ['id' => 'autores', 'label' => 'Autores', 'icon' => 'feather', 'href' => 'biblioteca_php/autores.php'],
 ];
+// "Mais lidos" só entra no menu quando os rankings estão ligados e já há empréstimos suficientes.
+if (function_exists('site_mais_lidos') && site_mais_lidos() !== null) {
+    $navItems[] = ['id' => 'mais-lidos', 'label' => 'Mais lidos', 'icon' => 'trophy', 'href' => 'biblioteca_php/mais-lidos.php'];
+}
 $footerItems = [
     ['id' => 'sobre', 'label' => 'Sobre a biblioteca', 'icon' => 'info', 'href' => 'biblioteca_php/sobre.php'],
     ['id' => 'regras', 'label' => 'Regras e funcionamento', 'icon' => 'file-text', 'href' => 'biblioteca_php/regras.php'],

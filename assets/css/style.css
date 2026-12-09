@@ -1377,6 +1377,23 @@ a.page-link:hover { border-color: var(--azul-medio); color: var(--azul); backgro
     body { background: #fff; }
 }
 
+/* Mais lidos (rankings) ------------------------------------------------------------------------ */
+.book-card { position: relative; }
+.book-rank { position: absolute; top: 10px; left: 10px; z-index: 2; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--dourado); color: var(--azul-escuro); font-weight: 800; font-size: 15px; box-shadow: var(--sombra-sm); }
+.book-popular { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--dourado-texto); }
+.book-popular svg { width: 15px; height: 15px; flex-shrink: 0; }
+.rank-periodos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.rank-periodos a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--branco); color: var(--texto); font-weight: 600; font-size: 14px; text-decoration: none; }
+.rank-periodos a[aria-current="page"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+.rank-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rank-item { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px; border-radius: var(--raio-lg); background: var(--branco); border: 1px solid var(--borda); }
+.rank-pos { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--azul-suave); color: var(--azul); font-weight: 800; }
+.rank-item--top .rank-pos { background: var(--dourado); color: var(--azul-escuro); }
+.rank-copy { min-width: 0; }
+.rank-copy strong { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.rank-copy span { font-size: 13px; color: var(--texto-suave); }
+.rank-nota { margin-top: 10px; font-size: 13px; color: var(--texto-fraco); }
+
 /* Modo escuro: botão de alternar (as cores escuras ficam no bloco gerado no fim do arquivo) -------- */
 @media screen { html[data-tema="escuro"] { color-scheme: dark; } }
 html.tema-trocando, html.tema-trocando *, html.tema-trocando *::before, html.tema-trocando *::after { transition: none !important; }
@@ -1651,6 +1668,15 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
         :where(html[data-tema="escuro"]) .stats-strip > div { border-color: currentcolor; box-shadow: none; background-color: transparent; background-image: none; }
         :where(html[data-tema="escuro"]) .stats-strip > div + div { border-top-color: #313c4c; }
     }
+    :where(html[data-tema="escuro"]) .book-rank { background-color: #d6ae62; background-image: none; color: #0a2749; box-shadow: 0 1px 2px rgba(10, 39, 73, .06), 0 1px 3px rgba(10, 39, 73, .05); }
+    :where(html[data-tema="escuro"]) .book-popular { color: #e9ce9c; }
+    :where(html[data-tema="escuro"]) .rank-periodos a { border-color: #3e4a5c; background-color: #1e2631; background-image: none; color: #c5d2e9; }
+    :where(html[data-tema="escuro"]) .rank-periodos a[aria-current="page"] { background-color: #123d73; background-image: none; border-color: #123d73; color: #fff; }
+    :where(html[data-tema="escuro"]) .rank-item { background-color: #1e2631; background-image: none; border-color: #313c4c; }
+    :where(html[data-tema="escuro"]) .rank-pos { background-color: #182233; background-image: none; color: #a1c4f0; }
+    :where(html[data-tema="escuro"]) .rank-item--top .rank-pos { background-color: #d6ae62; background-image: none; color: #0a2749; }
+    :where(html[data-tema="escuro"]) .rank-copy span { color: #abb5c5; }
+    :where(html[data-tema="escuro"]) .rank-nota { color: #9fa7b5; }
     :where(html[data-tema="escuro"]) .topbar-tema, :where(html[data-tema="escuro"]) .tema-botao--canto { border-color: #313c4c; background-color: #1e2631; background-image: none; color: #a1c4f0; }
     :where(html[data-tema="escuro"]) .topbar-tema:hover, :where(html[data-tema="escuro"]) .tema-botao--canto:hover { background-color: #182233; background-image: none; }
     :where(html[data-tema="escuro"]) .topbar-tema:focus-visible, :where(html[data-tema="escuro"]) .tema-botao--canto:focus-visible { outline-color: currentcolor; box-shadow: 0 0 0 3px #232a34, 0 0 0 5px #1d5296; }

@@ -44,6 +44,14 @@ const NOVIDADES = [
         'permissoes' => ['alunos.importar'],
         'ancora' => 'aviso-alunos-todo-mes',
     ],
+    'mais-lidos' => [
+        'numero' => 5,
+        'titulo' => 'Novidade: rankings de leitura (Mais lidos)',
+        'texto' => 'Em <strong>Relatórios › Mais lidos (rankings)</strong> agora tem os <strong>livros mais emprestados</strong>, os <strong>autores mais lidos</strong>, as <strong>turmas</strong> e os <strong>alunos que mais leram</strong>, com exportação em PDF, CSV e Excel. No <strong>site público</strong>, uma página <strong>Mais lidos</strong> e destaques na página inicial aparecem <strong>sozinhos</strong> quando houver empréstimos suficientes, para incentivar a leitura. Lá o aluno aparece só como <strong>primeiro nome, inicial e turma</strong> (ex.: Ana S. · 2ºB). Para tirar os rankings do site, use <strong>Site público › Mais lidos (rankings)</strong>.',
+        'balao' => 'É aqui: esta aba mostra os rankings de leitura do período escolhido. Para tirar os rankings do site (todos ou só o de alunos), vá em <strong>Site público › Mais lidos (rankings)</strong>.',
+        'permissoes' => ['relatorios.ver'],
+        'ancora' => 'rankings-leitura',
+    ],
 ];
 
 /** A primeira novidade que a pessoa logada ainda não confirmou com "Ok, entendi" (ou null). */
@@ -119,6 +127,9 @@ function novidade_url_mostrar(string $chave): string
     }
     if ($chave === 'lembretes-alunos') {
         return admin_url('importar-alunos') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
+    }
+    if ($chave === 'mais-lidos') {
+        return admin_url('relatorios') . '?secao=leitura&novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
     }
     return admin_url('acervo');
 }

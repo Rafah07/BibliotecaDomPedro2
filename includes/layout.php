@@ -175,15 +175,20 @@ function availability_badge(array $disponibilidade): string
     return '<span class="availability availability--' . e($disponibilidade['tom']) . '"' . (!empty($disponibilidade['mensagem']) ? ' title="' . e($disponibilidade['mensagem']) . '"' : '') . '>' . icon($icone) . ' <span>' . e($texto) . '</span></span>';
 }
 
-/** Cartão de livro usado na página inicial, no catálogo e nos relacionados. */
+/**
+ * Cartão de livro usado na página inicial, no catálogo e nos relacionados.
+ * Opcionais: 'posicao' (lugar no ranking) e 'vezes' (empréstimos), usados em Mais lidos.
+ */
 function book_card(array $livro): string
 {
     $meta = array_filter([$livro['editora'] ?? '', $livro['ano'] ? (string)$livro['ano'] : '']);
     ob_start();
     ?>
     <article class="book-card catalog-book">
+        <?php if (isset($livro['posicao'])): ?><span class="book-rank" aria-hidden="true"><?= (int)$livro['posicao'] ?>º</span><?php endif; ?>
         <a class="book-card-link" href="<?= e(livro_url($livro['id'])) ?>" tabindex="-1" aria-hidden="true"><?= book_cover($livro) ?></a>
         <div class="book-card-body">
+            <?php if (isset($livro['vezes'])): ?><p class="book-popular"><?= icon('trophy') ?><span><?= isset($livro['posicao']) ? '<span class="visually-hidden">' . (int)$livro['posicao'] . 'º lugar: </span>' : '' ?><?= (int)$livro['vezes'] === 1 ? '1 empréstimo' : (int)$livro['vezes'] . ' empréstimos' ?></span></p><?php endif; ?>
             <?php if ($livro['categoria'] !== ''): ?><span class="book-tag"><?= e($livro['categoria']) ?></span><?php endif; ?>
             <h3 class="book-title"><a href="<?= e(livro_url($livro['id'])) ?>" title="<?= e($livro['titulo']) ?>"><?= e($livro['titulo']) ?></a></h3>
             <p class="book-author" title="<?= e($livro['autor']) ?>"><?= $livro['autor'] !== '' ? e($livro['autor']) : 'Autor não informado' ?></p>

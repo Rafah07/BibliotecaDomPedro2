@@ -23,7 +23,9 @@ use InvalidArgumentException;
  *
  * Privacidade: e-mail e telefone de alunos nunca aparecem. Nome, matrícula e turma só entram
  * nas tabelas marcadas como pessoais (ou nas colunas pessoais) e só quando $ctx['pessoais'].
- * Não existe nenhum ranking de alunos.
+ * O ranking de alunos que mais leram (seção "Mais lidos") é uma tabela pessoal: só aparece para
+ * perfis autorizados. No site público, ele sai abreviado (primeiro nome, inicial e turma) e pode
+ * ser desligado em Site público.
  */
 final class RelatorioService
 {
@@ -31,7 +33,8 @@ final class RelatorioService
         'visao' => ['titulo' => 'Visão geral', 'icone' => 'chart-column', 'descricao' => 'Resumo do acervo, da circulação e da classificação.'],
         'acervo' => ['titulo' => 'Acervo (obras)', 'icone' => 'library-big', 'descricao' => 'Obras conferidas e não conferidas, não localizadas, ocultas, sem exemplar, disponibilidade e cadastros por período.'],
         'exemplares' => ['titulo' => 'Exemplares', 'icone' => 'book-copy', 'descricao' => 'Livros físicos com código BDP: situação, carimbo, conservação e estante.'],
-        'emprestimos' => ['titulo' => 'Empréstimos e devoluções', 'icone' => 'book-open-check', 'descricao' => 'Circulação por período, livros e categorias mais emprestados.'],
+        'emprestimos' => ['titulo' => 'Empréstimos e devoluções', 'icone' => 'book-open-check', 'descricao' => 'Circulação por período, devoluções, renovações e categorias mais emprestadas.'],
+        'leitura' => ['titulo' => 'Mais lidos (rankings)', 'icone' => 'list-ordered', 'descricao' => 'Livros mais emprestados, autores mais lidos, turmas e alunos que mais leram.'],
         'atrasos' => ['titulo' => 'Atrasos', 'icone' => 'clock-alert', 'descricao' => 'Empréstimos vencidos, faixas de atraso e devoluções após o prazo.'],
         'alunos' => ['titulo' => 'Alunos', 'icone' => 'graduation-cap', 'descricao' => 'Números agregados por turma e turno; listas nominais só com permissão.'],
         'cdd' => ['titulo' => 'Classificação CDD', 'icone' => 'list-tree', 'descricao' => 'Classificações aprovadas, pendentes e distribuição pelas classes principais.'],
@@ -39,7 +42,7 @@ final class RelatorioService
     ];
 
     /** Seções em que o filtro de período se aplica (as demais mostram a situação atual). */
-    public const SECOES_COM_PERIODO = ['acervo', 'emprestimos', 'atrasos', 'atividades'];
+    public const SECOES_COM_PERIODO = ['acervo', 'emprestimos', 'leitura', 'atrasos', 'atividades'];
 
     public const CLASSES_CDD = [
         '0' => 'Computação, informação e obras gerais', '1' => 'Filosofia e psicologia', '2' => 'Religião', '3' => 'Ciências sociais',
@@ -127,9 +130,16 @@ final class RelatorioService
                 'devolucao' => 'Devolvido em', 'situacao' => 'Situação', 'renovacoes' => 'Renovações', 'dias_atraso' => 'Dias de atraso', 'codigo' => 'Exemplar', 'titulo' => 'Título'],
                 'colunas_pessoais' => ['aluno' => 'Aluno', 'matricula' => 'Matrícula', 'turma' => 'Turma'],
                 'tipos' => ['id' => 'numero', 'renovacoes' => 'numero', 'dias_atraso' => 'numero', 'codigo' => 'codigo', 'matricula' => 'codigo']],
-            'mais_emprestados' => ['secao' => 'emprestimos', 'titulo' => 'Livros mais emprestados no período', 'colunas' => ['rotulo' => 'Título', 'autores' => 'Autor(es)', 'valor' => 'Empréstimos', 'exemplares' => 'Exemplares diferentes'],
-                'tipos' => ['valor' => 'numero', 'exemplares' => 'numero']],
             'emprestimos_categorias' => ['secao' => 'emprestimos', 'titulo' => 'Empréstimos do período por categoria', 'colunas' => ['rotulo' => 'Categoria', 'valor' => 'Empréstimos'], 'tipos' => ['valor' => 'numero']],
+            'mais_emprestados' => ['secao' => 'leitura', 'titulo' => 'Livros mais emprestados no período', 'colunas' => ['posicao' => 'Posição', 'rotulo' => 'Título', 'autores' => 'Autor(es)', 'valor' => 'Empréstimos', 'exemplares' => 'Exemplares diferentes'],
+                'tipos' => ['posicao' => 'numero', 'valor' => 'numero', 'exemplares' => 'numero']],
+            'autores_mais_lidos' => ['secao' => 'leitura', 'titulo' => 'Autores mais lidos no período', 'colunas' => ['posicao' => 'Posição', 'rotulo' => 'Autor', 'valor' => 'Empréstimos', 'obras' => 'Obras diferentes', 'leitores' => 'Leitores diferentes'],
+                'tipos' => ['posicao' => 'numero', 'valor' => 'numero', 'obras' => 'numero', 'leitores' => 'numero']],
+            'turmas_leitoras' => ['secao' => 'leitura', 'titulo' => 'Turmas que mais leram no período', 'colunas' => ['posicao' => 'Posição', 'rotulo' => 'Turma', 'valor' => 'Empréstimos', 'leitores' => 'Leitores diferentes', 'livros' => 'Livros diferentes'],
+                'tipos' => ['posicao' => 'numero', 'valor' => 'numero', 'leitores' => 'numero', 'livros' => 'numero']],
+            'alunos_leitores' => ['secao' => 'leitura', 'titulo' => 'Alunos que mais leram no período', 'pessoal' => true, 'colunas' => ['posicao' => 'Posição', 'aluno' => 'Aluno', 'matricula' => 'Matrícula', 'turma' => 'Turma',
+                'valor' => 'Empréstimos', 'livros' => 'Livros diferentes', 'no_site' => 'Como aparece no site'],
+                'tipos' => ['posicao' => 'numero', 'matricula' => 'codigo', 'valor' => 'numero', 'livros' => 'numero']],
             'circulacao' => ['secao' => 'emprestimos', 'titulo' => 'Evolução da circulação', 'colunas' => ['rotulo' => 'Período', 'emprestimos' => 'Empréstimos (retiradas)', 'devolucoes' => 'Devoluções'],
                 'tipos' => ['emprestimos' => 'numero', 'devolucoes' => 'numero']],
 
@@ -206,6 +216,9 @@ final class RelatorioService
             'emprestimos' => $this->repo->contarEmprestimos($p, $ctx['hoje'], $f),
             'mais_emprestados' => $this->repo->contarLivrosEmprestados($p, $ctx['hoje'], $f),
             'emprestimos_categorias' => count($this->repo->emprestimosPorCategoria($p, $ctx['hoje'], $f)),
+            'autores_mais_lidos' => $this->repo->contarAutoresLidos($p, $ctx['hoje'], $f),
+            'turmas_leitoras' => count($this->repo->turmasQueMaisLeram($p, $ctx['hoje'], $f)),
+            'alunos_leitores' => empty($ctx['pessoais']) ? 0 : $this->repo->contarLeitores($p, $ctx['hoje'], $f),
             'circulacao' => count($this->serieCirculacao($ctx)),
             'atrasos' => $this->repo->contarAtrasados($ctx['hoje'], (string)($f['faixa'] ?? '')),
             'faixas_atraso' => 3,
@@ -254,8 +267,15 @@ final class RelatorioService
                 '_emprestimo_id' => (int)$m['id'], '_livro_id' => (int)$m['livro_id'], '_exemplar_id' => (int)$m['exemplar_id'],
             ] + ($pessoais ? ['aluno' => $m['aluno_nome'], 'matricula' => $m['matricula'], 'turma' => self::ni($m['turma']), '_aluno_id' => (int)$m['aluno_id']] : []),
                 $this->repo->emprestimos($p, $hoje, $f, $offset, $limite, $pessoais)),
-            'mais_emprestados' => array_map(fn ($l) => ['rotulo' => $l['rotulo'], 'autores' => self::ni($l['autores']), 'valor' => $l['valor'], 'exemplares' => $l['exemplares'], '_livro_id' => (int)$l['livro_id']],
-                $this->repo->livrosMaisEmprestados($p, $hoje, $f, $offset, $limite)),
+            'mais_emprestados' => self::comPosicao(array_map(fn ($l) => ['rotulo' => $l['rotulo'], 'autores' => self::ni($l['autores']), 'valor' => $l['valor'], 'exemplares' => $l['exemplares'], '_livro_id' => (int)$l['livro_id']],
+                $this->repo->livrosMaisEmprestados($p, $hoje, $f, $offset, $limite)), $offset),
+            'autores_mais_lidos' => self::comPosicao(array_map(fn ($a) => ['rotulo' => $a['rotulo'], 'valor' => $a['valor'], 'obras' => $a['obras'], 'leitores' => $a['leitores']],
+                $this->repo->autoresMaisLidos($p, $hoje, $f, $offset, $limite)), $offset),
+            'turmas_leitoras' => self::comPosicao($fatia($this->repo->turmasQueMaisLeram($p, $hoje, $f)), $offset),
+            'alunos_leitores' => !$pessoais ? [] : self::comPosicao(array_map(fn ($a) => [
+                'aluno' => $a['nome'] . ($a['ativo'] ? '' : ' (inativo)'), 'matricula' => $a['matricula'], 'turma' => self::ni($a['turma']),
+                'valor' => $a['valor'], 'livros' => $a['livros'], 'no_site' => $a['ativo'] ? self::nomePublico((string)$a['nome'], $a['turma']) : 'Não aparece (inativo)', '_aluno_id' => (int)$a['aluno_id'],
+            ], $this->repo->alunosQueMaisLeram($p, $hoje, $f, $offset, $limite)), $offset),
             'emprestimos_categorias' => $fatia($this->repo->emprestimosPorCategoria($p, $hoje, $f)),
             'circulacao' => $fatia($this->serieCirculacao($ctx)),
             'atrasos' => array_map(fn ($m) => [
@@ -385,6 +405,16 @@ final class RelatorioService
                     self::card('Renovações no período', $r['renovacoes'], 'Pela data da renovação', 'refresh-cw', 'teal'),
                     self::card('Devolvidos após o prazo', $r['devolvidos_com_atraso'], 'Devoluções do período', 'clock-alert', 'amber'),
                 ];
+            case 'leitura':
+                $r = $this->repo->resumoLeitura($p, $hoje, $f);
+                $media = $r['leitores'] > 0 ? number_format($r['emprestimos'] / $r['leitores'], 1, ',', '.') : '0';
+                return [
+                    self::card('Empréstimos no período', $r['emprestimos'], 'Pela data de retirada', 'book-open-check', 'blue'),
+                    self::card('Livros diferentes lidos', $r['livros'], 'Obras que saíram ao menos uma vez', 'library-big', 'indigo'),
+                    self::card('Autores diferentes lidos', $r['autores'], 'Autores dessas obras', 'feather', 'teal'),
+                    self::card('Leitores diferentes', $r['leitores'], 'Alunos que pegaram livro no período', 'graduation-cap', 'green'),
+                    self::card('Média por leitor', $media, 'Empréstimos por aluno leitor', 'chart-column', 'amber'),
+                ];
             case 'atrasos':
                 $a = $this->repo->resumoAtrasos($hoje);
                 $d = $this->repo->resumoDevolvidosComAtraso($p);
@@ -482,6 +512,12 @@ final class RelatorioService
                     [['rotulo' => 'No prazo', 'valor' => $c['ativos'] - $c['atrasados']], ['rotulo' => 'Atrasados', 'valor' => $c['atrasados']]]);
                 $g[] = self::grafico('mais_emprestados', 'Livros mais emprestados', 'barras', 'Empréstimos do período (cada empréstimo conta uma vez, mesmo renovado)', $this->repo->livrosMaisEmprestados($p, $hoje, $f, 0, 10));
                 $g[] = self::grafico('categorias', 'Categorias com mais empréstimos', 'barras', 'Empréstimos do período', self::top($this->repo->emprestimosPorCategoria($p, $hoje, $f), 10));
+                break;
+            case 'leitura':
+                $g[] = self::grafico('livros_lidos', 'Livros mais emprestados', 'barras', 'Top 10 do período (cada empréstimo conta uma vez, mesmo renovado)', $this->repo->livrosMaisEmprestados($p, $hoje, $f, 0, 10));
+                $g[] = self::grafico('autores_lidos', 'Autores mais lidos', 'barras', 'Top 10 do período (empréstimos dos livros de cada autor)', $this->repo->autoresMaisLidos($p, $hoje, $f, 0, 10));
+                $g[] = self::grafico('turmas_lidas', 'Turmas que mais leram', 'barras', 'Empréstimos do período por turma do aluno', self::top($this->repo->turmasQueMaisLeram($p, $hoje, $f), 10));
+                $g[] = self::grafico('categorias_lidas', 'Categorias mais lidas', 'barras', 'Empréstimos do período por categoria', self::top($this->repo->emprestimosPorCategoria($p, $hoje, $f), 10));
                 break;
             case 'atrasos':
                 $g[] = self::grafico('faixas', 'Atrasos por faixa de dias', 'barras', 'Empréstimos atrasados agora', $this->faixas($hoje));
@@ -735,6 +771,39 @@ final class RelatorioService
     }
 
     /** "Não informado" no lugar de valores vazios. */
+    /** Acrescenta a posição no ranking (1, 2, 3...) a partir do deslocamento da página. */
+    private static function comPosicao(array $linhas, int $offset): array
+    {
+        foreach ($linhas as $i => $l) {
+            $linhas[$i] = ['posicao' => $offset + $i + 1] + $l;
+        }
+        return $linhas;
+    }
+
+    /**
+     * Como o aluno aparece no ranking público: só o primeiro nome, a inicial do último sobrenome
+     * e a turma ("Ana S. · 2ºB"). Nada de nome completo, matrícula ou contato.
+     */
+    public static function nomePublico(string $nome, ?string $turma): string
+    {
+        $partes = preg_split('/\s+/u', trim($nome)) ?: [];
+        $partes = array_values(array_filter($partes, fn ($p) => $p !== ''));
+        if (!$partes) {
+            return 'Leitor(a)';
+        }
+        $primeiro = mb_convert_case(mb_strtolower($partes[0]), MB_CASE_TITLE);
+        // Inicial do último sobrenome que não seja partícula (da, de, do, dos, das, e).
+        $inicial = '';
+        for ($i = count($partes) - 1; $i >= 1; $i--) {
+            if (!in_array(mb_strtolower($partes[$i]), ['da', 'de', 'do', 'das', 'dos', 'e', 'di', 'du'], true)) {
+                $inicial = mb_strtoupper(mb_substr($partes[$i], 0, 1)) . '.';
+                break;
+            }
+        }
+        $turma = trim((string)$turma);
+        return trim($primeiro . ' ' . $inicial) . ($turma !== '' ? ' · ' . $turma : '');
+    }
+
     public static function ni(mixed $v, string $vazio = 'Não informado'): string
     {
         $v = trim((string)($v ?? ''));

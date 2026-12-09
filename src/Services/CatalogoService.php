@@ -262,6 +262,93 @@ final class CatalogoService
         return $id > 0 && $this->fonte === 'acervo' ? $this->tentar(fn () => $this->repo->nomeAutor($id), null) : null;
     }
 
+    // ---------- Mais lidos (rankings públicos) ----------
+
+    /** Empréstimos mínimos no período para os rankings aparecerem no site (SITE_RANKING_MINIMO no .env muda). */
+    public const MAIS_LIDOS_MINIMO = 10;
+    /** Livros diferentes mínimos para formar um ranking de verdade. */
+    public const MAIS_LIDOS_MINIMO_LIVROS = 3;
+    public const MAIS_LIDOS_PERIODOS = ['12m' => 'Últimos 12 meses', 'tudo' => 'Desde o início'];
+
+    /** @var array<string, array|null> */
+    private array $maisLidosCache = [];
+
+    public static function minimoMaisLidos(): int
+    {
+        $v = function_exists('env') ? (int)(env('SITE_RANKING_MINIMO', '') ?? '') : 0;
+        return $v > 0 ? $v : self::MAIS_LIDOS_MINIMO;
+    }
+
+    /** Data de corte do período ('12m' = últimos 12 meses; 'tudo' = sem corte). */
+    public static function desdeMaisLidos(string $periodo, ?int $agora = null): ?string
+    {
+        return $periodo === 'tudo' ? null : date('Y-m-d 00:00:00', strtotime('-12 months', $agora ?? time()));
+    }
+
+    /**
+     * Situação dos rankings no período: quantos empréstimos existem e se já dá para mostrar.
+     * @return array{emprestimos: int, livros: int, minimo: int, suficiente: bool}
+     */
+    public function situacaoMaisLidos(string $periodo = '12m'): array
+    {
+        $minimo = self::minimoMaisLidos();
+        $t = ['emprestimos' => 0, 'livros' => 0];
+        if ($this->fonte === 'acervo' && $this->repo) {
+            try {
+                $t = $this->repo->totalEmprestimosDesde(self::desdeMaisLidos($periodo));
+            } catch (Throwable $e) {
+                error_log('[biblioteca] Falha nos rankings do site: ' . $e->getMessage());
+            }
+        }
+        return $t + ['minimo' => $minimo, 'suficiente' => $t['emprestimos'] >= $minimo && $t['livros'] >= self::MAIS_LIDOS_MINIMO_LIVROS];
+    }
+
+    /**
+     * Rankings do site, ou null quando ainda não há empréstimos suficientes (o site então
+     * esconde tudo, sem quadro vazio). Alunos: só primeiro nome, inicial e turma, e só com
+     * $comAlunos (chave em Site público).
+     * @return array{livros: list<array>, autores: list<array>, turmas: list<array>, leitores: list<array>, total: int}|null
+     */
+    public function maisLidos(string $periodo = '12m', bool $comAlunos = true, int $limite = 10): ?array
+    {
+        $periodo = isset(self::MAIS_LIDOS_PERIODOS[$periodo]) ? $periodo : '12m';
+        $chave = $periodo . ($comAlunos ? '1' : '0') . $limite;
+        if (array_key_exists($chave, $this->maisLidosCache)) {
+            return $this->maisLidosCache[$chave];
+        }
+        $situacao = $this->situacaoMaisLidos($periodo);
+        if (!$situacao['suficiente']) {
+            return $this->maisLidosCache[$chave] = null;
+        }
+        $desde = self::desdeMaisLidos($periodo);
+        try {
+            $livros = array_map(fn ($l) => $this->livroResumo($l) + ['vezes' => (int)$l['vezes']], $this->repo->maisEmprestados($desde, $limite));
+            $autores = [];
+            foreach ($this->repo->autoresMaisLidos($desde, $limite) as $i => $a) {
+                $autores[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'vezes' => (int)$a['vezes'], 'obras' => (int)$a['obras'], 'cor' => self::TONS[$i % count(self::TONS)]];
+            }
+            $turmas = array_map(fn ($t) => ['turma' => (string)$t['turma'], 'vezes' => (int)$t['vezes'], 'leitores' => (int)$t['leitores']], $this->repo->turmasMaisLeitoras($desde, $limite));
+            $leitores = [];
+            if ($comAlunos) {
+                foreach ($this->repo->leitoresDestaque($desde, $limite) as $i => $a) {
+                    // O nome completo para aqui: só a forma abreviada segue para a página.
+                    $leitores[] = ['nome' => RelatorioService::nomePublico((string)$a['nome'], $a['turma']), 'vezes' => (int)$a['vezes'],
+                        'livros' => (int)$a['livros'], 'cor' => self::TONS[$i % count(self::TONS)]];
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[biblioteca] Falha nos rankings do site: ' . $e->getMessage());
+            return $this->maisLidosCache[$chave] = null;
+        }
+        return $this->maisLidosCache[$chave] = [
+            'livros' => count($livros) >= self::MAIS_LIDOS_MINIMO_LIVROS ? $livros : [],
+            'autores' => count($autores) >= 3 ? $autores : [],
+            'turmas' => count($turmas) >= 2 ? $turmas : [],
+            'leitores' => count($leitores) >= 3 ? $leitores : [],
+            'total' => $situacao['emprestimos'],
+        ];
+    }
+
     public const MENSAGEM_CONSULTAR = 'A disponibilidade desta obra ainda não foi confirmada. Consulte a biblioteca.';
 
     /** Rótulo e tom da disponibilidade (os quatro casos descritos no topo da classe). */

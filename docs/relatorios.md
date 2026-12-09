@@ -11,7 +11,8 @@ Os relatórios funcionam apenas com o MySQL/MariaDB configurado. No modo demonst
 | Visão geral | `relatorios.php` | Números principais de cada módulo e atalhos para as seções. |
 | Acervo | `?secao=acervo` | Registros bibliográficos, com e sem ISBN, dados incompletos, possíveis duplicidades, categorias, assuntos, autores, livros cadastrados por período e a quantidade histórica das planilhas em coluna separada. |
 | Exemplares físicos | `?secao=exemplares` | Somente exemplares com código BDP: situação, conservação, setor, estante e prateleira, exemplares sem localização e nunca conferidos. |
-| Empréstimos e devoluções | `?secao=emprestimos` | Empréstimos por período, devoluções, renovações, livros e categorias mais emprestados, evolução no tempo. |
+| Empréstimos e devoluções | `?secao=emprestimos` | Empréstimos por período, devoluções, renovações, categorias mais emprestadas, evolução no tempo. |
+| Mais lidos (rankings) | `?secao=leitura` | Livros mais emprestados, autores mais lidos, turmas que mais leram e alunos que mais leram (tabela pessoal, com a coluna "Como aparece no site"). |
 | Atrasos | `?secao=atrasos` | Atrasos atuais por faixa (1 a 7, 8 a 15, mais de 15 dias), por mês de vencimento e devoluções feitas após o prazo. |
 | Alunos | `?secao=alunos` | Alunos por turma e turno, ativos e inativos, com empréstimo ativo e com atraso. |
 | Inventários | `?secao=inventarios` | Progresso de cada inventário, conferidos, não conferidos, divergências e pendências. |
@@ -116,3 +117,11 @@ O teste cria um banco temporário (`bdp_teste_relatorios_*`), aplica as migraç�
 - O PDF usa a fonte Helvetica do próprio PDF (sem fontes incorporadas): caracteres fora do português ocidental aparecem como "?".
 - O PDF lista até 2.000 linhas e as planilhas até 100.000 linhas por arquivo.
 - O XLSX precisa da extensão `zip` do PHP; sem ela, a exportação sai em CSV.
+
+## Rankings no site público (Mais lidos)
+
+- Página `biblioteca_php/mais-lidos.php` (menu "Mais lidos") e, na página inicial, "Livros mais emprestados" (4) e "Autores mais lidos" (6).
+- Só aparecem com pelo menos 10 empréstimos nos últimos 12 meses e 3 livros diferentes (`CatalogoService::MAIS_LIDOS_MINIMO`; dá para mudar com `SITE_RANKING_MINIMO` no `.env`). Antes disso, nada aparece: nem menu, nem seção vazia.
+- Contam só livros visíveis no catálogo. Alunos: só ativos, mostrados como primeiro nome, inicial do último sobrenome e turma (`RelatorioService::nomePublico`, ex.: "Ana S. · 2ºB"). Nome completo, matrícula e contato nunca saem do servidor.
+- Chaves em Site público › Mais lidos (rankings): "Tirar os rankings do site" e "Tirar só o ranking de alunos do site" (guardadas em `site_configuracoes`, sem migração).
+- Teste: `php admin/tests/mais-lidos-teste.php`.
