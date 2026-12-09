@@ -6,6 +6,7 @@ require_once __DIR__ . '/dashboard-dados.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/componentes.php';
 require_once __DIR__ . '/ajuda.php';
+require_once __DIR__ . '/vencimentos.php';
 
 // Todas as páginas do painel exigem login. Quem não entrou é levado ao login.php
 // antes de qualquer dado ser carregado.
@@ -33,7 +34,7 @@ function admin_page_start(string $paginaAtual, string $tituloPagina, string $tit
     <meta name="robots" content="noindex">
     <title><?= htmlspecialchars($tituloPagina) ?> | Painel — Biblioteca Dom Pedro II</title>
     <?= tema_script() ?>
-    <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/admin.css?v=20261115mob')) ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/admin.css?v=20261209venc')) ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/pesquisa.css?v=20261201')) ?>">
     <?php foreach ($estilos as $estilo): ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset($estilo)) ?>">
@@ -52,6 +53,7 @@ function admin_page_start(string $paginaAtual, string $tituloPagina, string $tit
     <div class="adm-main">
         <?php include __DIR__ . '/header.php'; ?>
         <main class="adm-content" id="conteudo">
+            <?= vencimentos_aviso_html() ?>
     <?php
 }
 
