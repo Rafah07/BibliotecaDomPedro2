@@ -26,7 +26,7 @@ $paiAtual = admin_menu_item($paginaAtual)['pai'] ?? null;
         <?php
         // Celular: atalhos em blocos no topo do menu (o restante da lista continua logo abaixo).
         // Início, Acervo, Empréstimos e Cadastrar exemplar também ficam na barra inferior (navegacao-movel.php).
-        $rapidos = array_filter(['emprestimo-rapido', 'devolucao-rapida', 'acervo', 'cadastrar-exemplar', 'alunos'], static function (string $id): bool {
+        $rapidos = array_filter(['novo-emprestimo', 'devolucao-rapida', 'acervo', 'cadastrar-exemplar', 'alunos'], static function (string $id): bool {
             $it = admin_menu_item($id);
             return $it !== null && (!isset($it['permissao']) || auth_pode($it['permissao']));
         });

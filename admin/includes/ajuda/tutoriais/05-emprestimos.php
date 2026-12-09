@@ -2,46 +2,6 @@
 /** Módulo 5 — Empréstimos. Formato: ver ../LEIA-ME.md */
 return [
     [
-        'id' => 'emprestimo-rapido',
-        'titulo' => 'Empréstimo rápido: matrícula + código BDP',
-        'resumo' => 'O jeito mais rápido de emprestar: digite a matrícula do aluno e o código BDP do livro, confira e confirme.',
-        'palavras' => ['empréstimo rápido', 'emprestar rápido', 'matrícula', 'código bdp', 'atendimento rápido', 'balcão', 'só o número'],
-        'paginas' => ['emprestimo-rapido.php'],
-        'permissao' => 'emprestimos.registrar',
-        'objetivo' => 'Registrar um empréstimo em poucos segundos, sem pesquisar o aluno e o livro em etapas separadas.',
-        'quando' => ['No atendimento do dia a dia, quando o aluno sabe a matrícula e o livro tem o código BDP escrito.'],
-        'requisitos' => [
-            'O aluno cadastrado e ativo.',
-            'O livro com o código BDP escrito e o exemplar cadastrado como disponível.',
-        ],
-        'passos' => [
-            ['titulo' => 'Abra o Empréstimo rápido', 'texto' => 'Clique em **Empréstimo rápido** no Início (no topo ou no quadro **Resumo do dia**) ou no menu **Empréstimos e devoluções → Empréstimo rápido**. No celular, toque em **Empréstimo** na barra de baixo.'],
-            ['titulo' => 'Digite a matrícula', 'texto' => 'No campo **Matrícula do aluno**, digite a matrícula exata, por exemplo `2026001`.'],
-            ['titulo' => 'Digite o código do livro', 'texto' => 'No campo **Código BDP do livro**, digite o código da etiqueta. Pode ser só o número: `12` é o mesmo que `BDP-000012`.'],
-            ['titulo' => 'Clique em Conferir', 'texto' => 'Clique em **Conferir** ou aperte **Enter**. Nada é gravado ainda.'],
-            ['titulo' => 'Confira os dados', 'texto' => 'O quadro **Confira antes de confirmar** mostra o nome e a turma do aluno, o título e o código do livro e a data em **Devolver até**, com o dia da semana. Compare com o aluno e com o livro em mãos.'],
-            ['titulo' => 'Confirme', 'texto' => 'Clique em **Confirmar empréstimo** (ou aperte **Enter** de novo, porque o botão já fica selecionado). Para desistir, clique em **Cancelar**.'],
-            ['titulo' => 'Pronto para o próximo', 'texto' => 'Aparece **Empréstimo registrado.** com a data de devolução para avisar o aluno, e os campos ficam vazios para o próximo atendimento. Se o mesmo aluno vai levar outro livro, clique em **Outro livro para ...**: a matrícula já vem preenchida.'],
-        ],
-        'exemplo' => 'A aluna fictícia "Ana Souza" (matrícula 2026001) quer levar o livro de código BDP-000012. A auxiliar digita `2026001`, depois `12`, aperta Enter, confere o nome e o título, e aperta Enter de novo.',
-        'resultado' => [
-            'O empréstimo aparece em **Empréstimos**, aba **Ativos**, e no **Resumo do dia** do Início.',
-            'O exemplar fica **Emprestado**.',
-        ],
-        'problemas' => [
-            ['"Nenhum aluno com a matrícula ..."', 'A matrícula foi digitada errada ou o aluno ainda não foi cadastrado.', 'Confira a matrícula. Se não souber, clique em **Pesquisar o aluno** para procurar pelo nome no Novo empréstimo.'],
-            ['"... não pode levar outro livro agora."', 'Uma regra da biblioteca impede: livro atrasado ou limite de livros por aluno.', 'Leia o motivo. Veja [[tutorial:limites-emprestimo|Regras e limites]].'],
-            ['"... não pode ser emprestado." / "Este exemplar já está emprestado."', 'O livro consta como emprestado ou indisponível.', 'Se o livro voltou e a devolução não foi registrada, clique em **O livro voltou? Registrar a devolução**.'],
-            ['"O código ... não existe."', 'Nenhum exemplar tem esse código.', 'Confira o número da etiqueta. Quem pode cadastrar exemplares vê o botão **Cadastrar exemplar com o código ...**.'],
-        ],
-        'cuidados' => [
-            'O prazo é sempre o padrão da biblioteca. Para outro prazo ou uma observação, use o link **Abrir no Novo empréstimo** na conferência.',
-            'Confira sempre o nome do aluno antes de confirmar: a matrícula pode ter sido digitada com um número trocado.',
-        ],
-        'relacionados' => ['devolucao-rapida', 'registrar-emprestimo', 'codigos-bdp', 'resumo-do-dia'],
-        'confere' => ['emprestimo-rapido.php' => ['Empréstimo rápido', 'Matrícula do aluno', 'Código BDP do livro', 'Conferir', 'Confira antes de confirmar', 'Devolver até', 'Confirmar empréstimo', 'Cancelar', 'Empréstimo registrado.', 'Outro livro para', 'Pesquisar o aluno', 'O livro voltou? Registrar a devolução', 'Abrir no Novo empréstimo', 'Cadastrar exemplar com o código'], 'includes/menu.php' => ['Empréstimo rápido'], 'index.php' => ['Empréstimo rápido']],
-    ],
-    [
         'id' => 'registrar-emprestimo',
         'titulo' => 'Como registrar um empréstimo',
         'resumo' => 'Passo a passo completo do Novo empréstimo: escolher o aluno, digitar o código BDP, conferir o resumo e confirmar.',

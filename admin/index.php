@@ -33,9 +33,8 @@ if ($verEmprestimos && !$demo) {
 }
 // Atalhos para as páginas que já funcionam, conforme o perfil de quem entrou.
 $acoes = array_values(array_filter([
-    auth_pode('emprestimos.registrar') && !$demo ? ['titulo' => 'Empréstimo rápido', 'descricao' => 'Matrícula do aluno + código BDP, conferir e confirmar.', 'icone' => 'zap', 'href' => 'emprestimo-rapido'] : null,
+    auth_pode('emprestimos.registrar') ? ['titulo' => 'Novo empréstimo', 'descricao' => 'Pesquisar o aluno e o livro e emprestar.', 'icone' => 'book-open-check', 'href' => 'novo-emprestimo'] : null,
     auth_pode('emprestimos.registrar') && !$demo ? ['titulo' => 'Devolução rápida', 'descricao' => 'Só o código BDP do livro devolvido.', 'icone' => 'rotate-ccw', 'href' => 'devolucao-rapida'] : null,
-    auth_pode('emprestimos.registrar') ? ['titulo' => 'Novo empréstimo', 'descricao' => 'Pesquisar o aluno pelo nome e o livro pelo título.', 'icone' => 'book-open-check', 'href' => 'novo-emprestimo'] : null,
     ['titulo' => 'Pesquisar no acervo', 'descricao' => 'Obras e exemplares por título, autor, ISBN ou código BDP.', 'icone' => 'library-big', 'href' => 'acervo'],
     auth_pode('exemplares.gerenciar') && !$demo ? ['titulo' => 'Cadastrar exemplar', 'descricao' => 'Um livro físico, com código novo ou o que já está no livro.', 'icone' => 'book-plus', 'href' => 'cadastrar-exemplar'] : null,
     auth_pode('livros.editar') ? ['titulo' => 'Cadastrar obra', 'descricao' => 'Uma obra nova no acervo (já fica conferida).', 'icone' => 'book-marked', 'href' => 'cadastrar-livro'] : null,
@@ -95,7 +94,7 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
     <div class="adm-welcome__aside">
         <span class="adm-date"><?= icon('calendar') ?> <time data-today datetime="<?= $hoje->format('Y-m-d') ?>"><?= htmlspecialchars($dataExtenso) ?></time></span>
         <?php if (auth_pode('emprestimos.registrar') && !$demo): ?>
-            <a class="adm-button adm-button--primary" href="<?= e(admin_url('emprestimo-rapido')) ?>"><?= icon('zap') ?> Empréstimo rápido</a>
+            <a class="adm-button adm-button--primary" href="<?= e(admin_url('novo-emprestimo')) ?>"><?= icon('plus') ?> Novo empréstimo</a>
             <a class="adm-button adm-button--ghost" href="<?= e(admin_url('devolucao-rapida')) ?>"><?= icon('rotate-ccw') ?> Devolução rápida</a>
         <?php elseif (auth_pode('livros.editar')): ?>
             <a class="adm-button adm-button--primary" href="<?= e(admin_url('cadastrar-livro')) ?>"><?= icon('plus') ?> Cadastrar obra</a>
@@ -139,7 +138,7 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
         </div>
         <?php if (auth_pode('emprestimos.registrar')): ?>
             <div class="adm-resumo-dia__acoes">
-                <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('emprestimo-rapido')) ?>"><?= icon('zap') ?> Empréstimo rápido</a>
+                <a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url('novo-emprestimo')) ?>"><?= icon('plus') ?> Novo empréstimo</a>
                 <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e(admin_url('devolucao-rapida')) ?>"><?= icon('rotate-ccw') ?> Devolução rápida</a>
             </div>
         <?php endif; ?>

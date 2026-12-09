@@ -12,7 +12,7 @@ return [
         'quando' => ['Quando o aluno devolve um livro em bom estado.'],
         'requisitos' => ['O livro com o código BDP escrito e um empréstimo em aberto.'],
         'passos' => [
-            ['titulo' => 'Abra a Devolução rápida', 'texto' => 'Clique em **Devolução rápida** no Início ou no menu **Empréstimos e devoluções → Devolução rápida**. Também dá para trocar de aba (**Emprestar** / **Devolver**) na tela do Empréstimo rápido.'],
+            ['titulo' => 'Abra a Devolução rápida', 'texto' => 'Clique em **Devolução rápida** no Início ou no menu **Empréstimos e devoluções → Devolução rápida**.'],
             ['titulo' => 'Digite o código', 'texto' => 'No campo **Código BDP do livro**, digite o código da etiqueta (pode ser só o número, ex.: `12`) e clique em **Conferir** ou aperte **Enter**.'],
             ['titulo' => 'Confira', 'texto' => 'Aparecem o livro, **Emprestado a** (nome, matrícula e turma do aluno) e o **Prazo**, com a situação: em dia, vence hoje ou atrasado.'],
             ['titulo' => 'Confirme', 'texto' => 'Clique em **Confirmar devolução** (ou aperte **Enter**). Aparece **Devolução registrada.** e o campo fica vazio para o próximo livro.'],
@@ -26,8 +26,8 @@ return [
         'cuidados' => [
             'A devolução rápida não avalia a conservação. Se o livro voltou com dano, use **Abrir a devolução completa** para escolher o estado e registrar a ocorrência.',
         ],
-        'relacionados' => ['emprestimo-rapido', 'registrar-devolucao', 'emprestimos-atrasados'],
-        'confere' => ['emprestimo-rapido.php' => ['Devolução rápida', 'Emprestar', 'Devolver', 'Emprestado a', 'Prazo', 'Confirmar devolução', 'Devolução registrada.', 'não está emprestado', 'Abrir a devolução completa', 'Pesquise pelo aluno ou pelo título em Devoluções'], 'includes/menu.php' => ['Devolução rápida']],
+        'relacionados' => ['registrar-devolucao', 'emprestimos-atrasados', 'resumo-do-dia'],
+        'confere' => ['devolucao-rapida.php' => ['Devolução rápida', 'Código BDP do livro', 'Conferir', 'Confira antes de confirmar', 'Cancelar', 'Emprestado a', 'Prazo', 'Confirmar devolução', 'Devolução registrada.', 'não está emprestado', 'Abrir a devolução completa', 'Pesquise pelo aluno ou pelo título em Devoluções'], 'includes/menu.php' => ['Devolução rápida']],
     ],
     [
         'id' => 'registrar-devolucao',

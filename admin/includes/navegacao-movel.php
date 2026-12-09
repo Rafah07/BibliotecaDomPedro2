@@ -2,7 +2,7 @@
 /**
  * Barra de navegação inferior do celular (até 900 px de largura; no computador fica oculta).
  *
- * Atalhos para a rotina de atendimento: Início, Acervo, Empréstimo rápido e Cadastrar exemplar.
+ * Atalhos para a rotina de atendimento: Início, Acervo, Novo empréstimo e Cadastrar exemplar.
  * O último botão abre o menu completo (as demais páginas continuam lá, com as mesmas permissões).
  * Os itens só aparecem para quem pode abrir a página (mesmas regras do menu lateral).
  */
@@ -15,9 +15,8 @@ $paiNav = admin_menu_item($paginaNav)['pai'] ?? '';
 $itensNav = [];
 $itensNav[] = ['Início', 'house', admin_url('dashboard'), $paginaNav === 'dashboard'];
 $itensNav[] = ['Acervo', 'library-big', admin_url('acervo'), $paginaNav === 'acervo' || ($paiNav === 'acervo' && $paginaNav !== 'cadastrar-exemplar')];
-if ($pode('emprestimo-rapido')) {
-    // Empréstimo rápido (matrícula + código BDP); a devolução rápida fica a um toque, na aba da mesma tela.
-    $itensNav[] = ['Empréstimo', 'zap', admin_url('emprestimo-rapido'), $paginaNav === 'emprestimos' || $paiNav === 'emprestimos'];
+if ($pode('novo-emprestimo')) {
+    $itensNav[] = ['Empréstimo', 'book-open-check', admin_url('novo-emprestimo'), $paginaNav === 'emprestimos' || $paiNav === 'emprestimos'];
 }
 if ($pode('cadastrar-exemplar')) {
     $itensNav[] = ['Exemplar', 'book-plus', admin_url('cadastrar-exemplar'), $paginaNav === 'cadastrar-exemplar'];

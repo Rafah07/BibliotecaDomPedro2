@@ -211,21 +211,6 @@ final class EmprestimoRepository
         return ['itens' => array_slice($itens, 0, $limite), 'mais' => count($itens) > $limite];
     }
 
-    /**
-     * Aluno pela matrícula exata (empréstimo rápido). A matrícula é única; espaços nas pontas são
-     * ignorados. Nunca escolhe por aproximação: sem matrícula exata, devolve null.
-     */
-    public function alunoPorMatricula(string $matricula): ?array
-    {
-        $matricula = trim($matricula);
-        if ($matricula === '') {
-            return null;
-        }
-        return $this->linha('SELECT id, nome, matricula, turma, turno, email, ativo, criado_em,
-                                    (SELECT COUNT(*) FROM emprestimos m WHERE m.aluno_id = alunos.id AND m.data_devolucao IS NULL) AS em_aberto
-                             FROM alunos WHERE matricula = ? LIMIT 1', [$matricula]);
-    }
-
     public function aluno(int $id): ?array
     {
         return $this->linha('SELECT id, nome, matricula, turma, turno, email, ativo, criado_em FROM alunos WHERE id = ?', [$id]);

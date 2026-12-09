@@ -1,6 +1,6 @@
 <?php
 /**
- * Teste do Empréstimo rápido (matrícula + código BDP), da Devolução rápida (só o código) e do
+ * Teste da Devolução rápida (só o código BDP) e do
  * Resumo do dia no Início (devolvem hoje, atrasados, empréstimos/devoluções de hoje e da semana,
  * com os links para as listas filtradas). Banco temporário "bdp_teste_rapido_*", apagado no final.
  * Só dados fictícios. Uso: php admin/tests/circulacao-rapida-teste.php
@@ -41,10 +41,8 @@ confere('entra no painel', $b->entrar('bib@teste.br', $senha) === 200);
 
 echo "\n1. Atalhos\n";
 [, $h] = $b->ir('admin/index.php');
-confere('Início tem o botão Empréstimo rápido', str_contains($h, 'emprestimo-rapido.php') && str_contains($h, 'Empréstimo rápido'));
 confere('Início tem o botão Devolução rápida', str_contains($h, 'devolucao-rapida.php'));
-confere('menu lateral tem Empréstimo rápido e Devolução rápida', substr_count($h, 'adm-nav__label">Empréstimo rápido') === 1 && substr_count($h, 'adm-nav__label">Devolução rápida') === 1);
-confere('barra do celular leva ao Empréstimo rápido', (bool)preg_match('/adm-nav-movel__item[^"]*" href="[^"]*emprestimo-rapido\.php"/', $h));
+confere('menu lateral tem Devolução rápida', substr_count($h, 'adm-nav__label">Devolução rápida') === 1);
 
 echo "\n2. Resumo do dia\n";
 confere('quadro Resumo do dia aparece', str_contains($h, 'id="resumo-do-dia"'));
@@ -58,37 +56,10 @@ confere('link "devolvem hoje" filtra a lista pela devolução prevista', str_con
 [, $l] = $b->ir('admin/emprestimos.php?situacao=ativos&vence=' . $hoje);
 confere('lista filtrada mostra só o que vence hoje', str_contains($l, 'BDP-000015') && !str_contains($l, 'BDP-000016') && str_contains($l, 'devolução prevista para hoje'));
 
-echo "\n3. Empréstimo rápido: conferência\n";
-[$s, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026001&codigo=12');
-confere('"12" confere o BDP-000012 com o nome do aluno e o prazo', $s === 200 && str_contains($h, 'Ana Souza Fictícia') && str_contains($h, 'BDP-000012') && !str_contains($h, 'BDP-000120') && str_contains($h, 'Devolver até') && str_contains($h, 'Confirmar empréstimo'));
-confere('a conferência não grava nada', $num('SELECT COUNT(*) FROM emprestimos') === 2);
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=999999&codigo=12');
-confere('matrícula inexistente: aviso e link para pesquisar', str_contains($h, 'Nenhum aluno com a matrícula 999999.') && str_contains($h, 'Pesquisar o aluno') && !str_contains($h, 'Confirmar empréstimo'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026002&codigo=12');
-confere('aluno inativo não pode', str_contains($h, 'está inativo') && !str_contains($h, 'Confirmar empréstimo'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026001&codigo=14');
-confere('exemplar em manutenção não pode', str_contains($h, 'BDP-000014 não pode ser emprestado.') && !str_contains($h, 'Confirmar empréstimo'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026001&codigo=15');
-confere('exemplar emprestado oferece registrar a devolução', str_contains($h, 'já está emprestado') && str_contains($h, 'O livro voltou? Registrar a devolução'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026001&codigo=999');
-confere('código inexistente avisado', str_contains($h, 'O código BDP-000999 não existe.'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php?matricula=2026001&codigo=BDP-12X');
-confere('código inválido avisado', str_contains($h, 'Código inválido.'));
-
-echo "\n4. Empréstimo rápido: confirmar\n";
-[$s] = $b->ir('admin/emprestimo-rapido.php', ['aluno' => (string)$al['2026001'], 'exemplar' => (string)$ex['BDP-000012']]);
-confere('sem o token CSRF não grava', $s !== 303 && $num('SELECT COUNT(*) FROM emprestimos') === 2, (string)$s);
-$t = $b->csrf('admin/emprestimo-rapido.php');
-[$s, , $loc] = $b->ir('admin/emprestimo-rapido.php', ['csrf' => $t, 'aluno' => (string)$al['2026001'], 'exemplar' => (string)$ex['BDP-000012'], 'matricula' => '2026001', 'codigo' => '12']);
-$novo = $num("SELECT id FROM emprestimos WHERE exemplar_id = ? AND data_devolucao IS NULL", [$ex['BDP-000012']]);
-confere('confirmar registra e volta à tela vazia', $s === 303 && $novo > 0 && str_contains((string)$loc, 'emprestimo-rapido.php?feito=' . $novo), "$s $loc");
-confere('prazo padrão da biblioteca', db_query('SELECT data_prevista FROM emprestimos WHERE id = ?', [$novo])->fetchColumn() === emprestimos_prevista_teste($regras));
-confere('exemplar fica emprestado e a ação é registrada', db_query('SELECT situacao FROM exemplares WHERE id = ?', [$ex['BDP-000012']])->fetchColumn() === 'emprestado'
-    && $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'emprestimo.registrar' AND entidade_id = ?", [$novo]) === 1);
-[, $h] = $b->ir('admin/emprestimo-rapido.php?feito=' . $novo);
-confere('mensagem de sucesso com "Outro livro para Ana"', str_contains($h, 'Empréstimo registrado.') && str_contains($h, 'Outro livro para Ana') && str_contains($h, 'matricula=2026001'));
-[, $h] = $b->ir('admin/emprestimo-rapido.php', ['csrf' => $t, 'aluno' => (string)$al['2026003'], 'exemplar' => (string)$ex['BDP-000012'], 'matricula' => '2026003', 'codigo' => '12']);
-confere('o mesmo exemplar de novo é recusado pelo serviço', str_contains($h, 'O empréstimo não foi registrado.') && $num('SELECT COUNT(*) FROM emprestimos WHERE exemplar_id = ?', [$ex['BDP-000012']]) === 1);
+echo "\n3. Empréstimo de hoje (pelo Novo empréstimo)\n";
+$t = $b->csrf('admin/novo-emprestimo.php?aluno=' . $al['2026001'] . '&exemplar=' . $ex['BDP-000012']);
+[$s] = $b->ir('admin/novo-emprestimo.php?aluno=' . $al['2026001'] . '&exemplar=' . $ex['BDP-000012'], ['csrf' => $t, 'aluno' => (string)$al['2026001'], 'exemplar' => (string)$ex['BDP-000012'], 'confirmar' => '1']);
+confere('empréstimo registrado', $s === 303 && $num('SELECT COUNT(*) FROM emprestimos WHERE exemplar_id = ? AND data_devolucao IS NULL', [$ex['BDP-000012']]) === 1, (string)$s);
 
 echo "\n5. Devolução rápida\n";
 [, $h] = $b->ir('admin/devolucao-rapida.php?codigo=16');
@@ -115,14 +86,7 @@ confere('lista das devoluções de hoje', str_contains($l, 'BDP-000016') && str_
 
 echo "\n7. Sem login\n";
 $anon = new TesteNavegador($base);
-[$s1, , $l1] = $anon->ir('admin/emprestimo-rapido.php');
 [$s2, , $l2] = $anon->ir('admin/devolucao-rapida.php');
-confere('sem login, as telas rápidas pedem o login', $s1 === 302 && $s2 === 302 && str_contains((string)$l1, 'login.php') && str_contains((string)$l2, 'login.php'), "$s1 $s2");
-
-/** Prazo padrão calculado pelas mesmas regras do serviço. */
-function emprestimos_prevista_teste(Biblioteca\Support\RegrasCirculacao $r): string
-{
-    return $r->agora()->modify('+' . $r->prazoDias . ' days')->format('Y-m-d');
-}
+confere('sem login, a devolução rápida pede o login', $s2 === 302 && str_contains((string)$l2, 'login.php'), (string)$s2);
 
 teste_resultado();
