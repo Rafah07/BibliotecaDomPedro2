@@ -45,7 +45,7 @@ return [
         ],
         'cuidados' => ['A pesquisa do topo do painel também procura no acervo.'],
         'relacionados' => ['consultar-livros', 'filtros-acervo', 'cadastrar-livro'],
-        'confere' => ['livros.php' => ['Título, autor, editora, ISBN ou código BDP...', 'Nenhuma obra encontrada', 'Criar obra', 'Limpar filtros'], 'includes/header.php' => ['Pesquisar livros, autores ou ISBN...']],
+        'confere' => ['livros.php' => ['Título, autor, editora, ISBN ou código BDP...', 'Nenhuma obra encontrada', 'Criar obra', 'Limpar filtros'], 'includes/header.php' => ['Pesquisar livros, autores, ISBN ou código BDP...']],
     ],
     [
         'id' => 'filtros-acervo',

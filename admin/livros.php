@@ -2,7 +2,8 @@
 /**
  * ACERVO — área principal de gerenciamento das obras (migração 270).
  *
- * Abas: Obras (pesquisa, filtros, seleção e conferência sequencial), Exemplares (exemplares.php),
+ * Abas (acervo_abas): Obras (pesquisa, filtros, seleção e conferência sequencial), Exemplares (exemplares.php),
+ * Conferir exemplares (conferir-exemplares.php),
  * Pendências (Central de qualidade) e Arquivadas. Pesquisa, filtros, ordenação e paginação no servidor;
  * a pesquisa ignora maiúsculas e acentos ("pequeno principe" encontra "O PEQUENO PRÍNCIPE").
  * As quantidades das planilhas antigas não aparecem nem entram em nenhum número.
@@ -29,6 +30,11 @@ try {
     http_response_code(500);
     admin_pagina_erro('Não foi possível carregar o acervo', 'Tente novamente em instantes. Se continuar, peça ao responsável técnico para conferir se a atualização do banco de dados foi aplicada.');
     exit;
+}
+// Pesquisa por código BDP (ex.: pela pesquisa do topo): oferece "Ver exemplar" e "Ver obra".
+$exemplarDoCodigo = null;
+if ($filtros['q'] !== '' && livros_persistem() && ($codigoBdp = Biblioteca\Repositories\EmprestimoRepository::codigoExemplar($filtros['q']))) {
+    $exemplarDoCodigo = db_query('SELECT e.id, e.livro_id, e.codigo_individual, l.titulo FROM exemplares e JOIN livros l ON l.id = e.livro_id WHERE e.codigo_individual = ?', [$codigoBdp])->fetch() ?: null;
 }
 // Volta para a lista com os mesmos filtros depois de editar, conferir ou cadastrar.
 $_SESSION['acervo_voltar'] = $_SERVER['REQUEST_URI'] ?? admin_url('acervo');
@@ -75,12 +81,20 @@ admin_page_start('acervo', 'Acervo', 'Acervo', 'Obras, exemplares e pendências'
 </div>
 <?php endif; ?>
 
-<nav class="adm-tabs adm-tabs--links adm-tabs--solta ag-abas" aria-label="Áreas do acervo">
-    <a class="adm-tab<?= $aba === 'obras' && !$arquivados ? ' is-active' : '' ?>" href="<?= e($base) ?>"<?= $aba === 'obras' && !$arquivados ? ' aria-current="page"' : '' ?>><?= icon('library-big') ?> Obras</a>
-    <a class="adm-tab" href="<?= e(admin_url('exemplares')) ?>"><?= icon('book-copy') ?> Exemplares</a>
-    <a class="adm-tab<?= $aba === 'pendencias' ? ' is-active' : '' ?>" href="<?= e($base . '?aba=pendencias') ?>"<?= $aba === 'pendencias' ? ' aria-current="page"' : '' ?>><?= icon('sparkles') ?> Pendências</a>
-    <a class="adm-tab<?= $arquivados ? ' is-active' : '' ?>" href="<?= e($base . '?arquivados=1') ?>"<?= $arquivados ? ' aria-current="page"' : '' ?>><?= icon('archive') ?> Arquivadas <span class="adm-tab__count"><?= $fmt($resumo['arquivadas']) ?></span></a>
-</nav>
+<?php if ($exemplarDoCodigo): ?>
+    <section class="adm-card adm-panel ag-codigo-escolha" aria-label="Código BDP encontrado">
+        <div>
+            <p class="adm-eyebrow">Código BDP encontrado</p>
+            <strong class="adm-mono"><?= e($exemplarDoCodigo['codigo_individual']) ?></strong> é um exemplar da obra <strong><?= e($exemplarDoCodigo['titulo']) ?></strong>. O que você quer abrir?
+        </div>
+        <div class="ag-acoes">
+            <a class="adm-button adm-button--primary" href="<?= e(admin_url('detalhes-exemplar') . '?id=' . (int)$exemplarDoCodigo['id']) ?>"><?= icon('book-copy') ?> Ver exemplar</a>
+            <a class="adm-button adm-button--ghost" href="<?= e(admin_url('detalhes-livro') . '?id=' . (int)$exemplarDoCodigo['livro_id']) ?>"><?= icon('library-big') ?> Ver obra</a>
+        </div>
+    </section>
+<?php endif; ?>
+
+<?= acervo_abas($aba === 'pendencias' ? 'pendencias' : ($arquivados ? 'arquivadas' : 'obras'), ['arquivadas' => $resumo['arquivadas']]) ?>
 
 <?php if ($aba === 'pendencias'): ?>
     <section class="adm-card adm-panel" aria-labelledby="titulo-qualidade">

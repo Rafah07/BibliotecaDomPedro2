@@ -530,3 +530,30 @@ function acervo_texto_busca(?string ...$partes): string
     // Campos vazios (NULL) aparecem em livros importados sem título, autor ou ISBN.
     return \Biblioteca\Support\Texto::semAcento(mb_strtolower(implode(' ', array_map('strval', $partes))));
 }
+
+
+/**
+ * Abas do Acervo, iguais em todas as páginas da área: Obras (livros.php), Exemplares (exemplares.php),
+ * Conferir exemplares (conferir-exemplares.php), Pendências e Arquivadas. $ativa: obras|exemplares|conferir|pendencias|arquivadas.
+ * Contagens opcionais: ['arquivadas' => n, 'nao_conferidos' => n].
+ */
+function acervo_abas(string $ativa, array $contagens = []): string
+{
+    $base = admin_url('acervo');
+    $abas = [
+        'obras' => [$base, 'library-big', 'Obras'],
+        'exemplares' => [admin_url('exemplares'), 'book-copy', 'Exemplares'],
+        'conferir' => [admin_url('conferir-exemplares'), 'clipboard-check', 'Conferir exemplares'],
+        'pendencias' => [$base . '?aba=pendencias', 'sparkles', 'Pendências'],
+        'arquivadas' => [$base . '?arquivados=1', 'archive', 'Arquivadas'],
+    ];
+    $chaves = ['conferir' => 'nao_conferidos', 'arquivadas' => 'arquivadas'];
+    $html = '<nav class="adm-tabs adm-tabs--links adm-tabs--solta ag-abas" aria-label="Áreas do acervo">';
+    foreach ($abas as $chave => [$url, $icone, $rotulo]) {
+        $atual = $chave === $ativa;
+        $n = isset($chaves[$chave], $contagens[$chaves[$chave]]) ? (int)$contagens[$chaves[$chave]] : null;
+        $html .= '<a class="adm-tab' . ($atual ? ' is-active' : '') . '" href="' . e($url) . '"' . ($atual ? ' aria-current="page"' : '') . '>'
+            . icon($icone) . ' ' . e($rotulo) . ($n !== null ? ' <span class="adm-tab__count">' . number_format($n, 0, ',', '.') . '</span>' : '') . '</a>';
+    }
+    return $html . '</nav>';
+}

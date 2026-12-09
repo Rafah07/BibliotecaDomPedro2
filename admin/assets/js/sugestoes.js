@@ -24,9 +24,15 @@
         // data-sugestoes-modo:
         //   (padrão)   conferência do inventário: abre o exemplar (código) ou a ficha da obra na própria conferência;
         //   preencher  completa o campo com o título (ou código) e pesquisa;
-        //   abrir      pesquisa do topo: abre a página do livro (também ao escolher um código BDP).
+        //   abrir      pesquisa do topo: abre a página da obra; num código BDP, oferece "Ver exemplar" e
+        //              "Ver obra" (escolher a linha abre o exemplar).
         const abrir = campo.dataset.sugestoesModo === 'abrir';
+        const urlExemplar = (s) => campo.dataset.sugestoesExemplar && s.exemplar_id ? campo.dataset.sugestoesExemplar + '?id=' + encodeURIComponent(s.exemplar_id) : '';
         const escolher = (s) => {
+            if (abrir && s.tipo === 'exemplar' && urlExemplar(s)) {
+                window.location.href = urlExemplar(s);
+                return;
+            }
             if (abrir && campo.dataset.sugestoesLivro) {
                 window.location.href = campo.dataset.sugestoesLivro + encodeURIComponent(s.livro_id);
                 return;
@@ -81,13 +87,27 @@
                 li.setAttribute('aria-selected', 'false');
                 const tipo = document.createElement('span');
                 tipo.className = 'adm-sugestoes__tipo' + (s.conferido ? ' adm-sugestoes__tipo--ok' : '');
-                tipo.textContent = s.tipo === 'exemplar' ? s.codigo : 'Livro';
+                tipo.textContent = s.tipo === 'exemplar' ? s.codigo : (abrir ? 'Obra' : 'Livro');
                 const texto = document.createElement('span');
                 texto.className = 'adm-sugestoes__texto';
                 const t = document.createElement('strong'); destacar(t, s.titulo, campo.value);
                 const d = document.createElement('small'); d.textContent = s.detalhe;
                 texto.append(t, d);
                 li.append(tipo, texto);
+                if (abrir && s.tipo === 'exemplar' && urlExemplar(s) && campo.dataset.sugestoesLivro) {
+                    // Código BDP: as duas opções lado a lado.
+                    const acoes = document.createElement('span');
+                    acoes.className = 'adm-sugestoes__acoes';
+                    [['Ver exemplar', urlExemplar(s)], ['Ver obra', campo.dataset.sugestoesLivro + encodeURIComponent(s.livro_id)]].forEach(([rotulo, url]) => {
+                        const a = document.createElement('a');
+                        a.className = 'adm-sugestoes__acao';
+                        a.href = url;
+                        a.textContent = rotulo;
+                        a.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); window.location.href = url; });
+                        acoes.appendChild(a);
+                    });
+                    li.appendChild(acoes);
+                }
                 li.addEventListener('mousedown', (e) => { e.preventDefault(); escolher(s); });
                 lista.appendChild(li);
             });

@@ -1322,6 +1322,11 @@ html[data-tema="escuro"] .tema-botao .tema-botao__sol { display: inline-block; }
 .adm-vencimento--red { background: #fef2f2; border-color: #f5b5b5; color: #8f1d1d; }
 @media print { .adm-vencimento { display: none; } }
 
+/* Pesquisa do topo: num código BDP, "Ver exemplar" e "Ver obra" na própria sugestão. */
+.adm-sugestoes__acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-self: center; }
+.adm-sugestoes__acao { padding: 4px 10px; border: 1px solid var(--adm-border-strong); border-radius: 999px; background: var(--adm-white); color: var(--adm-blue-accent); font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.adm-sugestoes__acao:hover, .adm-sugestoes__acao:focus-visible { border-color: var(--adm-blue-accent); background: var(--adm-blue-50, #eef4ff); }
+
 /* Aviso de novidade (includes/novidades.php): pop-up até "Ok, entendi" e balão no botão destacado.
    Usa só variáveis do tema, então funciona no modo escuro sem regra gerada. */
 .adm-novidade { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 23, 41, .55); }

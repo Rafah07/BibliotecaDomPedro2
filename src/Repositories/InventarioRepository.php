@@ -568,14 +568,14 @@ final class InventarioRepository
         if (preg_match('/^(?:BDP\s*-?\s*)?(\d{0,6})$/i', $q, $m) && ($comPrefixo || $m[1] !== '')) {
             $numeros = $m[1];
             $padrao = $comPrefixo ? 'BDP-' . $numeros . '%' : '%' . $numeros . '%';
-            $codigos = $this->todas("SELECT e.codigo_individual, e.livro_id, COALESCE(l.titulo, '" . self::SEM_TITULO . "') AS titulo, i.conferido_em,
+            $codigos = $this->todas("SELECT e.id, e.codigo_individual, e.livro_id, COALESCE(l.titulo, '" . self::SEM_TITULO . "') AS titulo, i.conferido_em,
                                             (SELECT GROUP_CONCAT(au.nome ORDER BY la.ordem SEPARATOR ', ') FROM livro_autores la JOIN autores au ON au.id = la.autor_id WHERE la.livro_id = l.id) AS autores
                                      FROM exemplares e JOIN livros l ON l.id = e.livro_id
                                      LEFT JOIN inventario_itens i ON i.exemplar_id = e.id AND i.inventario_id = ?
                                      WHERE e.codigo_individual LIKE ? ORDER BY e.codigo_individual LIMIT " . max(1, $limite),
                 [$inventarioId, $padrao]);
             foreach ($codigos as $c) {
-                $saida[] = ['tipo' => 'exemplar', 'codigo' => $c['codigo_individual'], 'livro_id' => (int)$c['livro_id'], 'titulo' => $c['titulo'],
+                $saida[] = ['tipo' => 'exemplar', 'codigo' => $c['codigo_individual'], 'exemplar_id' => (int)$c['id'], 'livro_id' => (int)$c['livro_id'], 'titulo' => $c['titulo'],
                     'detalhe' => ($c['autores'] ?: 'Autor não informado') . ($c['conferido_em'] !== null ? ' · já encontrado' : ''), 'conferido' => $c['conferido_em'] !== null];
             }
         }

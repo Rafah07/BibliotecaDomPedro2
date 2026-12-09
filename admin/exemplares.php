@@ -25,6 +25,7 @@ $filtros = [
     'arquivados' => $opcao('arquivados', ['sim', 'todos']),
     'inconsistentes' => admin_param($_GET, 'inconsistentes') === '1' ? '1' : '',
     'etiqueta' => $opcao('etiqueta', ['sem', 'gerada']),
+    'conferencia' => $opcao('conferencia', ['nunca', 'conferido']),
     'cdd' => $opcao('cdd', ['aprovada', 'pendente']),
     'livro' => (int)admin_param($_GET, 'livro') > 0 ? (string)(int)admin_param($_GET, 'livro') : '',
     'ordem' => $opcao('ordem', Biblioteca\Repositories\ExemplarRepository::ORDENS),
@@ -45,22 +46,24 @@ try {
     exit;
 }
 $temFiltro = $filtros['q'] !== '' || $filtros['conservacao'] !== '' || $filtros['localizacao'] !== '' || $filtros['carimbo'] !== '' || $filtros['arquivados'] !== ''
-    || $filtros['inconsistentes'] !== '' || $filtros['etiqueta'] !== '' || $filtros['cdd'] !== '' || $filtros['livro'] !== '' || $filtros['situacao'] !== 'ativos';
+    || $filtros['inconsistentes'] !== '' || $filtros['etiqueta'] !== '' || $filtros['conferencia'] !== '' || $filtros['cdd'] !== '' || $filtros['livro'] !== '' || $filtros['situacao'] !== 'ativos';
 $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeEtiqueta = auth_pode('etiquetas.gerar');
 $filtrosEtiqueta = array_filter(array_intersect_key($filtros, array_flip(['q', 'situacao', 'conservacao', 'localizacao', 'carimbo', 'etiqueta', 'cdd', 'livro'])));
 
-admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261205b']));
+admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261209ce']));
 ?>
 
 <?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Exemplares']]) ?>
 
 <section class="adm-page-head">
     <div>
+        <p class="adm-eyebrow">Exemplares físicos</p>
         <h1>Exemplares e códigos BDP</h1>
         <p>Cada exemplar é um livro físico, com o seu código BDP (ex.: BDP-000001). Carimbo e estante são só acompanhamento: não impedem o empréstimo.</p>
     </div>
     <div class="adm-page-head__actions">
+        <a class="adm-button adm-button--ghost" href="<?= e(admin_url('conferir-exemplares')) ?>"><?= icon('clipboard-check') ?> Conferir exemplares</a>
         <a class="adm-button adm-button--ghost" href="<?= e(admin_url('organizacao-fisica')) ?>"><?= icon('map-pin') ?> Estantes</a>
         <?php if ($podeEtiqueta): ?><a class="adm-button adm-button--ghost" href="<?= e(admin_url('etiquetas')) ?>"><?= icon('printer') ?> Etiquetas</a><?php endif; ?>
         <?php if (auth_pode('exemplares.gerenciar')): ?>
@@ -69,6 +72,8 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
     </div>
 </section>
 
+<?= acervo_abas('exemplares', ['nao_conferidos' => (int)$resumo['nunca_conferidos']]) ?>
+
 <?= admin_flash_html() ?>
 
 <section class="adm-stats adm-stats--6" aria-label="Resumo dos exemplares">
@@ -76,7 +81,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
     <?= fisico_stat('Disponíveis', $resumo['disponiveis'], 'Podem ser emprestados', 'circle-check', 'green', admin_url_filtros($base, ['situacao' => 'disponivel'])) ?>
     <?= fisico_stat('Emprestados', $resumo['emprestados'], 'Com empréstimo ativo', 'book-open-check', 'indigo', admin_url_filtros($base, ['situacao' => 'emprestado'])) ?>
     <?= fisico_stat('Indisponíveis', $resumo['indisponiveis'], 'Manutenção, danificados ou fora de circulação', 'circle-alert', 'amber', admin_url_filtros($base, ['situacao' => 'indisponiveis'])) ?>
-    <?= fisico_stat('Ainda não carimbados', $resumo['sem_carimbo'], 'Acompanhamento (não impede empréstimo)', 'stamp', 'teal', admin_url_filtros($base, ['carimbo' => 'aguardando'])) ?>
+    <?= fisico_stat('Não conferidos', $resumo['nunca_conferidos'], 'Livro físico ainda não conferido', 'clipboard-check', 'teal', admin_url_filtros($base, ['conferencia' => 'nunca'])) ?>
     <?= fisico_stat('Arquivados', $resumo['arquivados'], 'Podem ser restaurados', 'archive', 'red', admin_url_filtros($base, ['arquivados' => 'sim', 'situacao' => 'todas'])) ?>
 </section>
 
@@ -142,6 +147,13 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
                     <?php endforeach; ?>
                 </select>
             </label>
+            <label class="adm-filter"><span>Conferência</span>
+                <select class="adm-select" name="conferencia">
+                    <option value="">Todos</option>
+                    <option value="nunca"<?= $filtros['conferencia'] === 'nunca' ? ' selected' : '' ?>>Ainda não conferidos</option>
+                    <option value="conferido"<?= $filtros['conferencia'] === 'conferido' ? ' selected' : '' ?>>Conferidos</option>
+                </select>
+            </label>
             <label class="adm-filter"><span>Etiqueta</span>
                 <select class="adm-select" name="etiqueta">
                     <option value="">Todas</option>
@@ -175,6 +187,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
             <div class="adm-selecao-barra">
                 <span data-selecao-total aria-live="polite">Nenhum exemplar selecionado</span>
                 <?php if ($podeGerenciar && $filtros['arquivados'] !== 'sim'): ?>
+                    <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="conferir" data-selecao-enviar disabled><?= icon('clipboard-check') ?> Marcar como conferidos</button>
                     <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="carimbar" data-selecao-enviar disabled><?= icon('stamp') ?> Marcar como carimbados</button>
                 <?php elseif ($podeGerenciar): ?>
                     <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="restaurar" data-selecao-enviar disabled><?= icon('archive-restore') ?> Restaurar selecionados</button>
@@ -193,6 +206,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
                         <th scope="col">Conservação</th>
                         <th scope="col">Situação</th>
                         <th scope="col">Carimbo</th>
+                        <?= admin_th_ordenar('Conferência', 'conferencia', $base, $filtros) ?>
                         <th scope="col" class="adm-actions-col">Ações</th>
                     </tr>
                 </thead>
@@ -213,11 +227,13 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
                             <td data-label="Conservação"><?= acervo_badge_conservacao($ex['estado_conservacao']) ?></td>
                             <td data-label="Situação"><?= acervo_badge_situacao($ex['situacao']) ?><?= $ex['arquivado_em'] ? ' <span class="ag-badge ag-badge--neutro">' . icon('archive') . ' Arquivado</span>' : '' ?></td>
                             <td data-label="Carimbo" class="adm-table__muted"><?= $ex['carimbo_status'] === 'aguardando' ? 'Não carimbado' : 'Carimbado' ?></td>
+                            <td data-label="Conferência"><?= $ex['conferido_em'] ? '<span class="ag-badge ag-badge--ok">' . icon('check') . ' ' . e(admin_data_hora($ex['conferido_em'], false)) . '</span>'
+                                : ($ex['situacao'] !== 'baixado' ? '<a class="ag-badge ag-badge--pendente" href="' . e(admin_url('conferir-exemplares') . '?id=' . (int)$ex['id']) . '">' . icon('hourglass') . ' Conferir</a>' : '<span class="adm-table__muted">—</span>') ?></td>
                             <td class="adm-actions-col"><a class="adm-button adm-button--ghost adm-button--sm" href="<?= e($url) ?>"><?= icon('eye') ?> Ver</a></td>
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$resultado['itens']): ?>
-                        <tr><td colspan="8">
+                        <tr><td colspan="9">
                             <div class="adm-empty">
                                 <?= icon('book-copy') ?>
                                 <?php if ($temFiltro): ?>
