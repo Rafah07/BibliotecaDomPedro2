@@ -355,6 +355,21 @@
     new MutationObserver((mudancas) => mudancas.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) lembrarDetalhes(n); })))
         .observe(document.body, { childList: true, subtree: true });
 
+    // ---------- Lista da revisão do início do ano (marcações guardadas só neste navegador) ----------
+    document.querySelectorAll('[data-revisao-ano]').forEach((lista) => {
+        const chave = 'bdp-revisao-' + lista.dataset.revisaoAno;
+        let marcados = [];
+        try { marcados = JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { marcados = []; }
+        lista.querySelectorAll('[data-revisao-item]').forEach((cb) => {
+            cb.checked = marcados.includes(cb.dataset.revisaoItem);
+            cb.addEventListener('change', () => {
+                document.querySelectorAll('[data-revisao-item="' + cb.dataset.revisaoItem + '"]').forEach((outro) => { outro.checked = cb.checked; });
+                const atuais = Array.from(new Set(Array.from(document.querySelectorAll('[data-revisao-item]:checked')).map((c) => c.dataset.revisaoItem)));
+                try { localStorage.setItem(chave, JSON.stringify(atuais)); } catch (e) { /* sem armazenamento */ }
+            });
+        });
+    });
+
     // ---------- Data atual ----------
     document.querySelectorAll('[data-today]').forEach((el) => {
         const now = new Date();

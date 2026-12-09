@@ -43,6 +43,8 @@ admin_page_start('alunos', 'Alunos', 'Alunos', 'Cadastro dos alunos da bibliotec
 
 <?= admin_flash_html() ?>
 
+<?php if (auth_pode('alunos.importar')): ?><?= lembrete_alunos_instrucao_html(false) ?><?php endif; ?>
+
 <section class="adm-stats" aria-label="Resumo dos alunos">
     <?php foreach ([
         ['Alunos ativos', $resumo['ativos'], 'de ' . $num($resumo['total']) . ' cadastrados', 'graduation-cap', 'blue', ['situacao' => null]],

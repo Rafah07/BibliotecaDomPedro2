@@ -290,4 +290,9 @@
     :where(html[data-tema="escuro"]) .ag-situacao-item h3 .icon { color: #9fb9ef; }
     :where(html[data-tema="escuro"]) .ag-situacao-item p { color: #b0baca; }
     :where(html[data-tema="escuro"]) .ag-historico__topo small { color: #9ea9b9; }
+    :where(html[data-tema="escuro"]) .ag-codigo-escolha { border-left-color: #2457c5; }
+    :where(html[data-tema="escuro"]) .ce-barra { background-color: #232a35; background-image: none; }
+    :where(html[data-tema="escuro"]) .ce-barra > span { background-color: #15803d; background-image: none; }
+    :where(html[data-tema="escuro"]) .ce-dados dt { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .ce-passos { color: #cad4e7; }
 }

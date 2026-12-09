@@ -76,3 +76,21 @@ php admin/tests/alunos-importacao-teste.php
 ```
 
 Cria e apaga um banco temporário (`bdp_teste_alunos_XXXX`, nunca o `DB_NAME` do `.env`), gera planilhas `.csv` e `.xlsx` fictícias numa pasta temporária e testa: sugestão de colunas, validações, duplicidades, modo “somente novos”, atualização com confirmação, prévia desatualizada, tudo ou nada (falha simulada no meio da gravação), limite de linhas, 5.000 alunos em poucos segundos, abas e cabeçalho do `.xlsx`, permissões por perfil, CSRF, arquivos falsos ou grandes demais, ausência de dados no log, nenhum arquivo deixado no servidor e preservação de livros, exemplares, administradores, importações e empréstimos.
+
+## Atualização mensal e revisão do início do ano
+
+A lista de alunos deve ser importada de novo **todo mês** (a página Importar Alunos e a página Alunos mostram
+essa instrução com um passo a passo e a data da última importação).
+
+Lembretes automáticos (`admin/includes/lembretes.php`, sem migração):
+
+- **Mensal** (quem pode importar alunos): a partir do primeiro dia útil de cada mês (segunda a sexta, fora
+  feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi), um pop-up lembra de importar a planilha.
+  Some com "Ok, já atualizei" ou quando alguém importa alunos naquele mês. "Lembrar depois" e "Importar agora"
+  só escondem o pop-up até sair do painel; o aviso continua no Início.
+- **Anual** (quem edita o site): no primeiro acesso do ano, um pop-up com a lista de revisão da biblioteca
+  (informações, regras, alunos, atrasos, acervo, contas, backup — cada pessoa vê só o que pode fazer).
+  Some com "Ok, já revisei"; até lá a lista fica também no Início.
+- Começam em janeiro de 2027 (`LEMBRETE_MENSAL_DESDE`, `LEMBRETE_ANUAL_DESDE`).
+- Quem confirmou: `acoes_administrativas` com `acao = 'lembrete.visto'`; `php ferramentas/quem-viu-novidades.php` lista.
+- Teste: `php admin/tests/lembretes-teste.php` (datas simuladas com `LEMBRETES_HOJE`, ignorada em produção).

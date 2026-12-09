@@ -99,6 +99,8 @@ admin_page_start('dashboard', 'Início', 'Início', 'Biblioteca Dom Pedro II');
 </div>
 <?php endif; ?>
 
+<?= lembretes_inicio_html() ?>
+
 <section class="adm-section" aria-labelledby="titulo-indicadores">
     <h2 class="adm-visually-hidden" id="titulo-indicadores">Indicadores do acervo</h2>
     <div class="adm-stats">
