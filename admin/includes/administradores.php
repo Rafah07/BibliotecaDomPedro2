@@ -100,6 +100,8 @@ function administradores_cadastrar_rapido(array $post): array
     }
     try {
         $novoId = administradores_repo()->criar($dados['nome'], $dados['email'], $dados['cargo'], password_hash((string)$post['senha'], PASSWORD_DEFAULT));
+        // Senha inicial provisória (migração 310): no primeiro acesso a pessoa cria uma senha só dela.
+        administradores_repo()->marcarTrocaSenha($novoId, true);
     } catch (RuntimeException $e) {
         if ($e instanceof PDOException) {
             error_log('[biblioteca] Erro ao cadastrar administrador: ' . $e->getMessage());
@@ -108,7 +110,7 @@ function administradores_cadastrar_rapido(array $post): array
         return ['ok' => false, 'valores' => $valores, 'erros' => ['email' => $e->getMessage()], 'falha' => null];
     }
     registrar_acao('usuario.cadastrar', 'administrador', $novoId, ['email' => $dados['email'], 'cargo' => $dados['cargo'] ?: 'Administrador', 'origem' => 'cadastro_rapido']);
-    admin_flash('sucesso', 'Administrador cadastrado.', $dados['nome'] . ' já pode entrar no painel com o e-mail ' . $dados['email'] . ' e a senha inicial. Entregue a senha pessoalmente e peça que a troque em "Meu perfil".');
+    admin_flash('sucesso', 'Administrador cadastrado.', $dados['nome'] . ' já pode entrar no painel com o e-mail ' . $dados['email'] . ' e a senha inicial. Entregue a senha pessoalmente: no primeiro acesso, o painel pede que a pessoa crie uma senha só dela.');
     return ['ok' => true, 'valores' => [], 'erros' => [], 'falha' => null, 'id' => $novoId];
 }
 
@@ -158,7 +160,7 @@ function administradores_form_rapido(string $acao, array $estado = [], bool $com
                     <input class="adm-input" id="cadastro-rapido-senha" type="text" name="senha" minlength="<?= AUTH_SENHA_MINIMA ?>" maxlength="72" required autocomplete="new-password" spellcheck="false" data-senha-campo>
                     <button type="button" class="adm-button adm-button--ghost adm-button--sm" data-gerar-senha><?= icon('key-round') ?> Gerar senha</button>
                 </div>
-                <span class="adm-field__hint">Pelo menos <?= AUTH_SENHA_MINIMA ?> caracteres, com letras e números. A senha fica visível para você anotar e entregar.</span>
+                <span class="adm-field__hint">Pelo menos <?= AUTH_SENHA_MINIMA ?> caracteres, com letras e números. A senha fica visível para você anotar e entregar. Ela é provisória: no primeiro acesso, a pessoa cria uma senha só dela.</span>
                 <?= $erro('senha') ?>
             </div>
         </div>

@@ -17,6 +17,9 @@ use RuntimeException;
  *   * Único perfil: toda conta é gravada como administrador (migração 200). O campo cargo é só a
  *     função da pessoa (ex.: Bibliotecária), sem efeito nas permissões.
  *   * Sempre sobra pelo menos uma conta ativa: a última não pode ser desativada.
+ *   * Conta PROTEGIDA (migração 310, coluna protegida): a conta da criadora do sistema, para apoio técnico.
+ *     Não aparece na lista nem nos totais, não abre pela página de outra conta e não pode ser desativada
+ *     nem excluída pelo painel. Também não conta como "outro administrador ativo" nas travas acima.
  */
 final class AdministradorRepository
 {
@@ -33,7 +36,7 @@ final class AdministradorRepository
      */
     public function listar(array $f, int $pagina = 1, int $porPagina = 25): array
     {
-        $where = ['excluido_em IS NULL'];
+        $where = ['excluido_em IS NULL' . $this->semProtegida()];
         $params = [];
         $q = trim((string)($f['q'] ?? ''));
         if ($q !== '') {
@@ -72,9 +75,11 @@ final class AdministradorRepository
         return ['itens' => $itens, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
     }
 
-    public function buscar(int $id): ?array
+    /** $incluirProtegida: só para a própria pessoa (Meu perfil); as demais páginas não enxergam a conta protegida. */
+    public function buscar(int $id, bool $incluirProtegida = false): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo, ultimo_acesso, criado_em, atualizado_em FROM administradores WHERE id = ? AND excluido_em IS NULL');
+        $stmt = $this->pdo->prepare('SELECT id, nome, email, perfil, cargo, ativo, ultimo_acesso, criado_em, atualizado_em FROM administradores WHERE id = ? AND excluido_em IS NULL'
+            . ($incluirProtegida ? '' : $this->semProtegida()));
         $stmt->execute([$id]);
         $a = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$a) {
@@ -90,7 +95,7 @@ final class AdministradorRepository
     {
         $r = $this->pdo->query("SELECT COUNT(*) AS total, COALESCE(SUM(ativo = 1), 0) AS ativos,
                                        COALESCE(SUM(ultimo_acesso IS NULL), 0) AS nunca_entraram
-                                FROM administradores WHERE excluido_em IS NULL")->fetch(PDO::FETCH_ASSOC);
+                                FROM administradores WHERE excluido_em IS NULL" . $this->semProtegida())->fetch(PDO::FETCH_ASSOC);
         return array_map('intval', $r);
     }
 
@@ -127,6 +132,9 @@ final class AdministradorRepository
         $cargo = trim($cargo) !== '' ? trim($cargo) : 'Administrador';
         return $this->transacao(function () use ($id, $nome, $email, $cargo, $ativo) {
             $atual = $this->bloquear($id);
+            if (!$ativo && $this->ehProtegida($id)) {
+                throw new RuntimeException(self::MSG_PROTEGIDA);
+            }
             if ((int)$atual['ativo'] === 1 && !$ativo && $atual['perfil'] !== 'bibliotecaria' && $this->outrosAdministradoresAtivos($id) === 0) {
                 throw new RuntimeException('Esta é a única conta de administrador ativa. Cadastre ou ative outro administrador antes de desativar esta conta.');
             }
@@ -164,6 +172,9 @@ final class AdministradorRepository
         }
         return $this->transacao(function () use ($id, $responsavelId) {
             $atual = $this->bloquear($id);
+            if ($this->ehProtegida($id)) {
+                throw new RuntimeException(self::MSG_PROTEGIDA);
+            }
             if ($atual['excluido_em'] !== null) {
                 throw new RuntimeException('Esta conta já foi excluída.');
             }
@@ -178,11 +189,63 @@ final class AdministradorRepository
         });
     }
 
-    /** Grava uma nova senha (hash). */
-    public function definirSenha(int $id, string $senhaHash): void
+    /**
+     * Grava uma nova senha (hash). $trocarNoProximoAcesso (migração 310): true = senha provisória, a pessoa
+     * precisa criar uma senha só dela ao entrar; false = senha definitiva; null = não mexe na marcação.
+     */
+    public function definirSenha(int $id, string $senhaHash, ?bool $trocarNoProximoAcesso = null): void
     {
         $this->bloquear($id);
         $this->pdo->prepare('UPDATE administradores SET senha_hash = ? WHERE id = ?')->execute([$senhaHash, $id]);
+        if ($trocarNoProximoAcesso !== null) {
+            $this->marcarTrocaSenha($id, $trocarNoProximoAcesso);
+        }
+    }
+
+    /** Liga ou desliga a troca de senha obrigatória no próximo acesso (sem efeito antes da migração 310). */
+    public function marcarTrocaSenha(int $id, bool $trocar): void
+    {
+        if ($this->temTrocaSenha()) {
+            $this->pdo->prepare('UPDATE administradores SET trocar_senha = ? WHERE id = ?')->execute([$trocar ? 1 : 0, $id]);
+        }
+    }
+
+    /** A conta está com senha provisória (precisa trocar ao entrar)? */
+    public function precisaTrocarSenha(int $id): bool
+    {
+        if (!$this->temTrocaSenha()) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare('SELECT trocar_senha FROM administradores WHERE id = ?');
+        $stmt->execute([$id]);
+        return (int)$stmt->fetchColumn() === 1;
+    }
+
+    /** Mensagem de recusa para qualquer tentativa de desativar ou excluir a conta protegida. */
+    public const MSG_PROTEGIDA = 'Esta conta é protegida (apoio técnico do sistema) e não pode ser desativada nem excluída.';
+
+    /** A conta é a protegida (migração 310)? */
+    public function ehProtegida(int $id): bool
+    {
+        if (!$this->temTrocaSenha()) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare('SELECT protegida FROM administradores WHERE id = ?');
+        $stmt->execute([$id]);
+        return (int)$stmt->fetchColumn() === 1;
+    }
+
+    /** Trecho de WHERE que esconde a conta protegida (vazio antes da migração 310). */
+    private function semProtegida(): string
+    {
+        return $this->temTrocaSenha() ? ' AND protegida = 0' : '';
+    }
+
+    /** As colunas da migração 310 (trocar_senha e protegida) existem? */
+    public function temTrocaSenha(): bool
+    {
+        static $tem = null;
+        return $tem ??= $this->pdo->query("SHOW COLUMNS FROM administradores LIKE 'trocar_senha'")->fetch() !== false;
     }
 
     public function senhaHash(int $id): ?string
@@ -196,7 +259,7 @@ final class AdministradorRepository
     private function outrosAdministradoresAtivos(int $id): int
     {
         // FOR UPDATE: duas pessoas não conseguem desativar as duas últimas contas ao mesmo tempo.
-        $stmt = $this->pdo->prepare("SELECT id FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND excluido_em IS NULL AND id <> ? FOR UPDATE");
+        $stmt = $this->pdo->prepare("SELECT id FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND excluido_em IS NULL AND id <> ?" . $this->semProtegida() . " FOR UPDATE");
         $stmt->execute([$id]);
         return count($stmt->fetchAll(PDO::FETCH_COLUMN));
     }

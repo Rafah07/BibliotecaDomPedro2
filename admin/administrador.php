@@ -40,14 +40,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $errosSenha = auth_senha_problema($nova, (string)($_POST['senha_confirmacao'] ?? ''));
             if (!$errosSenha) {
                 $hash = password_hash($nova, PASSWORD_DEFAULT);
-                administradores_repo()->definirSenha($conta['id'], $hash);
+                // Senha provisória (migração 310): a pessoa cria uma senha só dela ao entrar.
+                $provisoria = !$propria && admin_param($_POST, 'trocar_proximo') === '1';
+                administradores_repo()->definirSenha($conta['id'], $hash, $propria ? false : $provisoria);
                 if ($propria) {
                     auth_renovar_marca_senha($hash);
                 }
-                registrar_acao('usuario.redefinir_senha', 'administrador', $conta['id'], ['email' => $conta['email']]);
+                registrar_acao('usuario.redefinir_senha', 'administrador', $conta['id'], ['email' => $conta['email'], 'provisoria' => $provisoria]);
                 admin_flash('sucesso', 'Senha redefinida.', $propria
                     ? 'Sua nova senha já está valendo.'
-                    : 'Informe a nova senha a ' . $conta['nome'] . ' de forma segura (pessoalmente, não por e-mail ou grupo). As sessões abertas com a senha antiga foram encerradas.');
+                    : 'Entregue a senha provisória a ' . $conta['nome'] . ' pessoalmente (não por e-mail ou grupo). As sessões abertas com a senha antiga foram encerradas.'
+                        . ($provisoria && administradores_repo()->temTrocaSenha() ? ' Ao entrar com ela, o painel vai pedir que ' . $conta['nome'] . ' crie uma senha nova, só dela.' : ''));
                 admin_redirecionar(admin_url('administrador') . '?id=' . $conta['id']);
             }
         } elseif ($acao === 'salvar') {
@@ -65,7 +68,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             $valores['perfil'] = $perfilNovo;
             if (!$erros && $conta && $perfilNovo !== 'administrador' && $conta['perfil'] !== 'bibliotecaria'
-                && (int)db_query("SELECT COUNT(*) FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND id <> ?", [$conta['id']])->fetchColumn() === 0) {
+                && (int)db_query("SELECT COUNT(*) FROM administradores WHERE ativo = 1 AND perfil <> 'bibliotecaria' AND excluido_em IS NULL AND id <> ?"
+                    . (administradores_repo()->temTrocaSenha() ? ' AND protegida = 0' : ''), [$conta['id']])->fetchColumn() === 0) {
                 $erros['perfil'] = 'Esta é a única conta com nível Administrador. Cadastre outra conta de administrador antes de mudar o nível desta.';
             }
             if (!$erros) {
@@ -89,6 +93,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     admin_redirecionar(admin_url('administrador') . '?id=' . $conta['id']);
                 }
                 $novoId = administradores_repo()->criar($dados['nome'], $dados['email'], $dados['cargo'], password_hash((string)$_POST['senha'], PASSWORD_DEFAULT));
+                // A senha inicial é provisória: no primeiro acesso a pessoa cria uma senha só dela (migração 310).
+                administradores_repo()->marcarTrocaSenha($novoId, admin_param($_POST, 'trocar_proximo', '1') === '1');
                 if ($perfilNovo !== 'administrador') {
                     db_query('UPDATE administradores SET perfil = ? WHERE id = ?', [$perfilNovo, $novoId]);
                 }
@@ -96,7 +102,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     administradores_repo()->atualizar($novoId, $dados['nome'], $dados['email'], $dados['cargo'], false);
                 }
                 registrar_acao('usuario.cadastrar', 'administrador', $novoId, ['email' => $dados['email'], 'cargo' => $dados['cargo'] ?: 'Administrador']);
-                admin_flash('sucesso', 'Administrador cadastrado.', $dados['nome'] . ' já pode entrar no painel com o e-mail ' . $dados['email'] . ' e a senha inicial. Peça que troque a senha em "Meu perfil".');
+                admin_flash('sucesso', 'Administrador cadastrado.', $dados['nome'] . ' já pode entrar no painel com o e-mail ' . $dados['email'] . ' e a senha inicial. Entregue a senha pessoalmente: no primeiro acesso, o painel pede que a pessoa crie uma senha só dela.');
                 admin_redirecionar(admin_url('administradores'));
             }
         }
@@ -186,6 +192,13 @@ admin_page_start('administradores', $titulo, 'Administradores', 'Contas de acess
                         <span class="adm-field__label">Confirmação da senha <span class="adm-required" aria-hidden="true">*</span></span>
                         <input class="adm-input" type="password" name="senha_confirmacao" maxlength="72" required autocomplete="new-password">
                     </label>
+                    <div class="adm-field adm-field--full">
+                        <input type="hidden" name="trocar_proximo" value="0">
+                        <label class="adm-check-confirm">
+                            <input type="checkbox" name="trocar_proximo" value="1"<?= admin_param($_POST, 'trocar_proximo', '1') === '1' ? ' checked' : '' ?>>
+                            <span><strong>Senha provisória.</strong> No primeiro acesso, o painel pede que a pessoa crie uma senha só dela.</span>
+                        </label>
+                    </div>
                 <?php endif; ?>
 
                 <div class="adm-field adm-field--full">
@@ -213,7 +226,9 @@ admin_page_start('administradores', $titulo, 'Administradores', 'Contas de acess
                     <span class="adm-step">2</span>
                     <div>
                         <h2>Redefinir senha</h2>
-                        <p>A senha atual nunca é exibida. Ao redefinir, as sessões abertas com a senha antiga são encerradas.</p>
+                        <p><?= $propria
+                            ? 'A senha atual nunca é exibida. Ao redefinir, as sessões abertas com a senha antiga são encerradas.'
+                            : 'Use quando a pessoa esqueceu a senha. Crie uma senha provisória e entregue pessoalmente; ao entrar, ela cria uma senha só dela. As sessões abertas com a senha antiga são encerradas.' ?></p>
                     </div>
                 </div>
                 <?php if ($errosSenha): ?><?= admin_aviso('erro', $errosSenha) ?><?php endif; ?>
@@ -226,6 +241,13 @@ admin_page_start('administradores', $titulo, 'Administradores', 'Contas de acess
                     <span class="adm-field__label">Confirmação</span>
                     <input class="adm-input" type="password" name="senha_confirmacao" maxlength="72" required autocomplete="new-password">
                 </label>
+                <?php if (!$propria): ?>
+                    <input type="hidden" name="trocar_proximo" value="0">
+                    <label class="adm-check-confirm">
+                        <input type="checkbox" name="trocar_proximo" value="1" checked>
+                        <span><strong>Pedir que troque no próximo acesso.</strong> Ao entrar com a senha provisória, a pessoa precisa criar uma senha nova antes de usar o painel.</span>
+                    </label>
+                <?php endif; ?>
                 <button type="submit" class="adm-button adm-button--ghost adm-button--block"><?= icon('key-round') ?> Redefinir senha</button>
             </form>
         <?php endif; ?>

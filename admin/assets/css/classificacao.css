@@ -259,6 +259,23 @@ button.adm-quick__item { font: inherit; text-align: left; cursor: pointer; color
 .adm-login__form { display: grid; gap: 14px; margin-bottom: 14px; }
 .adm-login .adm-link { justify-self: center; display: inline-flex; align-items: center; gap: 6px; }
 .adm-login code { padding: 1px 5px; border-radius: 4px; background: var(--adm-white); font-size: 12px; }
+/* Ajuda do login: "Esqueci minha senha ou e-mail" e "Não tenho conta ainda" (abrem sem JavaScript). */
+.adm-login__ajuda { display: grid; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--adm-border); }
+.adm-login__duvida { border: 1px solid var(--adm-border); border-radius: 8px; background: var(--adm-white); }
+.adm-login__duvida > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; font-weight: 600; color: var(--adm-blue); list-style: none; }
+.adm-login__duvida > summary::-webkit-details-marker { display: none; }
+.adm-login__duvida > summary::after { content: "+"; margin-left: auto; font-size: 18px; line-height: 1; color: var(--adm-muted); }
+.adm-login__duvida[open] > summary::after { content: "\2212"; }
+.adm-login__duvida > summary svg { width: 18px; height: 18px; flex: none; }
+.adm-login__duvida > summary:focus-visible { outline: 2px solid var(--adm-blue); outline-offset: 2px; border-radius: 8px; }
+.adm-login__resposta { padding: 0 12px 12px; font-size: 14px; color: var(--adm-text); }
+.adm-login__resposta p { margin: 0 0 8px; }
+.adm-login__resposta ol { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; }
+.adm-login__suporte { padding: 10px 12px; border-radius: 8px; background: var(--adm-blue-50); }
+.adm-login__suporte p:last-child { margin-bottom: 0; }
+.adm-login__contatos { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-login__sair-form { justify-self: center; }
+.adm-login__sair { border: 0; background: none; cursor: pointer; font: inherit; color: var(--adm-muted); }
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 1280px) {
@@ -361,4 +378,12 @@ button.adm-quick__item { font: inherit; text-align: left; cursor: pointer; color
     :where(html[data-tema="escuro"]) .adm-login__brand small { color: #a6afbb; }
     :where(html[data-tema="escuro"]) .adm-login__lead { color: #a6afbb; }
     :where(html[data-tema="escuro"]) .adm-login code { background-color: #1e2631; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-login__ajuda { border-top-color: #313b49; }
+    :where(html[data-tema="escuro"]) .adm-login__duvida { border-color: #313b49; background-color: #1e2631; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-login__duvida > summary { color: #94b9eb; }
+    :where(html[data-tema="escuro"]) .adm-login__duvida > summary::after { color: #a6afbb; }
+    :where(html[data-tema="escuro"]) .adm-login__duvida > summary:focus-visible { outline-color: #1a4a8c; }
+    :where(html[data-tema="escuro"]) .adm-login__resposta { color: #cad4e7; }
+    :where(html[data-tema="escuro"]) .adm-login__suporte { background-color: #131d2d; background-image: none; }
+    :where(html[data-tema="escuro"]) .adm-login__sair { border-color: currentcolor; background-color: transparent; background-image: none; color: #a6afbb; }
 }
