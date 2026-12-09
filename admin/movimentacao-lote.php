@@ -8,6 +8,9 @@
  * exemplar ganha uma linha no histórico (código, localização anterior, nova, responsável, data e o
  * número da operação). A chave do formulário impede gravar duas vezes (clique duplo/reenvio).
  * "Desfazer" fica em Ações recentes, enquanto for seguro.
+ *
+ * A lista de Exemplares do Acervo também manda para cá os selecionados (acao=previa, ids[] e
+ * voltar): a pessoa pula direto para o passo 2 e, no fim, volta para a lista de onde veio.
  */
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/acervo-fisico.php';
@@ -45,6 +48,14 @@ function mov_consulta(array $f): array
     return $c;
 }
 
+/** Endereço do painel para onde voltar (lista de Exemplares); nunca um endereço de fora. */
+function mov_voltar(): string
+{
+    $v = (string)($_POST['voltar'] ?? '');
+    return $v !== '' && str_starts_with($v, '/') && !str_starts_with($v, '//') && !preg_match('/[\r\n]/', $v) ? mb_substr($v, 0, 500) : '';
+}
+
+$voltar = mov_voltar();
 $etapa = 'selecao';
 $selecionados = [];
 $destino = null;
@@ -56,6 +67,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $acao = admin_param($_POST, 'acao');
     $postFiltros = array_intersect_key($_POST, $filtros);
     $filtros = array_merge($filtros, array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, 100) : '', $postFiltros));
+    if (!preg_match('/^(triagem|e\d+|p\d+)$/', (string)$filtros['origem'])) {
+        $filtros['origem'] = ''; // a lista de Exemplares manda origem=selecao (das etiquetas): não é filtro daqui
+    }
     $ids = array_values(array_unique(array_filter(array_map('intval', is_array($_POST['ids'] ?? null) ? $_POST['ids'] : []), fn ($i) => $i > 0)));
     if (admin_param($_POST, 'todos') === '1') {
         $ids = preparo_repo()->idsPlanilha(mov_consulta($filtros), MOV_LOTE_MAXIMO + 1);
@@ -109,7 +123,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 admin_flash('sucesso', fisico_numero((int)$op['resultado']) . ' exemplar(es) movido(s) para ' . $destinoTexto . '.',
                     'Operação nº ' . $op['id'] . '. O histórico de cada exemplar registrou a mudança.' . ($jaEstavam ? ' ' . $jaEstavam . ' já estavam nesse destino e não mudaram.' : '')
                     . ' Errou? Use "Desfazer" em Ações recentes.');
-                admin_redirecionar(admin_url('acoes-recentes') . '?operacao=' . $op['id']);
+                admin_redirecionar($voltar !== '' ? $voltar : admin_url('acoes-recentes') . '?operacao=' . $op['id']);
             }
         }
     } catch (AcervoException $e) {
@@ -138,8 +152,11 @@ $filtrosLink = array_filter($filtros, fn ($v) => $v !== '' && $v !== 'todos');
 $podeBackup = auth_pode('sistema.manutencao');
 
 /** Campos ocultos que carregam a seleção e os filtros de um passo para o outro. */
-$ocultos = function () use ($selecionados, $filtros, $chave): string {
+$ocultos = function () use ($selecionados, $filtros, $chave, $voltar): string {
     $h = csrf_campo() . '<input type="hidden" name="chave" value="' . e($chave) . '">';
+    if ($voltar !== '') {
+        $h .= '<input type="hidden" name="voltar" value="' . e($voltar) . '">';
+    }
     foreach ($selecionados as $x) {
         $h .= '<input type="hidden" name="ids[]" value="' . (int)$x['id'] . '">';
     }
@@ -248,7 +265,7 @@ admin_page_start('movimentacao-lote', 'Movimentação em lote', 'Organização F
                         <?= fisico_campo_local('destino_id', $destino, 'Escolha a prateleira de destino', 'mov-destino') ?></fieldset>
                     <label class="adm-field"><span class="adm-field__sublabel">Motivo <span class="adm-optional">(opcional)</span></span><input class="adm-input" name="motivo" maxlength="200" value="<?= e($motivo) ?>" placeholder="Ex.: reorganização da estante C"></label>
                     <div class="adm-form-actions">
-                        <a class="adm-button adm-button--ghost" href="<?= e(admin_url_filtros($base, $filtrosLink)) ?>"><?= icon('arrow-left') ?> Voltar à seleção</a>
+                        <a class="adm-button adm-button--ghost" href="<?= e($voltar !== '' ? $voltar : admin_url_filtros($base, $filtrosLink)) ?>"><?= icon('arrow-left') ?> Voltar à seleção</a>
                         <button class="adm-button adm-button--primary" type="submit"><?= icon('arrow-right') ?> Revisar movimentação</button>
                     </div>
                 </form>

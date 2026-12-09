@@ -379,7 +379,7 @@ admin_page_start('cadastrar-exemplar', $tituloPagina, 'Acervo', 'Obras, exemplar
                 <label class="adm-field" data-so-existente hidden>
                     <span class="adm-field__label">Código escrito no livro</span>
                     <input class="adm-input adm-mono" type="text" name="codigo_existente" value="<?= e($fx['codigo_existente']) ?>" placeholder="<?= e(CodigoBdp::EXEMPLO) ?>" autocapitalize="characters" spellcheck="false" autocomplete="off">
-                    <span class="adm-field__hint">Formato <?= e(CodigoBdp::EXEMPLO) ?>. O sistema confere se o código já existe e não gera outro.</span>
+                    <span class="adm-field__hint">Formato <?= e(CodigoBdp::EXEMPLO) ?> (ou só o número: 12 vira BDP-000012). O sistema confere se o código já existe e não gera outro.</span>
                 </label>
                 <label class="adm-field">
                     <span class="adm-field__label">Estado de conservação</span>

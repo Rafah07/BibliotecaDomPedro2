@@ -99,13 +99,13 @@ return [
     [
         'id' => 'faq-codigo-bdp-nao-encontrado',
         'titulo' => 'O código BDP não foi encontrado',
-        'resumo' => 'Confira se digitou as letras BDP e os 6 números. Se o código não existir, pesquise pelo título.',
-        'palavras' => ['código não encontrado', 'código bdp', 'código incompleto', 'não existe', 'etiqueta ilegível'],
+        'resumo' => 'Confira o número da etiqueta (pode ser só o número, ex.: 123). Se o código não existir, pesquise pelo título.',
+        'palavras' => ['código não encontrado', 'código bdp', 'código incompleto', 'código inválido', 'não existe', 'etiqueta ilegível'],
         'objetivo' => 'Achar o exemplar certo.',
-        'quando' => ['Aparece "Código incompleto." ou "O código ... não existe."'],
+        'quando' => ['Aparece "Código inválido." ou "O código ... não existe."'],
         'requisitos' => ['O volume em mãos.'],
         'passos' => [
-            ['titulo' => 'Código incompleto', 'texto' => 'Digite as letras BDP e os **6 números**, como estão na etiqueta: `BDP-000123`, não `BDP-123`.'],
+            ['titulo' => 'Código inválido', 'texto' => 'Digite o número da etiqueta. Vale o código completo (`BDP-000123`), com menos zeros (`BDP-123`) ou só o número (`123`).'],
             ['titulo' => 'Código não existe', 'texto' => 'Confira se nenhum número foi trocado (6 e 8, 1 e 7). Pesquise pelo título e compare os códigos da lista.'],
             ['titulo' => 'Etiqueta ilegível', 'texto' => 'Não adivinhe. Identifique o volume pelo título, confira na lista de exemplares e imprima uma etiqueta nova.'],
             ['titulo' => 'Volume sem código', 'texto' => 'Se o volume nunca foi cadastrado, cadastre o exemplar com ele em mãos.'],
@@ -117,7 +117,7 @@ return [
         ],
         'cuidados' => ['Confira sempre o título que aparece na tela.'],
         'relacionados' => ['codigos-bdp', 'consultar-exemplar', 'cadastrar-exemplar'],
-        'confere' => ['novo-emprestimo.php' => ['Código incompleto.'], '../src/Support/CodigoBdp.php' => ['está incompleto ou com números a mais']],
+        'confere' => ['novo-emprestimo.php' => ['Código inválido.'], '../src/Support/CodigoBdp.php' => ['não é um código BDP válido']],
     ],
     [
         'id' => 'faq-exemplar-indisponivel',

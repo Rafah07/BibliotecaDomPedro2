@@ -51,7 +51,7 @@ $podeGerenciar = auth_pode('exemplares.gerenciar');
 $podeEtiqueta = auth_pode('etiquetas.gerar');
 $filtrosEtiqueta = array_filter(array_intersect_key($filtros, array_flip(['q', 'situacao', 'conservacao', 'localizacao', 'carimbo', 'etiqueta', 'cdd', 'livro'])));
 
-admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261209ce']));
+admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, exemplares e códigos BDP', array_merge(FISICO_CSS, ['assets/css/acervo-gestao.css?v=20261209mv']));
 ?>
 
 <?= acervo_breadcrumb([['Início', admin_url('dashboard')], ['Acervo', admin_url('acervo')], ['Exemplares']]) ?>
@@ -97,13 +97,13 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
     </div>
 
     <?php if ($filtros['q'] !== '' && Biblioteca\Support\CodigoBdp::pareceCodigo($filtros['q']) && !Biblioteca\Support\CodigoBdp::normalizar($filtros['q'])): ?>
-        <?= admin_aviso('aviso', 'Código incompleto.', Biblioteca\Support\CodigoBdp::mensagemInvalido($filtros['q'])) ?>
+        <?= admin_aviso('aviso', 'Código inválido.', Biblioteca\Support\CodigoBdp::mensagemInvalido($filtros['q'])) ?>
     <?php endif; ?>
     <form class="adm-toolbar adm-toolbar--search" method="get" action="<?= e($base) ?>" data-loading-form data-pesquisa>
-        <label class="adm-field-search adm-toolbar__q">
+        <label class="adm-field-search adm-toolbar__q<?= ($_GET['novidade'] ?? '') === 'codigo-so-numero' ? ' adm-novidade-destaque' : '' ?>" id="campo-exemplares-pesquisa">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Pesquisar exemplares</span>
-            <input type="search" name="q" placeholder="Código BDP, título, autor, ISBN, editora, CDD ou estante..." value="<?= e($filtros['q']) ?>" autocomplete="off" data-campo-codigo>
+            <input type="search" name="q" placeholder="Código BDP (ou só o número), título, autor, ISBN, editora, CDD ou estante..." value="<?= e($filtros['q']) ?>" autocomplete="off" data-campo-codigo>
         </label>
         <div class="adm-filters adm-filters--4">
             <label class="adm-filter"><span>Situação</span>
@@ -175,6 +175,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
         <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> <span>Pesquisar</span></button>
         <a class="adm-button adm-button--ghost adm-button--sm" href="<?= e($base) ?>"><?= icon('filter-x') ?> Limpar filtros</a>
     </form>
+    <?= novidade_balao_html('codigo-so-numero') ?>
     <?php if ($filtros['livro'] !== '' || $filtros['inconsistentes'] !== ''): ?>
         <p class="adm-filtro-ativo"><?= icon('info') ?> Mostrando só os exemplares <?= $filtros['livro'] !== '' ? 'da obra nº ' . (int)$filtros['livro'] : 'com situação diferente do empréstimo registrado (confira cada um)' ?>. <a href="<?= e(admin_url_filtros($base, $filtros, ['livro' => null, 'inconsistentes' => null, 'pagina' => null])) ?>">Ver todos</a></p>
     <?php endif; ?>
@@ -189,6 +190,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
                 <?php if ($podeGerenciar && $filtros['arquivados'] !== 'sim'): ?>
                     <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="conferir" data-selecao-enviar disabled><?= icon('clipboard-check') ?> Marcar como conferidos</button>
                     <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="carimbar" data-selecao-enviar disabled><?= icon('stamp') ?> Marcar como carimbados</button>
+                    <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('movimentacao-lote')) ?>" name="acao" value="previa" data-selecao-enviar disabled><?= icon('move') ?> Mudar estante/prateleira</button>
                 <?php elseif ($podeGerenciar): ?>
                     <button type="submit" class="adm-button adm-button--ghost adm-button--sm" formaction="<?= e(admin_url('exemplares-acao')) ?>" name="acao" value="restaurar" data-selecao-enviar disabled><?= icon('archive-restore') ?> Restaurar selecionados</button>
                 <?php endif; ?>
@@ -238,7 +240,7 @@ admin_page_start('exemplares', 'Exemplares e códigos BDP', 'Acervo', 'Obras, ex
                                 <?= icon('book-copy') ?>
                                 <?php if ($temFiltro): ?>
                                     <strong>Nenhum exemplar encontrado</strong>
-                                    <span>Revise a pesquisa ou os filtros. Para encontrar um exemplar, digite o código BDP completo, como está na etiqueta (ex.: BDP-000001).</span>
+                                    <span>Revise a pesquisa ou os filtros. Para encontrar um exemplar, digite o código BDP da etiqueta (ex.: BDP-000001) ou só o número (ex.: 1).</span>
                                 <?php else: ?>
                                     <strong>Nenhum exemplar físico cadastrado ainda</strong>
                                     <span>Cadastre os exemplares pela página da obra ou pelo botão "Cadastrar exemplar".</span>

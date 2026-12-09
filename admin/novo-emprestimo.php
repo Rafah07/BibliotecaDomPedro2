@@ -66,7 +66,9 @@ try {
         if ($encontrado && $encontrado['situacao'] === 'disponivel' && $encontrado['arquivado_em'] === null && !$encontrado['emprestimo_aberto']) {
             admin_redirecionar(admin_url_filtros($base, ['aluno' => $aluno['id'], 'exemplar' => $encontrado['id']]));
         }
-        $codigoInexistente = $encontrado ? null : $codigoDigitado;
+        // Só o número ("12") que não é de nenhum exemplar: pode ser parte de um título ou ISBN, então
+        // pesquisa normalmente em vez de dizer que o código não existe.
+        $codigoInexistente = $encontrado || CodigoBdp::soNumero($qe) ? null : $codigoDigitado;
     }
     $exemplares = $aluno && !$exemplar && $qe !== '' && !$codigoInvalido && !$codigoInexistente ? $repo->pesquisarExemplares($qe) : null;
 } catch (PDOException $e) {
@@ -179,7 +181,7 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
         <span class="adm-step">2</span>
         <div>
             <h2 id="titulo-exemplar">Livro e exemplar</h2>
-            <p>Digite o código BDP escrito na etiqueta (ex.: BDP-000123) e pressione Enter para conferir o livro encontrado. Sem a etiqueta em mãos, pesquise por título, autor ou ISBN. Só os exemplares físicos disponíveis podem ser emprestados.</p>
+            <p>Digite o código BDP escrito na etiqueta (ex.: BDP-000123, ou só o número 123) e pressione Enter para conferir o livro encontrado. Sem a etiqueta em mãos, pesquise por título, autor ou ISBN. Só os exemplares físicos disponíveis podem ser emprestados.</p>
         </div>
     </div>
     <?php if ($exemplar): ?>
@@ -200,12 +202,12 @@ admin_page_start('emprestimos', 'Novo empréstimo', 'Empréstimos', 'Circulaçã
             <label class="adm-field-search adm-toolbar__q">
                 <?= icon('search') ?>
                 <span class="adm-visually-hidden">Código BDP do exemplar, título, autor ou ISBN</span>
-                <input type="search" name="qe" value="<?= e($qe) ?>" placeholder="Digite o código do exemplar (BDP-000123), título, autor ou ISBN..." autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+                <input type="search" name="qe" value="<?= e($qe) ?>" placeholder="Digite o código do exemplar (BDP-000123 ou só 123), título, autor ou ISBN..." autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
             </label>
             <button type="submit" class="adm-button adm-button--primary adm-button--sm"><?= icon('search') ?> <span>Pesquisar exemplar</span></button>
         </form>
         <?php if ($codigoInvalido): ?>
-            <?= admin_aviso('erro', 'Código incompleto.', CodigoBdp::mensagemInvalido($qe)) ?>
+            <?= admin_aviso('erro', 'Código inválido.', CodigoBdp::mensagemInvalido($qe)) ?>
         <?php elseif ($codigoInexistente): ?>
             <?= admin_aviso('erro', 'O código ' . $codigoInexistente . ' não existe.', 'Nenhum exemplar tem este código. Confira a digitação, pesquise pelo título ou cadastre o exemplar com este código (o aluno continua escolhido).') ?>
             <?php if (auth_pode('exemplares.gerenciar')): ?><p><a class="adm-button adm-button--primary adm-button--sm" href="<?= e(admin_url_filtros(admin_url('cadastrar-exemplar'), ['aluno' => $aluno['id'], 'codigo' => $codigoInexistente])) ?>"><?= icon('book-plus') ?> Cadastrar exemplar com o código <?= e($codigoInexistente) ?></a></p><?php endif; ?>

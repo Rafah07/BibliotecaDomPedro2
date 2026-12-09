@@ -28,6 +28,14 @@ const NOVIDADES = [
         'permissoes' => ['exemplares.gerenciar'],
         'ancora' => 'campo-conferir-codigo',
     ],
+    'codigo-so-numero' => [
+        'numero' => 3,
+        'titulo' => 'Novidade: código BDP só com o número e mudar de estante mais fácil',
+        'texto' => 'Agora, em todo lugar que pede o código BDP, dá para digitar <strong>só o número</strong>: <strong>12</strong> ou <strong>000012</strong> já é reconhecido como <strong>BDP-000012</strong>. Na página de um exemplar tem o botão <strong>Mudar estante ou prateleira</strong> (ou <strong>Definir estante e prateleira</strong>, se ele ainda não tem lugar). E na lista de <strong>Exemplares</strong> você pode marcar vários e clicar em <strong>Mudar estante/prateleira</strong> para mover todos de uma vez.',
+        'balao' => 'É aqui: na pesquisa dos exemplares, digite só o número do código (ex.: <strong>12</strong>). Para mover vários, marque as caixinhas da lista e clique em <strong>Mudar estante/prateleira</strong>. Para um só, abra o exemplar e use <strong>Mudar estante ou prateleira</strong>.',
+        'permissoes' => ['exemplares.gerenciar'],
+        'ancora' => 'campo-exemplares-pesquisa',
+    ],
 ];
 
 /** A primeira novidade que a pessoa logada ainda não confirmou com "Ok, entendi" (ou null). */
@@ -97,6 +105,9 @@ function novidade_url_mostrar(string $chave): string
     }
     if ($chave === 'conferir-exemplares') {
         return admin_url('conferir-exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
+    }
+    if ($chave === 'codigo-so-numero') {
+        return admin_url('exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
     }
     return admin_url('acervo');
 }

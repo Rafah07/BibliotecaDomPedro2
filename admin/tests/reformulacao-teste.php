@@ -149,7 +149,7 @@ confere('12. "Utilizar código existente": o código escrito no livro é aceito 
 $antes = $num('SELECT COUNT(*) FROM exemplares');
 [$s, $h] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$coracao, 'quantidade' => '1', 'modo_codigo' => 'existente', 'codigo_existente' => 'BDP-000501', 'situacao' => 'disponivel']);
 confere('13. código duplicado é bloqueado e nada é gravado', $s === 200 && str_contains($h, 'já está cadastrado') && $num('SELECT COUNT(*) FROM exemplares') === $antes);
-[$s, $h] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$coracao, 'quantidade' => '1', 'modo_codigo' => 'existente', 'codigo_existente' => 'BDP-12', 'situacao' => 'disponivel']);
+[$s, $h] = $bib->ir('admin/cadastrar-exemplar.php', ['csrf' => $tb, 'livro_id' => (string)$coracao, 'quantidade' => '1', 'modo_codigo' => 'existente', 'codigo_existente' => 'BDP-0', 'situacao' => 'disponivel']);
 confere('13. código inválido é recusado', $s === 200 && $num('SELECT COUNT(*) FROM exemplares') === $antes);
 
 // 14. Vários exemplares de uma vez.

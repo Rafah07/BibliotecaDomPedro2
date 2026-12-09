@@ -260,7 +260,9 @@ confere('limite de resultados avisa que há mais', count($r['itens']) === 5 && $
 $r = $repo->pesquisarExemplares(' bdp-000004 ');
 confere('pesquisa pelo código digitado (minúsculas e espaços → BDP-000004)', count($r['disponiveis']) === 1 && $r['disponiveis'][0]['codigo_individual'] === 'BDP-000004');
 $r = $repo->pesquisarExemplares('bdp-4');
-confere('código incompleto (bdp-4) não seleciona nenhum exemplar', $r['disponiveis'] === [] && $r['indisponiveis'] === []);
+confere('código sem os zeros (bdp-4) também é o BDP-000004', count($r['disponiveis']) === 1 && $r['disponiveis'][0]['codigo_individual'] === 'BDP-000004');
+$r = $repo->pesquisarExemplares('bdp-0');
+confere('código inválido (bdp-0) não seleciona nenhum exemplar', $r['disponiveis'] === [] && $r['indisponiveis'] === []);
 $r = $repo->pesquisarExemplares('978-85-359-0277-8');
 confere('pesquisa por ISBN com hífens', count($r['disponiveis']) === 3);
 $r = $repo->pesquisarExemplares('Machado');

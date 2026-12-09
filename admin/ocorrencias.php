@@ -142,7 +142,7 @@ admin_page_start('ocorrencias', 'Ocorrências e Conservação', 'Ocorrências e 
         <form class="adm-form" method="post" action="<?= e($base) ?>" data-enviar-uma-vez>
             <?= csrf_campo() ?><input type="hidden" name="acao" value="registrar"><input type="hidden" name="chave" value="<?= e($chave) ?>">
             <input type="hidden" name="voltar" value="<?= e($voltarGet) ?>"><input type="hidden" name="inventario_id" value="<?= $inventarioGet ?: '' ?>">
-            <label class="adm-field"><span class="adm-field__sublabel">Código BDP do exemplar *</span><input class="adm-input adm-input--code" name="codigo" required maxlength="30" value="<?= e($formNova['codigo']) ?>" placeholder="BDP-000123" autocomplete="off" spellcheck="false"></label>
+            <label class="adm-field"><span class="adm-field__sublabel">Código BDP do exemplar *</span><input class="adm-input adm-input--code" name="codigo" required maxlength="30" value="<?= e($formNova['codigo']) ?>" placeholder="BDP-000123 ou só 123" autocomplete="off" spellcheck="false"></label>
             <label class="adm-field"><span class="adm-field__sublabel">Problema *</span><?= fisico_select_ocorrencia('tipo', $formNova['tipo'], 'oc-tipo') ?></label>
             <label class="adm-field"><span class="adm-field__sublabel">Observações <span class="adm-optional">(opcional)</span></span><textarea class="adm-input" name="descricao" rows="3" maxlength="1000" placeholder="Ex.: faltam as páginas 45 a 52"><?= e($formNova['descricao']) ?></textarea></label>
             <?= fisico_campo_bloqueio('oc', $formNova['bloquear']) ?>

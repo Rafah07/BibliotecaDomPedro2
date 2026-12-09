@@ -59,23 +59,23 @@ return [
     [
         'id' => 'codigos-bdp',
         'titulo' => 'Como usar o código BDP-000001',
-        'resumo' => 'O código BDP identifica cada exemplar. Ele é digitado, sempre com as letras BDP e os seis números.',
-        'palavras' => ['código bdp', 'bdp-000001', 'código do exemplar', 'etiqueta', 'digitar código', 'código incompleto', 'seis números', 'isbn', 'identificação'],
+        'resumo' => 'O código BDP identifica cada exemplar. Ele é digitado: o código completo (BDP-000012) ou só o número (12).',
+        'palavras' => ['código bdp', 'bdp-000001', 'código do exemplar', 'etiqueta', 'digitar código', 'código incompleto', 'código inválido', 'só o número', 'sem bdp', 'seis números', 'isbn', 'identificação'],
         'objetivo' => 'Identificar sem erro o volume certo em empréstimos, devoluções e etiquetas.',
         'quando' => ['Sempre que for registrar um empréstimo ou uma devolução, ou cadastrar um livro que já tem código.'],
         'requisitos' => ['O volume em mãos, com o código escrito na etiqueta ou na folha de rosto.'],
         'passos' => [
             ['titulo' => 'Conheça o formato', 'texto' => 'O código tem as letras **BDP**, um hífen e **seis números**: `BDP-000001`, `BDP-000123`. Cada exemplar tem o seu, e ele nunca é reaproveitado.'],
             ['titulo' => 'Leia o código no volume', 'texto' => 'O código fica escrito na etiqueta do exemplar. Leia os seis números com calma, um a um.'],
-            ['titulo' => 'Digite o código', 'texto' => 'Digite o código no campo da página onde está trabalhando (Novo empréstimo, Devoluções ou Exemplares). O sistema aceita letras maiúsculas ou minúsculas e o hífen é opcional: `bdp000123` e `BDP-000123` são o mesmo código.', 'dica' => 'Não existe leitor de código de barras, QR Code, RFID nem câmera. O código é sempre digitado.'],
+            ['titulo' => 'Digite o código', 'texto' => 'Digite o código no campo da página onde está trabalhando (Novo empréstimo, Devoluções ou Exemplares). O sistema aceita letras maiúsculas ou minúsculas e o hífen é opcional: `bdp000123` e `BDP-000123` são o mesmo código. Também dá para digitar **só o número**, sem as letras BDP e sem os zeros: `123` e `000123` viram `BDP-000123`.', 'dica' => 'Não existe leitor de código de barras, QR Code, RFID nem câmera. O código é sempre digitado.'],
             ['titulo' => 'Confira os seis números antes de confirmar', 'texto' => 'Compare o código que aparece na tela com o que está escrito no volume, e o título também. Só então confirme.', 'atencao' => 'Se o código estiver apagado ou faltando números, **não adivinhe**. Pesquise pelo título ou pelo ISBN e confira o volume na lista de exemplares.'],
             ['titulo' => 'Entenda as mensagens', 'lista' => [
-                '**Código incompleto**: faltam ou sobram números. Digite as letras BDP e os 6 números, como estão na etiqueta.',
+                '**Código inválido**: o texto começa com BDP, mas o número não serve (falta o número, é zero ou tem números demais). Digite o número da etiqueta, com ou sem as letras BDP.',
                 '**O código ... não existe**: nenhum exemplar tem esse código. Confira se não trocou um número.',
                 'Exemplar encontrado, mas indisponível: ele está emprestado, em manutenção ou em outra situação que não permite a operação.',
             ]],
         ],
-        'exemplo' => 'A etiqueta diz BDP-000012. A auxiliar digita `bdp 12` e recebe "Código incompleto". Ela digita `BDP-000012`, confere o título "Vidas Secas" na tela e confirma.',
+        'exemplo' => 'A etiqueta diz BDP-000012. A auxiliar digita só `12`, o sistema encontra o BDP-000012, ela confere o título "Vidas Secas" na tela e confirma.',
         'resultado' => ['O sistema encontra exatamente o exemplar que está com você.'],
         'problemas' => [
             ['Digitei o ISBN no lugar do código.', 'O ISBN é da edição, não do volume, e vários exemplares podem ter o mesmo ISBN.', 'Use o código BDP. Se pesquisar pelo ISBN, escolha na lista o exemplar cujo código confere com o volume.'],
@@ -84,10 +84,11 @@ return [
         'cuidados' => [
             'Nunca confunda o código BDP com o ISBN.',
             'Um título pode ter vários exemplares: confira sempre o código, não só o título.',
-            'Nunca complete um código incompleto "de cabeça".',
+            'Se a etiqueta estiver apagada, não adivinhe o número.',
+            'Nas pesquisas gerais (Exemplares, Acervo), um número sozinho também procura títulos e anos; o exemplar com aquele código aparece primeiro.',
         ],
         'relacionados' => ['o-que-e-exemplar', 'consultar-exemplar', 'registrar-emprestimo', 'registrar-devolucao', 'faq-codigo-bdp-nao-encontrado'],
-        'confere' => ['../src/Support/CodigoBdp.php' => ['está incompleto ou com números a mais'], 'detalhes-exemplar.php' => ['Imprimir etiqueta'], 'novo-emprestimo.php' => ['Código incompleto.']],
+        'confere' => ['../src/Support/CodigoBdp.php' => ['não é um código BDP válido', 'pode ser só o número'], 'detalhes-exemplar.php' => ['Imprimir etiqueta', 'Mudar estante ou prateleira'], 'novo-emprestimo.php' => ['Código inválido.']],
     ],
     [
         'id' => 'consultar-exemplar',
@@ -100,7 +101,7 @@ return [
         'requisitos' => ['Estar logado.'],
         'passos' => [
             ['titulo' => 'Abra Exemplares', 'texto' => 'No menu, clique em **Acervo → Exemplares e códigos BDP**. Os cartões do topo mostram **Exemplares**, **Disponíveis**, **Emprestados**, **Indisponíveis**, **Não conferidos** e **Arquivados**. Clique num cartão para filtrar.', 'imagem' => ['arquivo' => 'exemplares-lista.png', 'alt' => 'Página de exemplares com cartões de resumo e a tabela de exemplares', 'legenda' => 'Lista de exemplares.']],
-            ['titulo' => 'Pesquise', 'texto' => 'No campo **Código BDP, título, autor, ISBN, editora, CDD ou estante...**, digite o código completo (por exemplo `BDP-000002`) ou uma parte do título: a lista se atualiza enquanto você digita, sem diferença entre maiúsculas e acentos.'],
+            ['titulo' => 'Pesquise', 'texto' => 'No campo **Código BDP (ou só o número), título, autor, ISBN, editora, CDD ou estante...**, digite o código (por exemplo `BDP-000002`, ou só `2`) ou uma parte do título: a lista se atualiza enquanto você digita, sem diferença entre maiúsculas e acentos.'],
             ['titulo' => 'Use os filtros, se precisar', 'lista' => [
                 '**Situação**: Todas, exceto baixados (padrão), Todas, inclusive baixados, ou uma situação específica.',
                 '**Localização**, **Carimbo**, **Conservação**, **Conferência** (ainda não conferidos / conferidos), **Etiqueta** (ainda não gerada / já gerada), **Classificação CDD** e **Arquivados**.',
@@ -112,11 +113,11 @@ return [
         'exemplo' => 'Um aluno diz que devolveu "Dom Casmurro". A bibliotecária pesquisa `BDP-000002`, abre a ficha e vê a situação **Disponível** e, no histórico, a devolução registrada.',
         'resultado' => ['Você vê a situação atual, a localização e o histórico completo do volume.'],
         'problemas' => [
-            ['A pesquisa não encontra o código.', 'O código foi digitado incompleto ou o exemplar foi baixado.', 'Digite os 6 números. Para incluir baixados, escolha **Todas, inclusive baixados** em Situação.'],
+            ['A pesquisa não encontra o código.', 'O número foi digitado errado ou o exemplar foi baixado.', 'Confira o número da etiqueta (pode ser só o número, ex.: 34). Para incluir baixados, escolha **Todas, inclusive baixados** em Situação.'],
         ],
         'cuidados' => ['O histórico nunca é apagado: cada alteração fica registrada com data e responsável.'],
         'relacionados' => ['codigos-bdp', 'atualizar-exemplar', 'disponibilidade-exemplar', 'localizacoes'],
-        'confere' => ['exemplares.php' => ['Código BDP, título, autor, ISBN, editora, CDD ou estante...', 'Ainda não carimbados', 'Arquivados', 'Todas, exceto baixados', 'Todas, inclusive baixados', 'Limpar filtros'], 'detalhes-exemplar.php' => ['Informações do exemplar', 'Histórico de movimentações', 'Histórico de localizações', 'Empréstimos deste exemplar'], 'historico-exemplar.php' => ['Empréstimos deste exemplar']],
+        'confere' => ['exemplares.php' => ['Código BDP (ou só o número), título, autor, ISBN, editora, CDD ou estante...', 'Ainda não carimbados', 'Arquivados', 'Todas, exceto baixados', 'Todas, inclusive baixados', 'Limpar filtros'], 'detalhes-exemplar.php' => ['Informações do exemplar', 'Histórico de movimentações', 'Histórico de localizações', 'Empréstimos deste exemplar'], 'historico-exemplar.php' => ['Empréstimos deste exemplar']],
     ],
     [
         'id' => 'conferir-exemplares',
@@ -137,7 +138,7 @@ return [
         'exemplo' => 'A bibliotecária escolhe a estante 3, pega o primeiro livro, confere que a etiqueta diz BDP-000210 e que é "Dom Casmurro", muda a conservação para Regular e clica em **Confere**.',
         'resultado' => ['O exemplar fica com a data da conferência, e o histórico dele registra quem conferiu.', 'Na aba **Exemplares**, o filtro **Conferência** mostra quem falta.'],
         'problemas' => [
-            ['O código digitado não aparece.', 'O livro não tem cadastro ou o código está incompleto.', 'Digite os 6 números. Se não houver cadastro, use **Cadastrar exemplar**.'],
+            ['O código digitado não aparece.', 'O livro não tem cadastro ou o número foi digitado errado.', 'Confira o número da etiqueta (pode ser só o número). Se não houver cadastro, use **Cadastrar exemplar**.'],
         ],
         'cuidados' => ['Conferir não muda a situação nem os empréstimos do exemplar.', 'Na lista de exemplares dá para marcar vários de uma vez com **Marcar como conferidos**.'],
         'relacionados' => ['consultar-exemplar', 'atualizar-exemplar', 'localizacoes'],
@@ -162,7 +163,7 @@ return [
                 '**Complemento (opcional)**, **Código curto (opcional)** (letras sem acento, números, ponto e hífen; não se repete) e **Descrição (opcional)**.',
             ]],
             ['titulo' => 'Salve', 'texto' => 'Clique em **Salvar localização**. A mesma combinação de setor, estante, prateleira e complemento não pode ser cadastrada duas vezes.'],
-            ['titulo' => 'Indique a localização do exemplar', 'texto' => 'No cadastro do exemplar, escolha a estante e a prateleira em **Localização física**. Para um exemplar já cadastrado, use **Transferir de localização** na ficha do exemplar (veja [[tutorial:atualizar-exemplar|Como atualizar um exemplar]]).'],
+            ['titulo' => 'Indique a localização do exemplar', 'texto' => 'No cadastro do exemplar, escolha a estante e a prateleira em **Localização física**. Para um exemplar já cadastrado, use **Mudar estante ou prateleira** (ou **Definir estante e prateleira**) na ficha do exemplar; para vários de uma vez, marque-os na lista de **Exemplares** e clique em **Mudar estante/prateleira** (veja [[tutorial:atualizar-exemplar|Como atualizar um exemplar]]).'],
             ['titulo' => 'Edite ou desative', 'texto' => 'Na lista, use **Editar** para corrigir os dados ou **Desativar** quando a estante deixar de existir. Os exemplares que estão nela continuam lá; a localização só deixa de receber novos exemplares. **Reativar** volta a usá-la.'],
             ['titulo' => 'Consulte as localizações antigas', 'texto' => 'A aba **Localizações antigas (planilhas)** mostra o texto de localização que vinha das planilhas, só como referência.'],
         ],
@@ -178,15 +179,15 @@ return [
     [
         'id' => 'atualizar-exemplar',
         'titulo' => 'Como atualizar as informações de um exemplar',
-        'resumo' => 'Na ficha do exemplar, transfira de localização, atualize conservação e observações ou altere a situação.',
-        'palavras' => ['atualizar exemplar', 'editar exemplar', 'transferir', 'mudar localização', 'conservação', 'observações', 'alterar situação', 'manutenção', 'reparo'],
+        'resumo' => 'Na ficha do exemplar, mude a estante ou a prateleira, atualize conservação e observações ou altere a situação.',
+        'palavras' => ['atualizar exemplar', 'editar exemplar', 'transferir', 'mudar localização', 'mudar estante', 'mudar prateleira', 'definir estante', 'mover vários', 'conservação', 'observações', 'alterar situação', 'manutenção', 'reparo'],
         'permissao' => 'exemplares.gerenciar',
         'objetivo' => 'Manter os dados do volume iguais à realidade.',
         'quando' => ['O volume mudou de estante.', 'O volume foi danificado ou voltou do reparo.'],
         'requisitos' => ['O volume em mãos ou a informação conferida.'],
         'passos' => [
             ['titulo' => 'Abra a ficha do exemplar', 'texto' => 'Pesquise o código em **Exemplares** e clique em **Ver**. Role até **Ações**.'],
-            ['titulo' => 'Transferir de localização', 'texto' => 'Escolha a **Nova localização**, escreva o **Motivo (opcional)** e clique em **Salvar localização**. A mensagem confirma: só este exemplar mudou de lugar.'],
+            ['titulo' => 'Mudar estante ou prateleira', 'texto' => 'Ao lado de **Estante e prateleira** (ou em **Ações**), clique em **Mudar estante ou prateleira**. Se o exemplar ainda não tem lugar, o botão se chama **Definir estante e prateleira** e já vem aberto. Escolha a estante e a prateleira, escreva o **Motivo (opcional)** e clique em **Salvar localização**. A mensagem confirma: só este exemplar mudou de lugar.', 'dica' => 'Para mover vários de uma vez, marque-os na lista de **Exemplares** e clique em **Mudar estante/prateleira**: você escolhe o destino, revisa e confirma.'],
             ['titulo' => 'Conservação e observações', 'texto' => 'Escolha o **Estado de conservação** (Bom, Regular, Danificado ou Necessita reparo), ajuste as **Observações** e clique em **Salvar**.'],
             ['titulo' => 'Alterar situação', 'texto' => 'Escolha a **Nova situação** (Disponível para empréstimo, Fora de circulação, Em manutenção ou Danificado), escreva o motivo, se quiser, e clique em **Salvar situação**.', 'dica' => '"Emprestado" só é definido pelo módulo de empréstimos. Para mudar um exemplar emprestado, registre a devolução.'],
             ['titulo' => 'Confira o histórico', 'texto' => 'Cada alteração aparece em **Histórico de movimentações**, com data e responsável.'],
@@ -198,7 +199,7 @@ return [
         ],
         'cuidados' => ['Para extravio ou baixa, use as ações próprias (veja [[tutorial:pendencias-exemplar|Extravio, baixa e pendências]]).'],
         'relacionados' => ['consultar-exemplar', 'disponibilidade-exemplar', 'pendencias-exemplar'],
-        'confere' => ['detalhes-exemplar.php' => ['Transferir de localização', 'Salvar localização', 'Conservação e observações', 'Alterar situação', 'Salvar situação', 'só é definido pelo módulo de empréstimos', 'Nova localização']],
+        'confere' => ['detalhes-exemplar.php' => ['Mudar estante ou prateleira', 'Definir estante e prateleira', 'Salvar localização', 'Conservação e observações', 'Alterar situação', 'Salvar situação', 'só é definido pelo módulo de empréstimos', 'Nova estante e prateleira'], 'exemplares.php' => ['Mudar estante/prateleira']],
     ],
     [
         'id' => 'disponibilidade-exemplar',
