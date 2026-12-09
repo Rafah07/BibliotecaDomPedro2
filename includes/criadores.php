@@ -17,7 +17,7 @@ return [
         [
             'nome' => 'Rafaella Gomes',
             'papel' => 'Desenvolvedora do site',
-            'bio' => 'Aluna do 3º A de 2026.',
+            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
             'links' => [
                 'linkedin' => '',   // ex.: 'https://www.linkedin.com/in/seu-perfil'
                 'github' => 'https://github.com/Rafah07',
@@ -27,13 +27,13 @@ return [
         [
             'nome' => 'Kezia Azevedo',
             'papel' => 'Apoio técnico',
-            'bio' => 'Aluna do 3º A de 2026.',
+            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
         [
             'nome' => 'Taynã Vitória',
             'papel' => 'Apoio técnico',
-            'bio' => 'Aluna do 3º A de 2026.',
+            'bio' => 'Aluna do 3º A de 2026 do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile.',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
     ],
@@ -42,8 +42,8 @@ return [
     'orientacao' => [
         [
             'nome' => 'Higor Lourenço',
-            'papel' => 'Professor do curso técnico',
-            'bio' => 'Deu apoio e ajudou as alunas durante a criação do site.',
+            'papel' => 'Orientador',
+            'bio' => 'Professor do curso técnico de Design e Desenvolvimento de Websites, Aplicativos e Mobile. Deu apoio e ajudou as alunas durante a criação do site.',
             'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
     ],
