@@ -120,7 +120,7 @@ O teste cria um banco temporário (`bdp_teste_relatorios_*`), aplica as migraç�
 
 ## Rankings no site público (Mais lidos)
 
-- Página `biblioteca_php/mais-lidos.php` (menu "Mais lidos") e, na página inicial, "Livros mais emprestados" (4) e "Autores mais lidos" (6).
+- Página `biblioteca_php/mais-lidos.php` (menu "Mais lidos") e, na página inicial, "Livros mais emprestados" e "Autores mais lidos". Cada ranking vai até o 5º lugar: os 3 primeiros num pódio em degraus (`ranking_podio()` em includes/layout.php) e o 4º e o 5º em lista.
 - Só aparecem com pelo menos 10 empréstimos nos últimos 12 meses e 3 livros diferentes (`CatalogoService::MAIS_LIDOS_MINIMO`; dá para mudar com `SITE_RANKING_MINIMO` no `.env`). Antes disso, nada aparece: nem menu, nem seção vazia.
 - Contam só livros visíveis no catálogo. Alunos: só ativos, mostrados como primeiro nome, inicial do último sobrenome e turma (`RelatorioService::nomePublico`, ex.: "Ana S. · 2ºB"). Nome completo, matrícula e contato nunca saem do servidor.
 - Chaves em Site público › Mais lidos (rankings): "Tirar os rankings do site" e "Tirar só o ranking de alunos do site" (guardadas em `site_configuracoes`, sem migração).

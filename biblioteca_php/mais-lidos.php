@@ -12,8 +12,14 @@ require_once __DIR__ . '/../includes/layout.php';
 use Biblioteca\Services\CatalogoService;
 
 $periodo = isset($_GET['periodo']) && is_string($_GET['periodo']) && isset(CatalogoService::MAIS_LIDOS_PERIODOS[$_GET['periodo']]) ? $_GET['periodo'] : '12m';
-$dados = site_mais_lidos($periodo, 10);
-$vezes = static fn (int $n): string => $n === 1 ? '1 empréstimo' : $n . ' empréstimos';
+$dados = site_mais_lidos($periodo, 5); // top 5 de cada ranking: 3 no pódio + 4º e 5º
+$livros = $autores = $leitores = $turmas = [];
+if ($dados) {
+    $livros = array_map(fn ($l) => ['nome' => $l['titulo'], 'detalhe' => texto_emprestimos($l['vezes']), 'href' => livro_url($l['id']), 'livro' => $l], $dados['livros']);
+    $autores = array_map(fn ($a) => ['nome' => $a['nome'], 'detalhe' => texto_emprestimos($a['vezes']), 'href' => url('biblioteca_php/catalogo.php?autor=' . $a['id'])], $dados['autores']);
+    $leitores = array_map(fn ($l) => ['nome' => $l['nome'], 'detalhe' => texto_emprestimos($l['vezes']) . ($l['livros'] > 1 ? ' · ' . $l['livros'] . ' livros' : '')], $dados['leitores']);
+    $turmas = array_map(fn ($t) => ['nome' => $t['turma'], 'detalhe' => texto_emprestimos($t['vezes']) . ' · ' . ($t['leitores'] === 1 ? '1 leitor' : $t['leitores'] . ' leitores'), 'avatar' => mb_substr($t['turma'], 0, 3)], $dados['turmas']);
+}
 
 page_start('Mais lidos', 'mais-lidos', 'Livros mais emprestados, autores mais lidos e leitores em destaque na Biblioteca Dom Pedro II.');
 page_heading('Rankings de leitura', 'Mais lidos', 'Os livros que mais saíram da estante, os autores favoritos e quem mais está lendo. Que tal entrar para a lista?', 'trophy');
@@ -33,48 +39,18 @@ page_heading('Rankings de leitura', 'Mais lidos', 'Os livros que mais saíram da
         <?php endforeach; ?>
     </nav>
 
-    <?php if ($dados['livros']): ?>
-    <section class="home-section" aria-labelledby="titulo-livros">
-        <div class="section-topline"><div><p class="page-eyebrow">Ranking de livros</p><h2 id="titulo-livros">Livros mais emprestados</h2></div></div>
-        <div class="books-grid catalog-books">
-            <?php foreach ($dados['livros'] as $i => $livro): ?><?= book_card($livro + ['posicao' => $i + 1]) ?><?php endforeach; ?>
-        </div>
+    <?php foreach ([
+        ['livros', $livros, 'Ranking de livros', 'Livros mais emprestados', ''],
+        ['autores', $autores, 'Ranking de autores', 'Autores mais lidos', ''],
+        ['leitores', $leitores, 'Ranking de leitores', 'Alunos que mais leram', 'Aparecem só o primeiro nome, a inicial do sobrenome e a turma.'],
+        ['turmas', $turmas, 'Ranking de turmas', 'Turmas que mais leram', ''],
+    ] as [$id, $itens, $olho, $titulo, $nota]): if (!$itens) continue; ?>
+    <section class="home-section" id="<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
+        <div class="section-topline"><div><p class="page-eyebrow"><?= e($olho) ?></p><h2 id="titulo-<?= $id ?>"><?= e($titulo) ?></h2></div></div>
+        <?= ranking_podio($itens, $titulo) ?>
+        <?php if ($nota !== ''): ?><p class="rank-nota"><?= e($nota) ?></p><?php endif; ?>
     </section>
-    <?php endif; ?>
-
-    <?php if ($dados['autores']): ?>
-    <section class="home-section" id="autores" aria-labelledby="titulo-autores">
-        <div class="section-topline"><div><p class="page-eyebrow">Ranking de autores</p><h2 id="titulo-autores">Autores mais lidos</h2></div></div>
-        <div class="author-grid">
-            <?php foreach ($dados['autores'] as $i => $a): ?>
-            <article class="author-card"><div class="author-avatar <?= e($a['cor']) ?>" aria-hidden="true"><?= $i + 1 ?>º</div><div class="author-copy"><span class="author-tag"><span class="visually-hidden"><?= $i + 1 ?>º lugar: </span><?= e($vezes($a['vezes'])) ?></span><h3><?= e($a['nome']) ?></h3><a href="<?= e(url('biblioteca_php/catalogo.php?autor=' . $a['id'])) ?>" class="inline-link">Ver livros<span class="visually-hidden"> de <?= e($a['nome']) ?></span> <?= icon('arrow-right') ?></a></div></article>
-            <?php endforeach; ?>
-        </div>
-    </section>
-    <?php endif; ?>
-
-    <?php if ($dados['leitores']): ?>
-    <section class="home-section" id="leitores" aria-labelledby="titulo-leitores">
-        <div class="section-topline"><div><p class="page-eyebrow">Ranking de leitores</p><h2 id="titulo-leitores">Alunos que mais leram</h2></div></div>
-        <ol class="rank-list">
-            <?php foreach ($dados['leitores'] as $i => $l): ?>
-            <li class="rank-item<?= $i < 3 ? ' rank-item--top' : '' ?>"><span class="rank-pos" aria-hidden="true"><?= $i + 1 ?>º</span><div class="rank-copy"><strong><span class="visually-hidden"><?= $i + 1 ?>º lugar: </span><?= e($l['nome']) ?></strong><span><?= e($vezes($l['vezes'])) ?><?= $l['livros'] > 1 ? ' · ' . $l['livros'] . ' livros diferentes' : '' ?></span></div></li>
-            <?php endforeach; ?>
-        </ol>
-        <p class="rank-nota">Aparecem só o primeiro nome, a inicial do sobrenome e a turma.</p>
-    </section>
-    <?php endif; ?>
-
-    <?php if ($dados['turmas']): ?>
-    <section class="home-section" id="turmas" aria-labelledby="titulo-turmas">
-        <div class="section-topline"><div><p class="page-eyebrow">Ranking de turmas</p><h2 id="titulo-turmas">Turmas que mais leram</h2></div></div>
-        <ol class="rank-list">
-            <?php foreach ($dados['turmas'] as $i => $t): ?>
-            <li class="rank-item<?= $i < 3 ? ' rank-item--top' : '' ?>"><span class="rank-pos" aria-hidden="true"><?= $i + 1 ?>º</span><div class="rank-copy"><strong><span class="visually-hidden"><?= $i + 1 ?>º lugar: </span><?= e($t['turma']) ?></strong><span><?= e($vezes($t['vezes'])) ?> · <?= $t['leitores'] === 1 ? '1 leitor' : $t['leitores'] . ' leitores' ?></span></div></li>
-            <?php endforeach; ?>
-        </ol>
-    </section>
-    <?php endif; ?>
+    <?php endforeach; ?>
 
     <p class="rank-nota">Contamos cada empréstimo uma vez, mesmo quando é renovado. <?= $periodo === '12m' ? 'Período: últimos 12 meses.' : 'Período: desde o início dos registros.' ?></p>
 <?php endif; ?>

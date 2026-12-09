@@ -177,7 +177,6 @@ function availability_badge(array $disponibilidade): string
 
 /**
  * Cartão de livro usado na página inicial, no catálogo e nos relacionados.
- * Opcionais: 'posicao' (lugar no ranking) e 'vezes' (empréstimos), usados em Mais lidos.
  */
 function book_card(array $livro): string
 {
@@ -185,10 +184,8 @@ function book_card(array $livro): string
     ob_start();
     ?>
     <article class="book-card catalog-book">
-        <?php if (isset($livro['posicao'])): ?><span class="book-rank" aria-hidden="true"><?= (int)$livro['posicao'] ?>º</span><?php endif; ?>
         <a class="book-card-link" href="<?= e(livro_url($livro['id'])) ?>" tabindex="-1" aria-hidden="true"><?= book_cover($livro) ?></a>
         <div class="book-card-body">
-            <?php if (isset($livro['vezes'])): ?><p class="book-popular"><?= icon('trophy') ?><span><?= isset($livro['posicao']) ? '<span class="visually-hidden">' . (int)$livro['posicao'] . 'º lugar: </span>' : '' ?><?= (int)$livro['vezes'] === 1 ? '1 empréstimo' : (int)$livro['vezes'] . ' empréstimos' ?></span></p><?php endif; ?>
             <?php if ($livro['categoria'] !== ''): ?><span class="book-tag"><?= e($livro['categoria']) ?></span><?php endif; ?>
             <h3 class="book-title"><a href="<?= e(livro_url($livro['id'])) ?>" title="<?= e($livro['titulo']) ?>"><?= e($livro['titulo']) ?></a></h3>
             <p class="book-author" title="<?= e($livro['autor']) ?>"><?= $livro['autor'] !== '' ? e($livro['autor']) : 'Autor não informado' ?></p>
@@ -201,6 +198,51 @@ function book_card(array $livro): string
     </article>
     <?php
     return (string)ob_get_clean();
+}
+
+/**
+ * Ranking em pódio (Mais lidos): os três primeiros em degraus (2º à esquerda, 1º no meio e mais alto,
+ * 3º à direita) e o 4º e o 5º em lista logo abaixo. No HTML a ordem é 1º, 2º, 3º (leitores de tela);
+ * o CSS é que monta os degraus.
+ * Cada item: nome, detalhe, href (opcional), livro (array do catálogo, mostra a capa) ou avatar (texto curto).
+ */
+function ranking_podio(array $itens, string $rotulo): string
+{
+    $itens = array_slice(array_values($itens), 0, 5);
+    if (!$itens) {
+        return '';
+    }
+    $nome = static fn (array $i): string => !empty($i['href'])
+        ? '<a href="' . e($i['href']) . '">' . e($i['nome']) . '</a>' : e($i['nome']);
+    $html = '<div class="podio" role="group" aria-label="' . e($rotulo) . '"><ol class="podio-degraus">';
+    foreach (array_slice($itens, 0, 3) as $n => $i) {
+        $pos = $n + 1;
+        $visual = isset($i['livro'])
+            ? '<a class="podio-capa" href="' . e($i['href'] ?? '#') . '" tabindex="-1" aria-hidden="true">' . book_cover($i['livro']) . '</a>'
+            : '<span class="podio-avatar" aria-hidden="true">' . e($i['avatar'] ?? initial($i['nome'])) . '</span>';
+        $html .= '<li class="podio-item podio-item--' . $pos . '">'
+            . '<div class="podio-topo">' . ($pos === 1 ? '<span class="podio-coroa" aria-hidden="true">' . icon('trophy') . '</span>' : '') . $visual
+            . '<strong class="podio-nome"><span class="visually-hidden">' . $pos . 'º lugar: </span>' . $nome($i) . '</strong>'
+            . '<span class="podio-detalhe">' . e($i['detalhe']) . '</span></div>'
+            . '<div class="podio-degrau" aria-hidden="true">' . $pos . 'º</div></li>';
+    }
+    $html .= '</ol>';
+    if (count($itens) > 3) {
+        $html .= '<ol class="rank-list podio-resto" start="4">';
+        foreach (array_slice($itens, 3) as $n => $i) {
+            $pos = $n + 4;
+            $html .= '<li class="rank-item"><span class="rank-pos" aria-hidden="true">' . $pos . 'º</span><div class="rank-copy"><strong><span class="visually-hidden">' . $pos . 'º lugar: </span>'
+                . $nome($i) . '</strong><span>' . e($i['detalhe']) . '</span></div></li>';
+        }
+        $html .= '</ol>';
+    }
+    return $html . '</div>';
+}
+
+/** "1 empréstimo" / "N empréstimos". */
+function texto_emprestimos(int $n): string
+{
+    return $n === 1 ? '1 empréstimo' : $n . ' empréstimos';
 }
 
 /** Primeira letra de um nome (com acentos), para os avatares. */

@@ -69,14 +69,16 @@ foreach ([['DOM CASMURRO', 'BRUNO LIMA'], ['DOM CASMURRO', 'CARLA MENDES ROCHA']
 $emprestar('O CORTIÇO', 'BRUNO LIMA', 500); // fora dos últimos 12 meses
 [, $h] = $visitante->ir('index.php');
 confere('página inicial mostra "Livros mais emprestados" e "Autores mais lidos"', str_contains($h, 'Livros mais emprestados') && str_contains($h, 'Autores mais lidos') && str_contains($h, 'mais-lidos.php'));
-confere('Dom Casmurro em 1º lugar com 6 empréstimos', (bool)preg_match('/1º<\/span>.*?DOM CASMURRO/s', $h) && str_contains($h, '6 empréstimos'));
-confere('Machado de Assis é o autor mais lido (7)', (bool)preg_match('/1º<\/div>.*?7 empréstimos.*?MACHADO DE ASSIS/s', $h));
+confere('pódio com degraus na página inicial', substr_count($h, 'class="podio-degraus"') === 2 && str_contains($h, 'podio-item--1'));
+confere('Dom Casmurro em 1º lugar com 6 empréstimos', (bool)preg_match('/1º lugar: <\/span><a[^>]*>DOM CASMURRO<\/a><\/strong><span class="podio-detalhe">6 empréstimos/', $h));
+confere('Machado de Assis é o autor mais lido (7)', (bool)preg_match('/1º lugar: <\/span><a[^>]*>MACHADO DE ASSIS<\/a><\/strong><span class="podio-detalhe">7 empréstimos/', $h));
 confere('livro oculto do catálogo não aparece', !str_contains($h, 'LIVRO OCULTO') && !str_contains($h, 'AUTOR OCULTO'));
 [$s, $h] = $visitante->ir('biblioteca_php/mais-lidos.php');
 confere('página Mais lidos com livros, autores, alunos e turmas', $s === 200 && str_contains($h, 'Alunos que mais leram') && str_contains($h, 'Turmas que mais leram') && str_contains($h, 'Autores mais lidos'));
+confere('cada ranking vai só até o 5º lugar', !str_contains($h, '6º lugar') && substr_count($h, 'class="podio-degraus"') === 4);
 confere('aluno aparece só como primeiro nome, inicial e turma', str_contains($h, 'Ana S. · 2ºB') && str_contains($h, 'Bruno L. · 2ºB') && str_contains($h, 'Carla R. · 3ºA'));
 confere('nome completo, matrícula e aluno inativo nunca aparecem', !str_contains($h, 'ANA CLARA') && !str_contains($h, 'SANTOS') && !str_contains($h, 'FIC-RANK') && !str_contains($h, 'Diego') && !str_contains($h, 'DIEGO'));
-confere('últimos 12 meses ignoram o empréstimo antigo (O Cortiço com 2)', (bool)preg_match('/O CORTIÇO.*?<\/article>/s', $h, $m) && !str_contains($h, '3 empréstimos'));
+confere('últimos 12 meses ignoram o empréstimo antigo (O Cortiço com 2)', (bool)preg_match('/>O CORTIÇO<\/a><\/strong><span[^>]*>2 empréstimos/', $h) && !str_contains($h, '3 empréstimos'));
 [, $h] = $visitante->ir('biblioteca_php/mais-lidos.php?periodo=tudo');
 confere('"Desde o início" conta o empréstimo antigo', str_contains($h, '3 empréstimos'));
 [, $h] = $visitante->ir('biblioteca_php/mais-lidos.php?periodo=%3Cscript%3E');
