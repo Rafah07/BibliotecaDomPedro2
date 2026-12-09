@@ -117,7 +117,7 @@ admin_page_start('conferir-exemplares', 'Conferir exemplares', 'Acervo', 'Obras,
         <small class="adm-table__muted"><?= fisico_numero($fila['restantes']) ?> ainda não conferido(s)<?= $filtrosUrl ? ' com o filtro escolhido' : '' ?>.</small>
     </div>
     <form class="ce-filtros" method="get" action="<?= e($base) ?>">
-        <label class="adm-field-search">
+        <label class="adm-field-search<?= ($_GET['novidade'] ?? '') === 'conferir-exemplares' ? ' adm-novidade-destaque' : '' ?>" id="campo-conferir-codigo">
             <?= icon('search') ?>
             <span class="adm-visually-hidden">Ir para o código BDP</span>
             <input type="search" name="codigo" placeholder="Digite o código do livro em mãos (ex.: BDP-000123)" autocomplete="off" spellcheck="false" value="<?= e($codigoPedido) ?>" data-campo-codigo>
@@ -134,6 +134,7 @@ admin_page_start('conferir-exemplares', 'Conferir exemplares', 'Acervo', 'Obras,
         <?php if ($filtros['livro'] !== ''): ?><input type="hidden" name="livro" value="<?= e($filtros['livro']) ?>"><?php endif; ?>
         <button class="adm-button adm-button--primary adm-button--sm" type="submit"><?= icon('arrow-right') ?> Abrir</button>
     </form>
+    <?= novidade_balao_html('conferir-exemplares') ?>
 </section>
 
 <?php if (!$ex): ?>

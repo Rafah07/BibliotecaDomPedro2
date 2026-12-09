@@ -40,7 +40,7 @@ confere('"Mostrar onde fica" sozinho não conta como visto', $num("SELECT COUNT(
 confere('"Ok, entendi" volta para a mesma página', $s === 303 && str_contains($loc, 'detalhes-livro.php?id=' . $obra), "$s $loc");
 confere('fica registrado que ela viu, com data', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'novidade.vista' AND usuario_id = ? AND criado_em IS NOT NULL", [$bibId]) === 1);
 [, $h] = $bib->ir('admin/index.php');
-confere('depois do Ok, o pop-up não aparece mais', !str_contains($h, 'class="adm-novidade"'));
+confere('depois do Ok, o aviso de excluir não aparece mais (vem a próxima novidade)', !str_contains($h, 'excluir de vez') && str_contains($h, 'Conferir exemplares'));
 $bib->ir('admin/novidade.php', ['csrf' => $tb, 'novidade' => 'excluir-de-vez', 'voltar' => '/admin/index.php', 'acao' => 'ok']);
 confere('clicar de novo não duplica o registro', $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'novidade.vista' AND usuario_id = ?", [$bibId]) === 1);
 [, $h] = $adm->ir('admin/index.php');
@@ -49,6 +49,20 @@ confere('para outra pessoa que ainda não viu, o pop-up continua', str_contains(
 confere('sem o código de segurança, nada é gravado', $s !== 303 || $num("SELECT COUNT(*) FROM acoes_administrativas WHERE acao = 'novidade.vista'") === 1);
 [$s, , $loc] = $bib->ir('admin/novidade.php', ['csrf' => $tb, 'novidade' => 'excluir-de-vez', 'voltar' => '//site-externo.example/x']);
 confere('não redireciona para fora do painel', $s === 303 && !str_contains($loc, 'site-externo'));
+
+// Novidade seguinte (vem depois do Ok da anterior), cada uma com seu "Mostrar onde fica".
+foreach ([['conferir-exemplares', 'conferir-exemplares.php', 'campo-conferir-codigo']] as [$chave, $pagina, $ancora]) {
+    [, $h] = $bib->ir('admin/index.php');
+    preg_match('/href="([^"]*novidade=' . $chave . '[^"]*)"/', $h, $m);
+    $mostrar = html_entity_decode($m[1] ?? '');
+    confere("$chave: pop-up aparece com \"Mostrar onde fica\" levando à página certa", str_contains($h, 'class="adm-novidade"') && str_contains($mostrar, $pagina) && str_contains($mostrar, '#' . $ancora), $mostrar);
+    [$s, $h] = $bib->ir('admin/' . preg_replace('#^.*?admin/#', '', strtok($mostrar, '#')));
+    confere("$chave: lá aparece o destaque e o balão, sem o pop-up", $s === 200 && str_contains($h, 'id="' . $ancora . '"') && str_contains($h, 'adm-novidade-destaque') && str_contains($h, 'adm-novidade-balao') && !str_contains($h, 'class="adm-novidade"'));
+    $bib->ir('admin/novidade.php', ['csrf' => $tb, 'novidade' => $chave, 'voltar' => '/admin/index.php', 'acao' => 'ok']);
+}
+[, $h] = $bib->ir('admin/index.php');
+confere('depois de todos os Ok, nenhum pop-up', !str_contains($h, 'class="adm-novidade"'));
+confere('as duas ficam registradas para ela', $num("SELECT COUNT(DISTINCT entidade_id) FROM acoes_administrativas WHERE acao = 'novidade.vista' AND usuario_id = ?", [$bibId]) === 2);
 
 $log = (string)@file_get_contents(sys_get_temp_dir() . '/bdp-teste-servidor-' . parse_url($base, PHP_URL_PORT) . '.log');
 confere('servidor sem erros de PHP no log', !preg_match('/PHP (Fatal|Warning|Notice|Deprecated)/', $log), mb_substr($log, 0, 400));

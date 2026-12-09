@@ -20,6 +20,14 @@ const NOVIDADES = [
         'permissoes' => ['livros.arquivar', 'exemplares.gerenciar'],
         'ancora' => 'botao-excluir-de-vez',
     ],
+    'conferir-exemplares' => [
+        'numero' => 2,
+        'titulo' => 'Novidade: obras e exemplares mais separados',
+        'texto' => 'O Acervo foi atualizado. Agora tem a página <strong>Conferir exemplares</strong>: com o livro na mão, digite o código BDP, confira o estado, a estante e o carimbo e clique em <strong>Confere</strong>, que o sistema já passa para o próximo. E, ao pesquisar um <strong>código BDP</strong> na barra do topo, aparecem os botões <strong>Ver exemplar</strong> e <strong>Ver obra</strong>.',
+        'balao' => 'É aqui: digite o <strong>código BDP</strong> do livro que está na sua mão (ou siga a fila abaixo). Depois de conferir, clique em <strong>Confere — salvar e ir para o próximo</strong>. A página fica no menu <strong>Acervo › Conferir exemplares</strong>. Na pesquisa do topo, um código BDP mostra <strong>Ver exemplar</strong> e <strong>Ver obra</strong>.',
+        'permissoes' => ['exemplares.gerenciar'],
+        'ancora' => 'campo-conferir-codigo',
+    ],
 ];
 
 /** A primeira novidade que a pessoa logada ainda não confirmou com "Ok, entendi" (ou null). */
@@ -86,6 +94,9 @@ function novidade_url_mostrar(string $chave): string
         if ($id > 0) {
             return admin_url('detalhes-livro') . '?id=' . $id . '&novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
         }
+    }
+    if ($chave === 'conferir-exemplares') {
+        return admin_url('conferir-exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
     }
     return admin_url('acervo');
 }
