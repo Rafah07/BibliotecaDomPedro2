@@ -36,6 +36,14 @@ const NOVIDADES = [
         'permissoes' => ['exemplares.gerenciar'],
         'ancora' => 'campo-exemplares-pesquisa',
     ],
+    'lembretes-alunos' => [
+        'numero' => 4,
+        'titulo' => 'Novidade: lembretes da lista de alunos e da revisão do ano',
+        'texto' => 'A lista de alunos precisa ser <strong>atualizada todo mês</strong>. Agora, a partir do <strong>primeiro dia útil de cada mês</strong>, aparece um aviso lembrando de importar de novo a planilha da secretaria (ele some quando você clica em <strong>Ok, já atualizei</strong> ou quando a planilha é importada). E, no <strong>primeiro acesso de cada ano</strong>, aparece uma <strong>lista de revisão da biblioteca</strong>: informações, regras, alunos e o que mais conferir. Os lembretes começam em janeiro de 2027. As páginas <strong>Alunos</strong> e <strong>Importar Alunos</strong> também ganharam um passo a passo.',
+        'balao' => 'É aqui: este quadro lembra que a lista de alunos deve ser importada de novo <strong>todo mês</strong>. Clique em <strong>Como fazer, passo a passo</strong> para ver o mini tutorial.',
+        'permissoes' => ['alunos.importar'],
+        'ancora' => 'aviso-alunos-todo-mes',
+    ],
 ];
 
 /** A primeira novidade que a pessoa logada ainda não confirmou com "Ok, entendi" (ou null). */
@@ -108,6 +116,9 @@ function novidade_url_mostrar(string $chave): string
     }
     if ($chave === 'codigo-so-numero') {
         return admin_url('exemplares') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
+    }
+    if ($chave === 'lembretes-alunos') {
+        return admin_url('importar-alunos') . '?novidade=' . $chave . '#' . NOVIDADES[$chave]['ancora'];
     }
     return admin_url('acervo');
 }

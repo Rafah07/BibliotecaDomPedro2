@@ -118,7 +118,7 @@ confere('aparece o aviso da atualização (só o número + mudar estante)', str_
 confere('"Mostrar onde fica" destaca a pesquisa dos exemplares com o balão', str_contains($h, 'id="campo-exemplares-pesquisa"') && str_contains($h, 'adm-novidade-balao'));
 $b->ir('admin/novidade.php', ['csrf' => $t, 'novidade' => 'codigo-so-numero', 'voltar' => '/admin/index.php', 'acao' => 'ok']);
 [, $h] = $b->ir('admin/index.php');
-confere('depois do Ok, não aparece mais', !str_contains($h, 'class="adm-novidade"') && $visto() === 3);
+confere('depois do Ok, não aparece mais (pode vir a novidade seguinte)', !str_contains($h, 'só o número') && $visto() === 3);
 
 $log = (string)@file_get_contents(sys_get_temp_dir() . '/bdp-teste-servidor-' . parse_url($base, PHP_URL_PORT) . '.log');
 confere('servidor sem erros de PHP no log', !preg_match('/PHP (Fatal|Warning|Notice|Deprecated)/', $log), mb_substr($log, 0, 400));

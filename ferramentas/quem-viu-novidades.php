@@ -25,3 +25,16 @@ foreach (NOVIDADES as $chave => $n) {
             . ($l['visto_em'] ? 'viu em ' . date('d/m/Y H:i', strtotime($l['visto_em'])) : 'ainda não viu') . "\n";
     }
 }
+
+// Lembretes do calendário (lista de alunos todo mês, revisão do início do ano): quem clicou em Ok e quando.
+echo "\nLembretes confirmados (mais recentes primeiro)\n";
+$lembretes = db_query("SELECT a.entidade, a.entidade_id, u.nome, MIN(a.criado_em) AS visto_em FROM acoes_administrativas a JOIN administradores u ON u.id = a.usuario_id
+                       WHERE a.acao = 'lembrete.visto' GROUP BY a.entidade, a.entidade_id, u.id, u.nome ORDER BY visto_em DESC LIMIT 30")->fetchAll(PDO::FETCH_ASSOC);
+if (!$lembretes) {
+    echo "  (nenhum ainda)\n";
+}
+foreach ($lembretes as $l) {
+    $p = (string)$l['entidade_id'];
+    $qual = $l['entidade'] === 'lembrete-anual' ? 'Revisão do ano ' . $p : 'Lista de alunos de ' . substr($p, 4, 2) . '/' . substr($p, 0, 4);
+    echo '  - ' . $qual . ': ' . $l['nome'] . ' em ' . date('d/m/Y H:i', strtotime($l['visto_em'])) . "\n";
+}

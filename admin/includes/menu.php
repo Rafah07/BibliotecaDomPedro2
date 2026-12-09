@@ -76,6 +76,7 @@ const ADMIN_MENU = [
         'arquivar-livro' => ['label' => 'Arquivar obra', 'icon' => 'archive', 'arquivo' => 'arquivar-livro.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'excluir-obra' => ['label' => 'Excluir obra', 'icon' => 'trash-2', 'arquivo' => 'excluir-obra.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'novidade' => ['label' => 'Novidade', 'icon' => 'sparkles', 'arquivo' => 'novidade.php', 'pronta' => true, 'oculto' => true, 'pai' => 'dashboard'],
+        'lembrete' => ['label' => 'Lembrete', 'icon' => 'calendar-clock', 'arquivo' => 'lembrete.php', 'pronta' => true, 'oculto' => true, 'pai' => 'dashboard'],
         'excluir-exemplar' => ['label' => 'Excluir exemplar', 'icon' => 'trash-2', 'arquivo' => 'excluir-exemplar.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'detalhes-livro' => ['label' => 'Obra', 'icon' => 'book-open', 'arquivo' => 'detalhes-livro.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],
         'detalhes-exemplar' => ['label' => 'Exemplar', 'icon' => 'book-copy', 'arquivo' => 'detalhes-exemplar.php', 'pronta' => true, 'oculto' => true, 'pai' => 'acervo'],

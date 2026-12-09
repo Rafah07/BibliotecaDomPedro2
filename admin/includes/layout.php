@@ -8,6 +8,7 @@ require_once __DIR__ . '/componentes.php';
 require_once __DIR__ . '/ajuda.php';
 require_once __DIR__ . '/vencimentos.php';
 require_once __DIR__ . '/novidades.php';
+require_once __DIR__ . '/lembretes.php';
 
 // Todas as páginas do painel exigem login. Quem não entrou é levado ao login.php
 // antes de qualquer dado ser carregado.
@@ -71,6 +72,7 @@ function admin_page_end(array $scripts = []): void
     <?php include __DIR__ . '/navegacao-movel.php'; ?>
 </div>
 <?= novidade_popup_html() ?>
+<?= lembrete_popup_html() ?>
 <div class="adm-toasts" aria-live="polite" aria-atomic="false"></div>
 <div class="adm-tooltip" role="tooltip" hidden></div>
 <script src="<?= htmlspecialchars(admin_asset('assets/js/admin.js?v=20261201pq')) ?>"></script>
