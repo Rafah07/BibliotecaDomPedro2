@@ -1,6 +1,6 @@
 <?php
 /**
- * Conteúdo da página "Criadores do site" (biblioteca_php/criadores.php).
+ * Conteúdo da página "Criadoras do site" (biblioteca_php/criadores.php).
  *
  * Por decisão da Rafaella, esta página NÃO é editável pelo painel, nem por administradores:
  * o texto fica fixo aqui, no código, e só muda por uma alteração no repositório (GitHub).
@@ -15,14 +15,36 @@ return [
     // Quem criou o site. Para outra pessoa, copie o bloco inteiro.
     'pessoas' => [
         [
-            'nome' => 'Rafaella',
-            'papel' => '',          // ex.: 'Idealizadora e desenvolvedora'
-            'bio' => '',            // texto livre; linha em branco separa parágrafos
+            'nome' => 'Rafaella Gomes',
+            'papel' => 'Desenvolvedora do site',
+            'bio' => 'Aluna do 3º A de 2026.',
             'links' => [
                 'linkedin' => '',   // ex.: 'https://www.linkedin.com/in/seu-perfil'
                 'github' => 'https://github.com/Rafah07',
-                'site' => '',       // portfólio, Lattes etc.
+                'site' => '',
             ],
+        ],
+        [
+            'nome' => 'Kezia Azevedo',
+            'papel' => 'Apoio técnico',
+            'bio' => 'Aluna do 3º A de 2026.',
+            'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
+        ],
+        [
+            'nome' => 'Taynã Vitória',
+            'papel' => 'Apoio técnico',
+            'bio' => 'Aluna do 3º A de 2026.',
+            'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
+        ],
+    ],
+
+    // Quem orientou e apoiou o projeto (mesmo formato de 'pessoas').
+    'orientacao' => [
+        [
+            'nome' => 'Higor Lourenço',
+            'papel' => 'Professor do curso técnico',
+            'bio' => 'Deu apoio e ajudou as alunas durante a criação do site.',
+            'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
         ],
     ],
 

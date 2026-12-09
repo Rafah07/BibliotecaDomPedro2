@@ -113,6 +113,6 @@ O usuário do `.env` precisa poder criar bancos (no XAMPP, o `root` pode). Os de
 - Uso do emblema atual (`assets/img/emblema.png`) como identidade visual oficial.
 - Reservas ou pedidos de empréstimo on-line: **não** implementados (fluxo ainda não definido).
 
-## Página "Criadores do site"
+## Página "Criadoras do site"
 
-`biblioteca_php/criadores.php` mostra quem criou o sistema, os números do projeto e as ferramentas usadas. **Não é editável pelo painel, nem por administradores**: o conteúdo fica fixo em `includes/criadores.php` e só muda por uma alteração no repositório. Campos vazios não aparecem, e só links `https://` são exibidos.
+`biblioteca_php/criadores.php` mostra as criadoras do sistema, o professor que orientou, os números do projeto e as ferramentas usadas. **Não é editável pelo painel, nem por administradores**: o conteúdo fica fixo em `includes/criadores.php` e só muda por uma alteração no repositório. Campos vazios não aparecem, e só links `https://` são exibidos.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Criadores do site: quem fez o sistema e como ele foi criado.
+ * Criadoras do site: quem fez o sistema e como ele foi criado.
  * Conteúdo fixo em includes/criadores.php — de propósito, não há edição pelo painel
  * (nem para administradores). Campos vazios não aparecem.
  */
@@ -20,8 +20,8 @@ $tiposLink = [
     'site' => ['globe', 'Site pessoal'],
 ];
 
-page_start('Criadores do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como ele foi feito.');
-page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como ele foi construído.', 'users');
+page_start('Criadoras do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como ele foi feito.');
+page_heading('Bastidores', 'Criadoras do site', 'Quem fez este sistema e como ele foi construído.', 'users');
 ?>
 <section class="about-hero creators-hero">
     <div class="about-copy">
@@ -38,10 +38,12 @@ page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como el
     <?php endif; ?>
 </section>
 
-<section class="spaced-panel" aria-labelledby="titulo-criadores">
-    <div class="section-topline"><h2 id="titulo-criadores">Quem criou</h2></div>
+<?php foreach (['pessoas' => ['titulo-criadoras', 'Criadoras'], 'orientacao' => ['titulo-orientacao', 'Orientação e apoio']] as $grupo => [$idTitulo, $titulo]): ?>
+<?php if (!empty($c[$grupo])): ?>
+<section class="spaced-panel" aria-labelledby="<?= $idTitulo ?>">
+    <div class="section-topline"><h2 id="<?= $idTitulo ?>"><?= e($titulo) ?></h2></div>
     <div class="creators-grid">
-    <?php foreach ($c['pessoas'] as $p): ?>
+    <?php foreach ($c[$grupo] as $p): ?>
         <?php $links = array_filter(array_map('criadores_link_seguro', $p['links'] ?? [])); ?>
         <article class="creator-card">
             <span class="creator-avatar" aria-hidden="true"><?= e(initial($p['nome'])) ?></span>
@@ -61,6 +63,8 @@ page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como el
     <?php endforeach; ?>
     </div>
 </section>
+<?php endif; ?>
+<?php endforeach; ?>
 
 <section class="info-panel spaced-panel" aria-labelledby="titulo-tecnologias">
     <div class="info-panel-head"><span class="info-card-icon"><?= icon('code') ?></span><div><p class="page-eyebrow">Ferramentas</p><h2 id="titulo-tecnologias">Como foi feito</h2></div></div>

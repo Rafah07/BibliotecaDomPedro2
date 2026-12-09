@@ -14,7 +14,7 @@ $navItems = [
 $footerItems = [
     ['id' => 'sobre', 'label' => 'Sobre a biblioteca', 'icon' => 'info', 'href' => 'biblioteca_php/sobre.php'],
     ['id' => 'regras', 'label' => 'Regras e funcionamento', 'icon' => 'file-text', 'href' => 'biblioteca_php/regras.php'],
-    ['id' => 'criadores', 'label' => 'Criadores do site', 'icon' => 'users', 'href' => 'biblioteca_php/criadores.php'],
+    ['id' => 'criadores', 'label' => 'Criadoras do site', 'icon' => 'users', 'href' => 'biblioteca_php/criadores.php'],
 ];
 $navLink = static function (array $item) use ($currentPage): void {
     $ativo = $currentPage === $item['id'];

@@ -1159,7 +1159,7 @@ a.page-link:hover { border-color: var(--azul-medio); color: var(--azul); backgro
 .creators-numbers li { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-radius: var(--raio-lg); background: var(--azul-suave-2); border: 1px solid var(--borda); }
 .creators-numbers strong { font-family: var(--fonte-titulo); font-size: 28px; color: var(--azul); white-space: nowrap; }
 .creators-numbers span { color: var(--texto-suave); font-size: 14px; }
-.creators-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.creators-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
 .creator-card { display: flex; gap: 18px; align-items: flex-start; min-width: 0; padding: 24px; border-radius: var(--raio-lg); background: var(--branco); border: 1px solid var(--borda); box-shadow: var(--sombra-sm); }
 .creator-avatar { display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; border-radius: 50%; background: var(--azul); color: #fff; font-family: var(--fonte-titulo); font-size: 28px; font-weight: 700; box-shadow: 0 0 0 3px var(--dourado-suave), 0 0 0 4px var(--dourado); }
 .creator-copy { min-width: 0; }
