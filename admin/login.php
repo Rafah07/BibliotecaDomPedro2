@@ -55,6 +55,7 @@ $demo = auth_demo_disponivel();
     <meta name="theme-color" content="#123d73">
     <meta name="robots" content="noindex">
     <title>Entrar | Painel — Biblioteca Dom Pedro II</title>
+    <?= favicon_tags() ?>
     <?= tema_script() ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/admin.css?v=20261115mob')) ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset('assets/css/acervo.css?v=20261115mob')) ?>">

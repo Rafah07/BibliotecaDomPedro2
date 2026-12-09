@@ -47,7 +47,7 @@ function page_start(string $titulo, string $ativo, string $descricao = ''): void
     <meta name="theme-color" content="#123D73">
     <meta name="description" content="<?= e($descricao) ?>">
     <title><?= $titulo !== '' ? e($titulo) . ' | ' : '' ?>Biblioteca Dom Pedro II</title>
-    <link rel="icon" href="<?= e(asset('img/emblema-pequeno.png')) ?>">
+    <?= favicon_tags() ?>
     <?= tema_script() ?>
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
 </head>
@@ -225,7 +225,7 @@ function site_manutencao_pagina(string $mensagem): never
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#123D73">
     <title>Em manutenção | Biblioteca Dom Pedro II</title>
-    <link rel="icon" href="<?= e(asset('img/emblema-pequeno.png')) ?>">
+    <?= favicon_tags() ?>
     <?= tema_script() ?>
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
 </head>
