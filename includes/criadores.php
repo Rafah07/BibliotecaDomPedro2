@@ -33,7 +33,7 @@ return [
             'foto' => 'assets/img/criadoras/kezia.jpg',
             'papel' => 'Apoio técnico',
             'bio' => '',
-            'links' => ['linkedin' => '', 'github' => '', 'site' => ''],
+            'links' => ['linkedin' => 'https://www.linkedin.com/in/kezia-azevedo-4aaa92345', 'github' => '', 'site' => ''],
         ],
         [
             'nome' => 'Taynã Vitória',
