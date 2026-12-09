@@ -20,7 +20,7 @@ $tiposLink = [
     'site' => ['globe', 'Site pessoal'],
 ];
 
-page_start('Criadores do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como foi o processo de criação.');
+page_start('Criadores do site', 'criadores', 'Quem criou o site da Biblioteca Dom Pedro II e como ele foi feito.');
 page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como ele foi construído.', 'users');
 ?>
 <section class="about-hero creators-hero">
@@ -60,22 +60,6 @@ page_heading('Bastidores', 'Criadores do site', 'Quem fez este sistema e como el
         </article>
     <?php endforeach; ?>
     </div>
-</section>
-
-<section class="info-panel spaced-panel" aria-labelledby="titulo-processo">
-    <div class="info-panel-head"><span class="info-card-icon"><?= icon('history') ?></span><div><p class="page-eyebrow">Linha do tempo</p><h2 id="titulo-processo">Processo de criação</h2></div></div>
-    <ol class="creators-timeline">
-    <?php foreach ($c['processo'] as $etapa): ?>
-        <li>
-            <span class="creators-timeline-icon" aria-hidden="true"><?= icon($etapa['icone']) ?></span>
-            <div>
-                <p class="creators-timeline-when"><?= e($etapa['quando']) ?></p>
-                <h3><?= e($etapa['titulo']) ?></h3>
-                <p><?= e($etapa['texto']) ?></p>
-            </div>
-        </li>
-    <?php endforeach; ?>
-    </ol>
 </section>
 
 <section class="info-panel spaced-panel" aria-labelledby="titulo-tecnologias">

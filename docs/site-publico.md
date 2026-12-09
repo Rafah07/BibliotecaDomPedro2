@@ -115,4 +115,4 @@ O usuário do `.env` precisa poder criar bancos (no XAMPP, o `root` pode). Os de
 
 ## Página "Criadores do site"
 
-`biblioteca_php/criadores.php` mostra quem criou o sistema, a linha do tempo do processo de criação e as ferramentas usadas. **Não é editável pelo painel, nem por administradores**: o conteúdo fica fixo em `includes/criadores.php` e só muda por uma alteração no repositório. Campos vazios não aparecem, e só links `https://` são exibidos.
+`biblioteca_php/criadores.php` mostra quem criou o sistema, os números do projeto e as ferramentas usadas. **Não é editável pelo painel, nem por administradores**: o conteúdo fica fixo em `includes/criadores.php` e só muda por uma alteração no repositório. Campos vazios não aparecem, e só links `https://` são exibidos.

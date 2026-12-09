@@ -33,22 +33,6 @@ return [
         ['valor' => '30', 'rotulo' => 'atualizações do banco de dados'],
     ],
 
-    // Linha do tempo do processo de criação.
-    'processo' => [
-        ['quando' => 'Setembro de 2026', 'titulo' => 'A ideia e o primeiro protótipo', 'icone' => 'lightbulb',
-            'texto' => 'O projeto começou como um protótipo visual do site, com o catálogo e as páginas da biblioteca, para mostrar como seria a consulta dos livros pela internet.'],
-        ['quando' => 'Outubro de 2026', 'titulo' => 'Painel da equipe e banco de dados', 'icone' => 'database-backup',
-            'texto' => 'Veio a área restrita com login, o banco de dados MySQL, o cadastro de livros, a classificação CDD e a importação da planilha com o acervo real da biblioteca.'],
-        ['quando' => 'Outubro de 2026', 'titulo' => 'Empréstimos, alunos e exemplares', 'icone' => 'book-open-check',
-            'texto' => 'O sistema passou a registrar empréstimos, devoluções, renovações e atrasos, a importar os alunos e a identificar cada exemplar pelo código BDP, com etiquetas e localização nas estantes.'],
-        ['quando' => 'Novembro de 2026', 'titulo' => 'Site público, relatórios e ajuda', 'icone' => 'globe',
-            'texto' => 'O catálogo público ganhou busca, filtros e a disponibilidade de cada livro. O painel ganhou relatórios em PDF, CSV e Excel e uma Central de Ajuda com tutoriais.'],
-        ['quando' => 'Novembro de 2026', 'titulo' => 'Segurança, visual e publicação', 'icone' => 'shield-check',
-            'texto' => 'Depois de uma auditoria de segurança e de testes automáticos, o visual foi modernizado, com versão para celular e modo escuro, e o site foi publicado em bibliotecadompedro.com.br.'],
-        ['quando' => 'Dezembro de 2026', 'titulo' => 'Melhorias contínuas', 'icone' => 'sparkles',
-            'texto' => 'O sistema segue sendo ajustado com o uso real da biblioteca: organização do acervo, gêneros da planilha, conferência das obras e novos detalhes pedidos pela equipe.'],
-    ],
-
     // Ferramentas usadas na criação.
     'tecnologias' => [
         ['nome' => 'PHP', 'descricao' => 'a linguagem do site e do painel'],
