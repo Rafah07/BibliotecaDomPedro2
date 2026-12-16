@@ -44,7 +44,7 @@ return [
         ],
         [
             'nome' => 'Maria Cecília de Sá',
-            'foto' => '',
+            'foto' => 'assets/img/criadoras/maria-cecilia.jpg',
             'papel' => 'Apoio técnico',
             'bio' => '',
             'links' => ['linkedin' => '', 'github' => 'https://github.com/Ceciliyn', 'site' => ''],
